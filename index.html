@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kone Soft Tech — Commerce Operations Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f7f8fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f3f6;
+      --border-light: #e2e6ed;
+      --border-focus: #111827;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-dark: #111827;
+      --accent-hover: #1e293b;
+      --accent-sky: #99d5f6;
+      --accent-sky-soft: #eef8fe;
+      --danger: #dc2626;
+      --success: #059669;
+      --shadow-card: 0 12px 32px -4px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(at 15% 15%, rgba(153, 213, 246, 0.22) 0px, transparent 45%),
+        radial-gradient(at 85% 85%, rgba(226, 232, 240, 0.45) 0px, transparent 50%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .auth-wrapper {
+      width: 100%;
+      max-width: 460px;
+    }
+
+    /* Brand Header */
+    .brand-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .brand-logo-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-dark);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.18);
+    }
+
+    .brand-logo-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-sky);
+      margin-left: 1px;
+    }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-tagline {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    /* Main Card */
+    .auth-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Mode Switcher: Sign In / Sign Up */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 22px;
+      border: 1px solid #e8ecf2;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .card-heading {
+      margin-bottom: 18px;
+    }
+
+    .card-heading h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .card-heading p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Form Groups */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Channel Switcher (Email vs Mobile) */
+    .channel-pill {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border-radius: 6px;
+      padding: 2px;
+      border: 1px solid var(--border-light);
+    }
+
+    .channel-btn {
+      border: none;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .channel-btn.active {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Standard Text Input (for Brand/Name in Signup) */
+    .text-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .text-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(153, 213, 246, 0.35);
+    }
+
+    /* Split Email Box (@ separated) */
+    .email-split-group {
+      display: grid;
+      grid-template-columns: 1.15fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .email-at-badge {
+      height: 40px;
+      padding: 0 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    /* 10-Digit Mobile Individual Boxes */
+    .mobile-box-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .country-prefix {
+      height: 40px;
+      padding: 0 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .mobile-digits-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
+
+    .digit-box {
+      width: 100%;
+      height: 40px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      outline: none;
+      padding: 0;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    .digit-box:focus {
+      border-color: var(--border-focus);
+      background-color: var(--accent-sky-soft);
+      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.4);
+    }
+
+    /* 6-Digit PIN Individual Boxes */
+    .pin-row-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pin-digits-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .pin-box {
+      width: 100%;
+      height: 44px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    .pin-box:focus {
+      border-color: var(--border-focus);
+      background-color: var(--accent-sky-soft);
+      box-shadow: 0 0 0 3px rgba(153, 213, 246, 0.4);
+    }
+
+    .pin-toggle-btn {
+      height: 44px;
+      padding: 0 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .pin-toggle-btn:hover {
+      background: #e6eaf0;
+      color: var(--text-primary);
+    }
+
+    .helper-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Submit Button */
+    .submit-btn {
+      width: 100%;
+      height: 44px;
+      margin-top: 6px;
+      background: var(--accent-dark);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.18s ease, transform 0.08s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.99);
+    }
+
+    .submit-btn .accent-bar {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-sky);
+    }
+
+    /* Status / Validation Banner */
+    .status-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-weight: 500;
+    }
+
+    .status-banner.error {
+      display: block;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    .status-banner.success {
+      display: block;
+      background: #ecfdf5;
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+    }
+
+    /* Bottom Switch Prompt */
+    .switch-prompt {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .switch-prompt button {
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: var(--accent-sky);
+      text-underline-offset: 3px;
+      text-decoration-thickness: 2px;
+      cursor: pointer;
+      margin-left: 4px;
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 440px) {
+      .auth-card {
+        padding: 20px 16px;
+      }
+      .mobile-digits-grid {
+        gap: 2.5px;
+      }
+      .digit-box {
+        height: 36px;
+        font-size: 13px;
+      }
+      .pin-digits-grid {
+        gap: 5px;
+      }
+      .pin-box {
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-wrapper">
+    <!-- Brand Header -->
+    <header class="brand-header">
+      <div class="brand-mark">
+        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+        <span class="brand-name">Kone Soft Tech</span>
+      </div>
+      <p class="brand-tagline">Multi-Channel Commerce &amp; Operations Suite</p>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main class="auth-card">
+      <!-- Sign In / Sign Up Mode Switcher -->
+      <div class="mode-tabs" role="tablist" aria-label="Authentication Mode">
+        <button type="button" class="mode-tab active" id="tabSignIn" onclick="setAuthMode('signin')">
+          Sign In
+        </button>
+        <button type="button" class="mode-tab" id="tabSignUp" onclick="setAuthMode('signup')">
+          Create Account
+        </button>
+      </div>
+
+      <div class="card-heading">
+        <h1 id="formTitle">Welcome back</h1>
+        <p id="formSubtitle">Enter your credentials to access your store dashboard.</p>
+      </div>
+
+      <form id="authForm" onsubmit="handleFormSubmit(event)" novalidate>
+        <!-- Brand / Store Owner Name (Only visible in Sign Up mode) -->
+        <div class="form-group hidden" id="signupNameGroup">
+          <div class="label-row">
+            <label class="field-label" for="brandOwnerName">Brand / Company Name</label>
+          </div>
+          <input
+            type="text"
+            id="brandOwnerName"
+            class="text-input"
+            placeholder="e.g. Gulabi Shehar"
+            autocomplete="organization"
+          />
+        </div>
+
+        <!-- Email OR Mobile Switcher -->
+        <div class="form-group">
+          <div class="label-row">
+            <span class="field-label" id="identityLabel">Email Address</span>
+            <div class="channel-pill" role="group" aria-label="Login Method">
+              <button
+                type="button"
+                class="channel-btn active"
+                id="btnChannelEmail"
+                onclick="setIdentityChannel('email')"
+              >
+                Email
+              </button>
+              <button
+                type="button"
+                class="channel-btn"
+                id="btnChannelMobile"
+                onclick="setIdentityChannel('mobile')"
+              >
+                10-Digit Mobile
+              </button>
+            </div>
+          </div>
+
+          <!-- Split Email Inputs (@ separated) -->
+          <div id="emailInputSection" class="email-split-group">
+            <input
+              type="text"
+              id="emailUser"
+              class="text-input"
+              placeholder="yourname"
+              aria-label="Email username before @"
+              autocomplete="off"
+            />
+            <span class="email-at-badge">@</span>
+            <input
+              type="text"
+              id="emailDomain"
+              class="text-input"
+              placeholder="brand.com"
+              aria-label="Email domain after @"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- 10-Digit Individual Mobile Boxes -->
+          <div id="mobileInputSection" class="mobile-box-wrapper hidden">
+            <span class="country-prefix">+91</span>
+            <div class="mobile-digits-grid" id="mobileDigitsContainer">
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 1" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 2" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 3" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 4" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 5" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 6" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 7" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 8" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 9" />
+              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 10" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 6-Digit Numeric Password / PIN -->
+        <div class="form-group">
+          <div class="label-row">
+            <span class="field-label">6-Digit Numeric PIN</span>
+          </div>
+
+          <div class="pin-row-wrapper">
+            <div class="pin-digits-grid" id="pinDigitsContainer">
+              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 1" />
+              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 2" />
+              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 3" />
+              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 4" />
+              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 5" />
+              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 6" />
+            </div>
+            <button type="button" class="pin-toggle-btn" id="togglePinBtn" onclick="togglePinVisibility()">
+              Show
+            </button>
+          </div>
+
+          <div class="helper-hint">
+            <span>Numbers only (0–9)</span>
+            <span id="pinCounter">0 / 6 digits</span>
+          </div>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button type="submit" class="submit-btn" id="submitBtn">
+          <span class="accent-bar"></span>
+          <span id="submitBtnText">Sign In to Workspace</span>
+        </button>
+
+        <!-- Validation / Feedback Message -->
+        <div id="statusBanner" class="status-banner" role="alert"></div>
+      </form>
+
+      <!-- Bottom Mode Switch Link -->
+      <div class="switch-prompt">
+        <span id="switchPromptText">New brand owner on Kone Soft Tech?</span>
+        <button type="button" id="switchPromptBtn" onclick="toggleAuthMode()">Create an account</button>
+      </div>
+    </main>
+
+    <footer class="footer-note">
+      &copy; 2026 Kone Soft Tech &bull; Enterprise Store Management
+    </footer>
+  </div>
+
+  <script>
+    let currentAuthMode = 'signin'; // 'signin' | 'signup'
+    let currentChannel = 'email';   // 'email' | 'mobile'
+    let isPinVisible = false;
+
+    // Switch between Sign In and Create Account
+    function setAuthMode(mode) {
+      currentAuthMode = mode;
+      clearStatus();
+
+      const isSignup = mode === 'signup';
+      document.getElementById('tabSignIn').classList.toggle('active', !isSignup);
+      document.getElementById('tabSignUp').classList.toggle('active', isSignup);
+      document.getElementById('signupNameGroup').classList.toggle('hidden', !isSignup);
+
+      document.getElementById('formTitle').textContent = isSignup
+        ? 'Create your brand account'
+        : 'Welcome back';
+      document.getElementById('formSubtitle').textContent = isSignup
+        ? 'Set up your merchant workspace to connect your stores.'
+        : 'Enter your credentials to access your store dashboard.';
+      document.getElementById('submitBtnText').textContent = isSignup
+        ? 'Create Account'
+        : 'Sign In to Workspace';
+
+      document.getElementById('switchPromptText').textContent = isSignup
+        ? 'Already have an account?'
+        : 'New brand owner on Kone Soft Tech?';
+      document.getElementById('switchPromptBtn').textContent = isSignup
+        ? 'Sign in instead'
+        : 'Create an account';
+    }
+
+    function toggleAuthMode() {
+      setAuthMode(currentAuthMode === 'signin' ? 'signup' : 'signin');
+    }
+
+    // Switch between Split Email and 10-Digit Mobile
+    function setIdentityChannel(channel) {
+      currentChannel = channel;
+      clearStatus();
+
+      const isEmail = channel === 'email';
+      document.getElementById('btnChannelEmail').classList.toggle('active', isEmail);
+      document.getElementById('btnChannelMobile').classList.toggle('active', !isEmail);
+      document.getElementById('emailInputSection').classList.toggle('hidden', !isEmail);
+      document.getElementById('mobileInputSection').classList.toggle('hidden', isEmail);
+      document.getElementById('identityLabel').textContent = isEmail
+        ? 'Email Address'
+        : 'Mobile Number (10 Digits)';
+
+      if (isEmail) {
+        document.getElementById('emailUser').focus();
+      } else {
+        document.querySelector('.mobile-digit').focus();
+      }
+    }
+
+    // Setup Numeric Multi-Box Behavior (Auto-advance, Backspace, Paste)
+    function setupDigitBoxes(selector, onUpdateCallback) {
+      const boxes = Array.from(document.querySelectorAll(selector));
+
+      boxes.forEach((box, idx) => {
+        box.addEventListener('input', (e) => {
+          const clean = e.target.value.replace(/\D/g, '');
+          e.target.value = clean.slice(0, 1);
+
+          if (e.target.value && idx < boxes.length - 1) {
+            boxes[idx + 1].focus();
+          }
+          if (onUpdateCallback) onUpdateCallback(boxes);
+        });
+
+        box.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            boxes[idx - 1].focus();
+          } else if (e.key === 'ArrowLeft' && idx > 0) {
+            boxes[idx - 1].focus();
+          } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+            boxes[idx + 1].focus();
+          }
+        });
+
+        box.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const pasted = (e.clipboardData || window.clipboardData)
+            .getData('text')
+            .replace(/\D/g, '');
+          if (!pasted) return;
+
+          for (let i = 0; i < boxes.length; i++) {
+            boxes[i].value = pasted[i] || '';
+          }
+          const nextIndex = Math.min(pasted.length, boxes.length - 1);
+          boxes[nextIndex].focus();
+          if (onUpdateCallback) onUpdateCallback(boxes);
+        });
+      });
+    }
+
+    // Initialize 10-digit Mobile & 6-digit PIN boxes
+    setupDigitBoxes('.mobile-digit');
+    setupDigitBoxes('.pin-digit', (boxes) => {
+      const filledCount = boxes.filter((b) => b.value !== '').length;
+      document.getElementById('pinCounter').textContent = `${filledCount} / 6 digits`;
+    });
+
+    // Show / Hide 6-Digit PIN
+    function togglePinVisibility() {
+      isPinVisible = !isPinVisible;
+      const pinBoxes = document.querySelectorAll('.pin-digit');
+      pinBoxes.forEach((box) => {
+        box.type = isPinVisible ? 'text' : 'password';
+      });
+      document.getElementById('togglePinBtn').textContent = isPinVisible ? 'Hide' : 'Show';
+    }
+
+    // Helper: Collect & Validate Form Data (Frontend UI Check Only)
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      clearStatus();
+
+      let brandName = '';
+      if (currentAuthMode === 'signup') {
+        brandName = document.getElementById('brandOwnerName').value.trim();
+        if (!brandName) {
+          return showStatus('Please enter your Brand or Company Name.', 'error');
+        }
+      }
+
+      let identityValue = '';
+      if (currentChannel === 'email') {
+        const userPart = document.getElementById('emailUser').value.trim().replace(/@/g, '');
+        const domainPart = document.getElementById('emailDomain').value.trim().replace(/@/g, '');
+
+        if (!userPart || !domainPart || !domainPart.includes('.')) {
+          return showStatus('Please enter both parts of your email (e.g. name @ domain.com).', 'error');
+        }
+        identityValue = `${userPart}@${domainPart}`;
+      } else {
+        const mobileDigits = Array.from(document.querySelectorAll('.mobile-digit'))
+          .map((b) => b.value)
+          .join('');
+        if (mobileDigits.length !== 10) {
+          return showStatus('Please enter all 10 digits of your mobile number.', 'error');
+        }
+        identityValue = `+91 ${mobileDigits}`;
+      }
+
+      const pinValue = Array.from(document.querySelectorAll('.pin-digit'))
+        .map((b) => b.value)
+        .join('');
+      if (pinValue.length !== 6) {
+        return showStatus('Please enter your complete 6-digit numeric PIN.', 'error');
+      }
+
+      // Frontend validation passed (Ready for backend connection later)
+      const actionLabel = currentAuthMode === 'signup' ? 'Account details validated' : 'Sign-in details validated';
+      showStatus(
+        `${actionLabel} for ${identityValue}. Ready to connect backend authentication.`,
+        'success'
+      );
+    }
+
+    function showStatus(message, type) {
+      const banner = document.getElementById('statusBanner');
+      banner.textContent = message;
+      banner.className = `status-banner ${type}`;
+    }
+
+    function clearStatus() {
+      const banner = document.getElementById('statusBanner');
+      banner.textContent = '';
+      banner.className = 'status-banner';
+    }
+
+    // If user types '@' inside the first email box, automatically jump to domain box
+    document.getElementById('emailUser').addEventListener('input', (e) => {
+      if (e.target.value.includes('@')) {
+        const parts = e.target.value.split('@');
+        e.target.value = parts[0];
+        const domainInput = document.getElementById('emailDomain');
+        if (parts[1]) domainInput.value = parts[1];
+        domainInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
