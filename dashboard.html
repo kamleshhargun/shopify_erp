@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workspace — Kone Soft Tech</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f7f8fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f3f6;
+      --border-light: #e2e6ed;
+      --border-focus: #111827;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-dark: #111827;
+      --accent-hover: #1e293b;
+      --accent-sky: #99d5f6;
+      --accent-sky-soft: #eef8fe;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-card: 0 8px 24px -4px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 20px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 12px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .brand-logo-box {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--accent-dark); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .brand-logo-dot {
+      display: inline-block; width: 5px; height: 5px;
+      border-radius: 50%; background: var(--accent-sky); margin-left: 1px;
+    }
+    .store-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .domain-pill {
+      font-size: 12px; font-weight: 600; padding: 3px 9px;
+      border-radius: 6px; background: var(--accent-sky-soft);
+      border: 1px solid #cbe8f9;
+    }
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 999px; text-transform: uppercase;
+    }
+    .status-pill.active { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .status-pill.pending { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .main-nav {
+      display: flex; background: var(--bg-subtle); padding: 3px;
+      border-radius: 8px; border: 1px solid var(--border-light);
+    }
+    .main-tab {
+      border: none; background: transparent; padding: 6px 12px;
+      font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+      border-radius: 6px; cursor: pointer; transition: 0.15s;
+    }
+    .main-tab.active {
+      background: var(--bg-card); color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary {
+      height: 35px; padding: 0 13px; background: var(--accent-dark);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      height: 35px; padding: 0 12px; background: #fff;
+      color: var(--text-primary); border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      font-family: inherit; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
+
+    .btn-sky {
+      height: 35px; padding: 0 13px; background: var(--accent-sky);
+      color: var(--text-primary); border: 1px solid #7ec6ee;
+      border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-sky:hover { background: #83caf3; }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px 18px 50px; }
+
+    /* Banners */
+    .pending-banner {
+      background: var(--warning-bg); border: 1px solid #fcd34d;
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .pending-banner h3 { font-size: 13.5px; font-weight: 700; color: #92400e; }
+    .pending-banner p { font-size: 12px; color: #78350f; margin-top: 2px; }
+
+    .toast-bar {
+      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      background: var(--accent-dark); color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 380px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; }
+    .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Stage Sub-Tabs */
+    .stage-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap;
+      margin-bottom: 14px; padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .stage-tab {
+      border: 1px solid var(--border-light); background: #fff;
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px;
+      font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .stage-tab.active {
+      background: var(--accent-dark); color: #fff; border-color: var(--accent-dark);
+    }
+    .stage-count {
+      font-size: 11px; padding: 1px 6px; border-radius: 999px;
+      background: var(--bg-subtle); color: var(--text-primary);
+    }
+    .stage-tab.active .stage-count {
+      background: var(--accent-sky); color: var(--text-primary);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .input-sm, .select-sm {
+      height: 34px; padding: 0 10px; border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 12.5px; font-family: inherit;
+      background: #fff; color: var(--text-primary); outline: none;
+    }
+    .input-sm:focus, .select-sm:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+    }
+
+    /* Status Filter Pills (Inside Fulfilled) */
+    .sub-filter-row {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+      padding: 8px 10px; background: var(--bg-subtle); border-radius: 8px;
+    }
+    .pill-btn {
+      border: 1px solid var(--border-light); background: #fff;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px;
+      font-weight: 600; color: var(--text-secondary); cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent-sky); color: var(--text-primary); border-color: #7ec6ee;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th {
+      background: var(--bg-subtle); color: var(--text-secondary);
+      font-weight: 600; padding: 9px 11px; border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 11px; border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbfc; }
+
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 5px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-paid { background: var(--success-bg); color: var(--success); }
+    .badge-cod { background: var(--warning-bg); color: var(--warning); }
+    .badge-info { background: var(--accent-sky-soft); color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-muted { background: var(--bg-subtle); color: var(--text-secondary); }
+
+    /* Grid Layouts for Forms */
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; align-items: end;
+    }
+    .field-block label {
+      display: block; font-size: 11.5px; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 4px;
+    }
+    .field-block input, .field-block select {
+      width: 100%; height: 36px; padding: 0 10px;
+      border: 1px solid var(--border-light); border-radius: 8px;
+      font-size: 12.5px; font-family: inherit;
+    }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 12px; padding: 13px 15px;
+    }
+    .stat-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 3px; }
+
+    /* Webhook Setup */
+    .webhook-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg-subtle); border: 1px solid var(--border-light);
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 16px;
+    }
+    .webhook-input {
+      flex: 1; border: none; background: transparent;
+      font-family: ui-monospace, monospace; font-size: 12.5px; outline: none;
+    }
+    .steps-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .step-card {
+      border: 1px solid var(--border-light); border-radius: 10px;
+      padding: 13px; background: #fcfcfd;
+    }
+    .step-num {
+      display: inline-flex; width: 22px; height: 22px; border-radius: 6px;
+      background: var(--accent-sky); font-size: 11.5px; font-weight: 700;
+      align-items: center; justify-content: center; margin-bottom: 6px;
+    }
+    .step-card h4 { font-size: 13px; margin-bottom: 4px; }
+    .step-card p { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 60;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 560px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+      max-height: 90vh; overflow-y: auto;
+    }
+
+    .empty-state { text-align: center; padding: 34px 16px; color: var(--text-secondary); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+      <div class="store-title-group">
+        <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
+        <span class="domain-pill" id="navStoreDomain">loading...</span>
+        <span class="status-pill pending" id="navStatusBadge">Pending</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <nav class="main-nav">
+        <button type="button" class="main-tab active" id="navTabOrders" onclick="switchMainSection('orders')">Orders &amp; Production</button>
+        <button type="button" class="main-tab" id="navTabListings" onclick="switchMainSection('listings')">Listings &amp; BOM</button>
+        <button type="button" class="main-tab" id="navTabFabrics" onclick="switchMainSection('fabrics')">Fabric Stock</button>
+        <button type="button" class="main-tab" id="navTabSettings" onclick="switchMainSection('settings')">Webhook Setup</button>
+      </nav>
+      <button type="button" class="btn-secondary" id="syncBtn" onclick="loadWorkspaceData()">Sync</button>
+      <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Pending Activation Notice -->
+    <div id="pendingBanner" class="pending-banner hidden">
+      <div>
+        <h3>Account Activation Pending</h3>
+        <p>Place the single <strong>Order updated</strong> webhook in Shopify Settings and send WhatsApp confirmation to activate.</p>
+      </div>
+      <button type="button" class="btn-primary" onclick="switchMainSection('settings')">Open Webhook Setup</button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 1: ORDERS & PRODUCTION LIFECYCLE                            -->
+    <!-- =================================================================== -->
+    <section id="sectionOrders">
+      <!-- Lifecycle Stage Tabs -->
+      <div class="card">
+        <div class="stage-tabs">
+          <button type="button" class="stage-tab active" data-stage="all" onclick="setOrderStageTab('all')">
+            All Orders <span class="stage-count" id="cntAll">0</span>
+          </button>
+          <button type="button" class="stage-tab" data-stage="unfulfilled" onclick="setOrderStageTab('unfulfilled')">
+            Unfulfilled <span class="stage-count" id="cntUnfulfilled">0</span>
+          </button>
+          <button type="button" class="stage-tab" data-stage="picklist" onclick="setOrderStageTab('picklist')">
+            Picklist (Production) <span class="stage-count" id="cntPicklist">0</span>
+          </button>
+          <button type="button" class="stage-tab" data-stage="ready_to_process" onclick="setOrderStageTab('ready_to_process')">
+            Ready to Process <span class="stage-count" id="cntReady">0</span>
+          </button>
+          <button type="button" class="stage-tab" data-stage="fulfilled" onclick="setOrderStageTab('fulfilled')">
+            Fulfilled <span class="stage-count" id="cntFulfilled">0</span>
+          </button>
+          <button type="button" class="stage-tab" data-stage="cancelled" onclick="setOrderStageTab('cancelled')">
+            Cancelled <span class="stage-count" id="cntCancelled">0</span>
+          </button>
+        </div>
+
+        <!-- Date (IST), Month & Search Filters -->
+        <div class="filter-bar">
+          <input type="text" id="orderSearchInput" class="input-sm" style="width:240px;" placeholder="Search order #, customer, phone, AWB..." oninput="renderActiveOrderView()" />
+
+          <select id="dateFilterField" class="select-sm" onchange="renderActiveOrderView()">
+            <option value="order_created_at">Filter by: Order Date (IST)</option>
+            <option value="shopify_updated_at">Filter by: Shopify Update Date (IST)</option>
+          </select>
+
+          <input type="month" id="monthFilterInput" class="input-sm" title="Filter by Month (IST)" onchange="onMonthFilterChange()" />
+          <input type="date" id="exactDateFilterInput" class="input-sm" title="Filter by Particular Date (IST)" onchange="onExactDateFilterChange()" />
+          <button type="button" class="btn-secondary" onclick="clearDateFilters()">Clear Dates</button>
+
+          <!-- Action Button when in Unfulfilled Tab -->
+          <button type="button" id="btnCreatePicklist" class="btn-sky hidden" onclick="createPicklistFromSelected()">
+            + Create Picklist &amp; Hold Fabric
+          </button>
+
+          <!-- Action Button when in Picklist Tab -->
+          <button type="button" id="btnMarkReadyGood" class="btn-sky hidden" onclick="markSelectedItemsReadyGood()">
+            Mark Ready Good &rarr; Ready to Process
+          </button>
+        </div>
+
+        <!-- Dynamic Shipment Status Sub-Filters (Shown only inside Fulfilled Tab) -->
+        <div id="fulfilledSubFilters" class="sub-filter-row hidden"></div>
+
+        <!-- Picklist Fabric Requirement Summary Box (Shown inside Picklist Tab) -->
+        <div id="picklistFabricSummary" class="hidden" style="margin-bottom:14px; padding:12px; background:#eef8fe; border:1px solid #bae6fd; border-radius:10px; font-size:12.5px;"></div>
+
+        <!-- Orders Table (All, Unfulfilled, Ready to Process, Fulfilled, Cancelled) -->
+        <div id="standardOrdersTableWrap" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34px;"><input type="checkbox" id="selectAllOrdersChk" onchange="toggleSelectAllOrders(this.checked)" /></th>
+                <th>Order # &amp; Stage</th>
+                <th>Order Date (IST)</th>
+                <th>Last Update (IST)</th>
+                <th>Customer &amp; City</th>
+                <th>Items &amp; Fabric Req.</th>
+                <th>Payment &amp; Total</th>
+                <th>AWB / Shipment Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody">
+              <tr><td colspan="8" class="empty-state">Loading orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Item-Level Table (Shown inside Picklist Tab so single/multiple items can be marked Ready Good) -->
+        <div id="picklistItemsTableWrap" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34px;"><input type="checkbox" id="selectAllItemsChk" onchange="toggleSelectAllPicklistItems(this.checked)" /></th>
+                <th>Picklist Batch</th>
+                <th>Order #</th>
+                <th>Product &amp; Variant</th>
+                <th>SKU</th>
+                <th>Qty</th>
+                <th>Fabric Hold (Avg &times; Qty)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="picklistItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: LISTINGS & FABRIC BOM MAPPING                            -->
+    <!-- =================================================================== -->
+    <section id="sectionListings" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Add / Update Product Variant Listing</h2>
+            <p class="card-subtitle">Orders से Product ID व Variant ID अपने-आप यहाँ जुड़ते हैं; आप मैन्युअल भी जोड़ सकते हैं।</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-block">
+            <label>Product ID *</label>
+            <input type="text" id="lstProdId" placeholder="e.g. 94280024351" />
+          </div>
+          <div class="field-block">
+            <label>Variant ID *</label>
+            <input type="text" id="lstVarId" placeholder="e.g. 48123456789" />
+          </div>
+          <div class="field-block">
+            <label>Product Title *</label>
+            <input type="text" id="lstTitle" placeholder="e.g. Jaipuri Cotton Kurti Set" />
+          </div>
+          <div class="field-block">
+            <label>Variant (Size/Color)</label>
+            <input type="text" id="lstVarTitle" placeholder="e.g. M / Pink" />
+          </div>
+          <div class="field-block">
+            <label>SKU</label>
+            <input type="text" id="lstSku" placeholder="e.g. GS-KRT-M" />
+          </div>
+          <div class="field-block">
+            <button type="button" class="btn-primary" style="width:100%;" onclick="saveSingleListing()">Save Listing</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Product &amp; Variant Listings (Fabric Mapping)</h2>
+            <p class="card-subtitle">हर Product-Variant के लिए Fabric और Per-Piece Average (BOM) सेट करें।</p>
+          </div>
+          <div class="filter-bar" style="margin-bottom:0;">
+            <select id="listingMapFilter" class="select-sm" onchange="renderListingsTable()">
+              <option value="all">All Listings</option>
+              <option value="Unmapped">Unmapped Only</option>
+              <option value="Mapped">Mapped Only</option>
+            </select>
+            <input type="text" id="listingSearchInput" class="input-sm" placeholder="Search product, SKU, ID..." oninput="renderListingsTable()" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product ID - Variant ID</th>
+                <th>Product &amp; Variant</th>
+                <th>SKU</th>
+                <th>Mapped Fabric &amp; Avg</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="listingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3: FABRIC MASTER, HOLD STOCK & LEDGER                       -->
+    <!-- =================================================================== -->
+    <section id="sectionFabrics" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Total Fabrics</div>
+          <div class="stat-val" id="statFabCount">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Physical Stock</div>
+          <div class="stat-val" id="statFabPhysical">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Hold Stock (In Picklists)</div>
+          <div class="stat-val" id="statFabHold">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Net Available Stock</div>
+          <div class="stat-val" id="statFabAvail">0</div>
+        </div>
+      </div>
+
+      <!-- Create Fabric Form -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Create New Fabric</h2>
+            <p class="card-subtitle">नया कपड़ा और ओपनिंग स्टॉक जोड़ें।</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-block">
+            <label>Fabric Name *</label>
+            <input type="text" id="fabName" placeholder="e.g. Mulmul Cotton 60x60" />
+          </div>
+          <div class="field-block">
+            <label>Category</label>
+            <input type="text" id="fabCat" placeholder="e.g. Cotton / Rayon" value="Cotton" />
+          </div>
+          <div class="field-block">
+            <label>Width (Inch)</label>
+            <input type="number" id="fabWidth" value="44" />
+          </div>
+          <div class="field-block">
+            <label>Unit (UOM)</label>
+            <select id="fabUom">
+              <option value="Meter">Meter</option>
+              <option value="Kg">Kg</option>
+              <option value="Piece">Piece</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <label>Opening Stock</label>
+            <input type="number" step="0.01" id="fabStock" placeholder="0" />
+          </div>
+          <div class="field-block">
+            <label>Min Alert Qty</label>
+            <input type="number" step="0.01" id="fabAlert" value="50" />
+          </div>
+          <div class="field-block">
+            <button type="button" class="btn-primary" style="width:100%;" onclick="createNewFabric()">Add Fabric</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fabric Stock Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Fabric Inventory (Physical vs Hold vs Available)</h2>
+            <p class="card-subtitle">Picklist बनने पर स्टॉक Hold में जाता है, और Ready Good / Fulfill होने पर Physical Stock से Less होता है।</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fabric Name</th>
+                <th>Category &amp; Width</th>
+                <th>Physical Stock</th>
+                <th>Hold (Picklist)</th>
+                <th>Available Stock</th>
+                <th>Min Alert</th>
+                <th>Inward / Adjust Stock</th>
+              </tr>
+            </thead>
+            <tbody id="fabricsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Fabric Ledger -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Recent Fabric Stock Ledger (IST)</h2>
+            <p class="card-subtitle">हर Inward, Picklist Hold, और Consumption का पूरा हिसाब।</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time (IST)</th>
+                <th>Fabric</th>
+                <th>Type</th>
+                <th>Qty Change</th>
+                <th>Physical Balance</th>
+                <th>Reference Note</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4: WEBHOOK SETUP & ACTIVATION                               -->
+    <!-- =================================================================== -->
+    <section id="sectionSettings" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Single 1-Way Shopify Webhook URL (Order Updated)</h2>
+            <p class="card-subtitle">एक ही Webhook से New Order, Fulfillment (AWB), Shipment Status, और Cancellation सब अपने-आप सिंक होंगे।</p>
+          </div>
+        </div>
+
+        <div class="webhook-box">
+          <input type="text" id="clientWebhookInput" class="webhook-input" readonly />
+          <button type="button" class="btn-primary" id="copyWebhookBtn" onclick="copyWebhookUrl()">Copy URL</button>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">1</span>
+            <h4>Open Shopify Webhooks</h4>
+            <p>Shopify Admin में <strong>Settings &rarr; Notifications &rarr; Webhooks</strong> खोलें।</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">2</span>
+            <h4>Select "Order updated"</h4>
+            <p><strong>Create webhook</strong> पर क्लिक करें और Event में <strong>Order updated</strong> चुनें (सिर्फ यही 1 webhook लगाना है)।</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">3</span>
+            <h4>Format JSON &amp; Paste URL</h4>
+            <p>Format को <strong>JSON</strong> रखें, ऊपर कॉपी किया URL पेस्ट करें, और Save दबाएं।</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">4</span>
+            <h4>Send Activation Confirmation</h4>
+            <p>Webhook लगाने के बाद नीचे दिए बटन से WhatsApp पर कन्फर्मेशन भेजें।</p>
+          </div>
+        </div>
+
+        <button type="button" class="btn-primary" onclick="sendActivationConfirmation()">
+          Send WhatsApp Activation Confirmation
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOM MAPPING MODAL -->
+  <div id="bomModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="bomModalTitle">Map Fabric Average (BOM)</h3>
+          <p class="card-subtitle" id="bomModalSubtitle"></p>
+        </div>
+        <button type="button" class="btn-secondary" onclick="closeBomModal()">Close</button>
+      </div>
+
+      <div id="bomRowsContainer" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+
+      <div style="display:flex; justify-content:space-between; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="addBomModalRow()">+ Add Another Fabric Part</button>
+        <button type="button" class="btn-primary" onclick="saveBomFromModal()">Save Fabric Mapping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBar" class="toast-bar"></div>
+
+  <script>
+    // =========================================================================
+    // 1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
+    // =========================================================================
+    const GAS_API_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_EXEC_URL_HERE";
+
+    // =========================================================================
+    // 2. PASTE YOUR 10-DIGIT WHATSAPP NUMBER WITH 91 PREFIX:
+    // =========================================================================
+    const ADMIN_WHATSAPP_NUMBER = "919602332666";
+
+    let clientSession = null;
+    let state = {
+      orders: [],
+      order_items: [],
+      listings: [],
+      fabrics: [],
+      boms: [],
+      picklists: [],
+      ledger: []
+    };
+
+    let activeOrderStage = 'all';
+    let activeFulfilledSubStatus = 'ALL';
+    let activeBomListing = null;
+
+    // 1. Init Workspace & Verify ?store= URL
+    (function initWorkspace() {
+      try {
+        const raw = localStorage.getItem('kst_client_session');
+        if (!raw) return (window.location.href = 'index.html');
+        clientSession = JSON.parse(raw);
+        if (!clientSession || !clientSession.client_id || !clientSession.store_domain || !clientSession.session_token) {
+          localStorage.removeItem('kst_client_session');
+          return (window.location.href = 'index.html');
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('store') !== clientSession.store_domain) {
+          window.history.replaceState({}, '', `${window.location.pathname}?store=${encodeURIComponent(clientSession.store_domain)}`);
+        }
+
+        document.title = `${clientSession.brand_name} (${clientSession.store_domain}) — Kone Soft Tech`;
+        document.getElementById('navBrandName').textContent = clientSession.brand_name;
+        document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
+        document.getElementById('clientWebhookInput').value = clientSession.webhook_url || '';
+
+        updateAccountStatusUI(clientSession.status);
+        if (clientSession.status !== 'active') {
+          switchMainSection('settings');
+        }
+        loadWorkspaceData();
+      } catch (e) {
+        localStorage.removeItem('kst_client_session');
+        window.location.href = 'index.html';
+      }
+    })();
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function updateAccountStatusUI(status) {
+      const badge = document.getElementById('navStatusBadge');
+      const banner = document.getElementById('pendingBanner');
+      const isActive = status === 'active';
+      badge.textContent = isActive ? 'Active' : 'Pending';
+      badge.className = `status-pill ${isActive ? 'active' : 'pending'}`;
+      banner.classList.toggle('hidden', isActive);
+    }
+
+    function switchMainSection(sec) {
+      ['orders', 'listings', 'fabrics', 'settings'].forEach(key => {
+        const cap = key.charAt(0).toUpperCase() + key.slice(1);
+        document.getElementById('section' + cap).classList.toggle('hidden', key !== sec);
+        document.getElementById('navTab' + cap).classList.toggle('active', key === sec);
+      });
+    }
+
+    // Backend API Call Helper
+    async function apiCall(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({
+          client_id: clientSession.client_id,
+          session_token: clientSession.session_token
+        }, payload))
+      });
+      const json = await res.json();
+      if (!json.success && json.message && json.message.toLowerCase().includes('session')) {
+        logoutClient();
+        throw new Error(json.message);
+      }
+      return json;
+    }
+
+    async function loadWorkspaceData() {
+      const btn = document.getElementById('syncBtn');
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+
+      try {
+        const res = await apiCall({ action: 'get_workspace_data' });
+        btn.disabled = false;
+        btn.textContent = 'Sync';
+
+        if (!res.success) {
+          return showToast(res.message || 'Sync failed');
+        }
+
+        if (res.status && res.status !== clientSession.status) {
+          clientSession.status = res.status;
+          localStorage.setItem('kst_client_session', JSON.stringify(clientSession));
+          updateAccountStatusUI(res.status);
+        }
+
+        state.orders = res.orders || [];
+        state.order_items = res.order_items || [];
+        state.listings = res.listings || [];
+        state.fabrics = res.fabrics || [];
+        state.boms = res.boms || [];
+        state.picklists = res.picklists || [];
+        state.ledger = res.ledger || [];
+
+        updateStageCounts();
+        renderActiveOrderView();
+        renderListingsTable();
+        renderFabricsSection();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Sync';
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // IST DATE & FILTER HELPERS
+    // =========================================================================
+    function formatIST(isoStr) {
+      if (!isoStr) return '—';
+      return new Date(isoStr).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    function getISTDateParts(isoStr) {
+      if (!isoStr) return { yyyyMm: '', yyyyMmDd: '' };
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date(isoStr));
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      return {
+        yyyyMm: `${map.year}-${map.month}`,
+        yyyyMmDd: `${map.year}-${map.month}-${map.day}`
+      };
+    }
+
+    function onMonthFilterChange() {
+      if (document.getElementById('monthFilterInput').value) {
+        document.getElementById('exactDateFilterInput').value = '';
+      }
+      renderActiveOrderView();
+    }
+
+    function onExactDateFilterChange() {
+      if (document.getElementById('exactDateFilterInput').value) {
+        document.getElementById('monthFilterInput').value = '';
+      }
+      renderActiveOrderView();
+    }
+
+    function clearDateFilters() {
+      document.getElementById('monthFilterInput').value = '';
+      document.getElementById('exactDateFilterInput').value = '';
+      renderActiveOrderView();
+    }
+
+    function matchesDateFilters(orderObj) {
+      const monthVal = document.getElementById('monthFilterInput').value;
+      const dateVal = document.getElementById('exactDateFilterInput').value;
+      if (!monthVal && !dateVal) return true;
+
+      const field = document.getElementById('dateFilterField').value;
+      const rawIso = orderObj[field] || orderObj.order_created_at;
+      const ist = getISTDateParts(rawIso);
+
+      if (dateVal) return ist.yyyyMmDd === dateVal;
+      if (monthVal) return ist.yyyyMm === monthVal;
+      return true;
+    }
+
+    // =========================================================================
+    // ORDERS & PICKLIST VIEWS
+    // =========================================================================
+    function updateStageCounts() {
+      const counts = { all: state.orders.length, unfulfilled: 0, picklist: 0, ready_to_process: 0, fulfilled: 0, cancelled: 0 };
+      state.orders.forEach(o => {
+        if (counts[o.erp_stage] !== undefined) counts[o.erp_stage]++;
+      });
+      document.getElementById('cntAll').textContent = counts.all;
+      document.getElementById('cntUnfulfilled').textContent = counts.unfulfilled;
+      document.getElementById('cntPicklist').textContent = counts.picklist;
+      document.getElementById('cntReady').textContent = counts.ready_to_process;
+      document.getElementById('cntFulfilled').textContent = counts.fulfilled;
+      document.getElementById('cntCancelled').textContent = counts.cancelled;
+    }
+
+    function setOrderStageTab(stage) {
+      activeOrderStage = stage;
+      activeFulfilledSubStatus = 'ALL';
+
+      document.querySelectorAll('.stage-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stage === stage);
+      });
+
+      document.getElementById('btnCreatePicklist').classList.toggle('hidden', stage !== 'unfulfilled');
+      document.getElementById('btnMarkReadyGood').classList.toggle('hidden', stage !== 'picklist');
+      document.getElementById('fulfilledSubFilters').classList.toggle('hidden', stage !== 'fulfilled');
+      document.getElementById('picklistFabricSummary').classList.toggle('hidden', stage !== 'picklist');
+
+      const isPicklist = stage === 'picklist';
+      document.getElementById('standardOrdersTableWrap').classList.toggle('hidden', isPicklist);
+      document.getElementById('picklistItemsTableWrap').classList.toggle('hidden', !isPicklist);
+
+      renderActiveOrderView();
+    }
+
+    function renderActiveOrderView() {
+      if (activeOrderStage === 'picklist') {
+        renderPicklistItemsView();
+      } else {
+        renderStandardOrdersTable();
+      }
+    }
+
+    function renderStandardOrdersTable() {
+      const tbody = document.getElementById('ordersTableBody');
+      const query = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
+
+      // Stage filter
+      let list = state.orders.filter(o => {
+        if (activeOrderStage !== 'all' && o.erp_stage !== activeOrderStage) return false;
+        return matchesDateFilters(o);
+      });
+
+      // Build dynamic Shopify shipment status pills inside Fulfilled tab
+      if (activeOrderStage === 'fulfilled') {
+        renderFulfilledStatusPills(list);
+        if (activeFulfilledSubStatus !== 'ALL') {
+          list = list.filter(o => (o.shipment_status || 'confirmed').toLowerCase() === activeFulfilledSubStatus);
+        }
+      }
+
+      // Search filter
+      if (query) {
+        list = list.filter(o => {
+          const r = o.rawjs || {};
+          const ordName = String(r.name || o.order_id).toLowerCase();
+          const cust = getCustName(r).toLowerCase();
+          const phone = getCustPhone(r).toLowerCase();
+          const awb = String(o.awb_number || '').toLowerCase();
+          return ordName.includes(query) || cust.includes(query) || phone.includes(query) || awb.includes(query);
+        });
+      }
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No orders found in this view.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(o => {
+        const r = o.rawjs || {};
+        const ordName = escapeHtml(r.name || `#${o.order_id}`);
+        const stageBadge = getStageBadgeHtml(o.erp_stage, o.picklist_code);
+        const ordDate = formatIST(o.order_created_at);
+        const updDate = formatIST(o.shopify_updated_at);
+        const custName = escapeHtml(getCustName(r));
+        const phone = escapeHtml(getCustPhone(r));
+        const city = escapeHtml(getCityState(r));
+        const itemsHtml = buildOrderItemsAndFabricHtml(r);
+        const fin = (r.financial_status || 'pending').toLowerCase();
+        const isPaid = fin === 'paid';
+        const total = `${escapeHtml(r.currency || 'INR')} ${escapeHtml(r.total_price || '0.00')}`;
+        const awbHtml = o.awb_number
+          ? `<div><strong>${escapeHtml(o.awb_number)}</strong></div><span class="badge badge-info">${escapeHtml((o.shipment_status || 'CONFIRMED').toUpperCase())}</span>`
+          : `<span style="color:#94a3b8;">No AWB</span>`;
+
+        return `
+          <tr>
+            <td><input type="checkbox" class="order-select-chk" value="${escapeHtml(o.order_id)}" /></td>
+            <td><strong>${ordName}</strong><div style="margin-top:4px;">${stageBadge}</div></td>
+            <td>${ordDate}</td>
+            <td>${updDate}</td>
+            <td><strong>${custName}</strong><div style="color:#64748b;font-size:11.5px;">${phone} &bull; ${city}</div></td>
+            <td>${itemsHtml}</td>
+            <td>
+              <span class="badge ${isPaid ? 'badge-paid' : 'badge-cod'}">${isPaid ? 'PREPAID' : fin.toUpperCase()}</span>
+              <div style="margin-top:4px;"><strong>${total}</strong></div>
+            </td>
+            <td>${awbHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderFulfilledStatusPills(fulfilledOrders) {
+      const container = document.getElementById('fulfilledSubFilters');
+      const counts = { ALL: fulfilledOrders.length };
+      fulfilledOrders.forEach(o => {
+        const st = (o.shipment_status || 'confirmed').toLowerCase();
+        counts[st] = (counts[st] || 0) + 1;
+      });
+
+      container.innerHTML = Object.keys(counts).map(st => {
+        const label = st === 'ALL' ? `All Fulfilled (${counts[st]})` : `${st.replace(/_/g, ' ').toUpperCase()} (${counts[st]})`;
+        const activeCls = activeFulfilledSubStatus === st ? 'active' : '';
+        return `<button type="button" class="pill-btn ${activeCls}" onclick="setFulfilledSubFilter('${st}')">${escapeHtml(label)}</button>`;
+      }).join('');
+    }
+
+    function setFulfilledSubFilter(st) {
+      activeFulfilledSubStatus = st;
+      renderStandardOrdersTable();
+    }
+
+    // Picklist Tab: Shows items currently in 'picklist' stage + total fabric held
+    function renderPicklistItemsView() {
+      const tbody = document.getElementById('picklistItemsBody');
+      const summaryBox = document.getElementById('picklistFabricSummary');
+      const query = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
+
+      const orderMap = {};
+      state.orders.forEach(o => { orderMap[o.order_id] = o; });
+
+      let items = state.order_items.filter(it => it.item_stage === 'picklist');
+      items = items.filter(it => {
+        const parent = orderMap[it.order_id];
+        if (!parent || !matchesDateFilters(parent)) return false;
+        if (!query) return true;
+        return (
+          String(it.order_number || '').toLowerCase().includes(query) ||
+          String(it.title || '').toLowerCase().includes(query) ||
+          String(it.sku || '').toLowerCase().includes(query) ||
+          String(it.picklist_code || '').toLowerCase().includes(query)
+        );
+      });
+
+      // Calculate total fabric currently on hold for displayed picklist items
+      const fabricTotals = {};
+      items.forEach(it => {
+        const chId = `${it.product_id}-${it.variant_id}`;
+        const matched = state.boms.filter(b => b.channel_product_id === chId || (it.sku && b.sku && b.sku.toLowerCase() === it.sku.toLowerCase()));
+        matched.forEach(b => {
+          const req = Number(b.avg_qty || 0) * Number(it.ordered_qty || 0);
+          fabricTotals[b.fabric_name] = (fabricTotals[b.fabric_name] || 0) + req;
+        });
+      });
+
+      const fabKeys = Object.keys(fabricTotals);
+      summaryBox.innerHTML = fabKeys.length
+        ? `<strong>Total Fabric Held in Active Picklists:</strong> ` + fabKeys.map(f => `<span class="badge badge-info" style="margin-left:6px;">${escapeHtml(f)}: ${fabricTotals[f].toFixed(2)}</span>`).join('')
+        : `<strong>Active Picklist Fabric Hold:</strong> No mapped fabric BOM linked to these items yet.`;
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No items currently in Picklist. Select Unfulfilled orders and click "Create Picklist".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items.map(it => {
+        const chId = `${it.product_id}-${it.variant_id}`;
+        const matched = state.boms.filter(b => b.channel_product_id === chId || (it.sku && b.sku && b.sku.toLowerCase() === it.sku.toLowerCase()));
+        const fabStr = matched.length
+          ? matched.map(b => `${escapeHtml(b.fabric_name)} (${(Number(b.avg_qty) * it.ordered_qty).toFixed(2)})`).join('<br>')
+          : '<span style="color:#94a3b8;">Unmapped</span>';
+
+        return `
+          <tr>
+            <td><input type="checkbox" class="picklist-item-chk" value="${escapeHtml(it.line_item_id)}" /></td>
+            <td><span class="badge badge-info">${escapeHtml(it.picklist_code || 'PL')}</span></td>
+            <td><strong>${escapeHtml(it.order_number)}</strong></td>
+            <td>${escapeHtml(it.title)} <span style="color:#64748b;">(${escapeHtml(it.variant_title || 'Default')})</span></td>
+            <td>${escapeHtml(it.sku || '—')}</td>
+            <td><strong>${it.ordered_qty}</strong></td>
+            <td>${fabStr}</td>
+            <td><span class="badge badge-cod">In Production (Hold)</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleSelectAllOrders(checked) {
+      document.querySelectorAll('.order-select-chk').forEach(c => { c.checked = checked; });
+    }
+
+    function toggleSelectAllPicklistItems(checked) {
+      document.querySelectorAll('.picklist-item-chk').forEach(c => { c.checked = checked; });
+    }
+
+    async function createPicklistFromSelected() {
+      const selectedIds = Array.from(document.querySelectorAll('.order-select-chk:checked')).map(c => c.value);
+      if (selectedIds.length === 0) {
+        return showToast('Please select at least 1 Unfulfilled order.');
+      }
+
+      const btn = document.getElementById('btnCreatePicklist');
+      btn.disabled = true;
+      btn.textContent = 'Creating Picklist...';
+
+      try {
+        const res = await apiCall({
+          action: 'create_picklist',
+          order_ids: selectedIds
+        });
+        btn.disabled = false;
+        btn.textContent = '+ Create Picklist & Hold Fabric';
+
+        if (!res.success) return showToast(res.message || 'Failed to create picklist');
+        showToast(`Picklist ${res.picklist_code} created & fabric moved to Hold!`);
+        await loadWorkspaceData();
+        setOrderStageTab('picklist');
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '+ Create Picklist & Hold Fabric';
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    async function markSelectedItemsReadyGood() {
+      const itemIds = Array.from(document.querySelectorAll('.picklist-item-chk:checked')).map(c => c.value);
+      if (itemIds.length === 0) {
+        return showToast('Select at least 1 item in Picklist to mark Ready Good.');
+      }
+
+      const btn = document.getElementById('btnMarkReadyGood');
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+
+      try {
+        const res = await apiCall({
+          action: 'mark_items_ready',
+          line_item_ids: itemIds
+        });
+        btn.disabled = false;
+        btn.textContent = 'Mark Ready Good → Ready to Process';
+
+        if (!res.success) return showToast(res.message || 'Update failed');
+        showToast(res.message || 'Moved to Ready to Process!');
+        await loadWorkspaceData();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Mark Ready Good → Ready to Process';
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // LISTINGS & BOM MAPPING
+    // =========================================================================
+    async function saveSingleListing() {
+      const prodId = document.getElementById('lstProdId').value.trim();
+      const varId = document.getElementById('lstVarId').value.trim();
+      const title = document.getElementById('lstTitle').value.trim();
+      const varTitle = document.getElementById('lstVarTitle').value.trim() || 'Default';
+      const sku = document.getElementById('lstSku').value.trim();
+
+      if (!prodId || !varId || !title) {
+        return showToast('Product ID, Variant ID, and Product Title are required.');
+      }
+
+      const res = await apiCall({
+        action: 'save_listings',
+        rows: [{ product_id: prodId, variant_id: varId, product_title: title, variant_title: varTitle, sku: sku }]
+      });
+
+      if (!res.success) return showToast(res.message || 'Error saving listing');
+      document.getElementById('lstProdId').value = '';
+      document.getElementById('lstVarId').value = '';
+      document.getElementById('lstTitle').value = '';
+      document.getElementById('lstVarTitle').value = '';
+      document.getElementById('lstSku').value = '';
+      showToast('Listing saved!');
+      loadWorkspaceData();
+    }
+
+    function renderListingsTable() {
+      const tbody = document.getElementById('listingsTableBody');
+      const mapFilter = document.getElementById('listingMapFilter').value;
+      const query = (document.getElementById('listingSearchInput').value || '').trim().toLowerCase();
+
+      const filtered = state.listings.filter(l => {
+        if (mapFilter !== 'all' && l.mapping_status !== mapFilter) return false;
+        if (!query) return true;
+        return (
+          String(l.channel_product_id).toLowerCase().includes(query) ||
+          String(l.product_title).toLowerCase().includes(query) ||
+          String(l.sku).toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No product listings yet. They auto-appear as orders arrive, or you can add above.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(l => {
+        const boms = state.boms.filter(b => b.channel_product_id === l.channel_product_id);
+        const bomHtml = boms.length
+          ? boms.map(b => `<div><strong>${escapeHtml(b.fabric_name)}</strong> (${escapeHtml(b.part_name)}): ${b.avg_qty}</div>`).join('')
+          : '<span style="color:#94a3b8;">Not mapped</span>';
+
+        const isMapped = l.mapping_status === 'Mapped';
+        return `
+          <tr>
+            <td><code>${escapeHtml(l.channel_product_id)}</code></td>
+            <td><strong>${escapeHtml(l.product_title)}</strong><div style="color:#64748b;font-size:11.5px;">${escapeHtml(l.variant_title || 'Default')}</div></td>
+            <td>${escapeHtml(l.sku || '—')}</td>
+            <td>${bomHtml}</td>
+            <td><span class="badge ${isMapped ? 'badge-paid' : 'badge-cod'}">${escapeHtml(l.mapping_status)}</span></td>
+            <td><button type="button" class="btn-secondary" onclick="openBomModal('${escapeHtml(l.channel_product_id)}')">Map Fabric</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openBomModal(chProdId) {
+      if (state.fabrics.length === 0) {
+        showToast('Please create at least 1 Fabric in "Fabric Stock" tab first.');
+        return switchMainSection('fabrics');
+      }
+
+      const listing = state.listings.find(l => l.channel_product_id === chProdId);
+      if (!listing) return;
+      activeBomListing = listing;
+
+      document.getElementById('bomModalTitle').textContent = `Map Fabric: ${listing.product_title}`;
+      document.getElementById('bomModalSubtitle').textContent = `ID: ${listing.channel_product_id} | Variant: ${listing.variant_title} | SKU: ${listing.sku || 'N/A'}`;
+
+      const container = document.getElementById('bomRowsContainer');
+      container.innerHTML = '';
+
+      const existing = state.boms.filter(b => b.channel_product_id === chProdId);
+      if (existing.length > 0) {
+        existing.forEach(b => addBomModalRow(b.fabric_name, b.part_name, b.avg_qty));
+      } else {
+        addBomModalRow('', 'Main', '');
+      }
+
+      document.getElementById('bomModal').classList.remove('hidden');
+    }
+
+    function closeBomModal() {
+      document.getElementById('bomModal').classList.add('hidden');
+      activeBomListing = null;
+    }
+
+    function addBomModalRow(selectedFab = '', partName = 'Main', avgQty = '') {
+      const container = document.getElementById('bomRowsContainer');
+      const options = state.fabrics.map(f =>
+        `<option value="${escapeHtml(f.fabric_name)}" ${f.fabric_name === selectedFab ? 'selected' : ''}>${escapeHtml(f.fabric_name)} (${escapeHtml(f.uom)})</option>`
+      ).join('');
+
+      const row = document.createElement('div');
+      row.className = 'form-grid bom-modal-row';
+      row.style.gridTemplateColumns = '1.6fr 1fr 0.9fr';
+      row.innerHTML = `
+        <div class="field-block">
+          <label>Select Fabric</label>
+          <select class="bom-fab-select">${options}</select>
+        </div>
+        <div class="field-block">
+          <label>Garment Part</label>
+          <input type="text" class="bom-part-input" value="${escapeHtml(partName)}" placeholder="Main / Dupatta" />
+        </div>
+        <div class="field-block">
+          <label>Avg Qty / Pc</label>
+          <input type="number" step="0.01" class="bom-avg-input" value="${escapeHtml(avgQty)}" placeholder="2.25" />
+        </div>
+      `;
+      container.appendChild(row);
+    }
+
+    async function saveBomFromModal() {
+      if (!activeBomListing) return;
+      const rows = Array.from(document.querySelectorAll('.bom-modal-row')).map(row => ({
+        channel_product_id: activeBomListing.channel_product_id,
+        sku: activeBomListing.sku || '',
+        fabric_name: row.querySelector('.bom-fab-select').value,
+        part_name: row.querySelector('.bom-part-input').value.trim() || 'Main',
+        avg_qty: parseFloat(row.querySelector('.bom-avg-input').value)
+      })).filter(r => r.fabric_name && !isNaN(r.avg_qty) && r.avg_qty > 0);
+
+      if (rows.length === 0) {
+        return showToast('Enter at least 1 valid Fabric & Avg Qty.');
+      }
+
+      const res = await apiCall({ action: 'save_bom', rows: rows });
+      if (!res.success) return showToast(res.message || 'Failed to save BOM');
+
+      closeBomModal();
+      showToast('Fabric BOM mapped successfully!');
+      loadWorkspaceData();
+    }
+
+    // =========================================================================
+    // FABRIC MASTER & STOCK ADJUSTMENT
+    // =========================================================================
+    async function createNewFabric() {
+      const name = document.getElementById('fabName').value.trim();
+      const category = document.getElementById('fabCat').value.trim() || 'General';
+      const width = parseFloat(document.getElementById('fabWidth').value) || 44;
+      const uom = document.getElementById('fabUom').value;
+      const stock = parseFloat(document.getElementById('fabStock').value) || 0;
+      const alertQty = parseFloat(document.getElementById('fabAlert').value) || 50;
+
+      if (!name) return showToast('Enter Fabric Name.');
+
+      const res = await apiCall({
+        action: 'save_fabrics',
+        rows: [{ fabric_name: name, category, width_inch: width, uom, physical_stock: stock, min_alert_qty: alertQty }]
+      });
+
+      if (!res.success) return showToast(res.message || 'Error creating fabric');
+      document.getElementById('fabName').value = '';
+      document.getElementById('fabStock').value = '';
+      showToast(`Fabric "${name}" created!`);
+      loadWorkspaceData();
+    }
+
+    async function adjustFabricStock(fabName) {
+      const qtyInput = document.getElementById('adjQty_' + fabName);
+      const noteInput = document.getElementById('adjNote_' + fabName);
+      const qty = parseFloat(qtyInput.value);
+      if (isNaN(qty) || qty === 0) return showToast('Enter + or - quantity (e.g. 50 or -5).');
+
+      const res = await apiCall({
+        action: 'adjust_fabric_stock',
+        fabric_name: fabName,
+        qty: qty,
+        note: noteInput.value.trim()
+      });
+
+      if (!res.success) return showToast(res.message || 'Stock update failed');
+      qtyInput.value = '';
+      noteInput.value = '';
+      showToast(`${fabName} stock updated!`);
+      loadWorkspaceData();
+    }
+
+    function renderFabricsSection() {
+      let totPhys = 0, totHold = 0, totAvail = 0;
+
+      const tbody = document.getElementById('fabricsTableBody');
+      if (state.fabrics.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No fabrics created yet. Add your first fabric above.</td></tr>`;
+      } else {
+        tbody.innerHTML = state.fabrics.map(f => {
+          const phys = parseFloat(f.physical_stock || 0);
+          const hold = parseFloat(f.hold_stock || 0);
+          const avail = Math.max(0, parseFloat((phys - hold).toFixed(3)));
+          totPhys += phys;
+          totHold += hold;
+          totAvail += avail;
+
+          const lowStock = avail <= parseFloat(f.min_alert_qty || 0);
+          const safeId = escapeHtml(f.fabric_name);
+
+          return `
+            <tr>
+              <td><strong>${safeId}</strong></td>
+              <td>${escapeHtml(f.category)} &bull; ${f.width_inch}" (${escapeHtml(f.uom)})</td>
+              <td><strong>${phys}</strong></td>
+              <td><span class="badge badge-cod">${hold}</span></td>
+              <td><span class="badge ${lowStock ? 'badge-danger' : 'badge-paid'}">${avail} ${escapeHtml(f.uom)}</span></td>
+              <td>${f.min_alert_qty}</td>
+              <td>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <input type="number" step="0.01" id="adjQty_${safeId}" class="input-sm" style="width:85px;" placeholder="+50 / -5" />
+                  <input type="text" id="adjNote_${safeId}" class="input-sm" style="width:120px;" placeholder="Bill / Note" />
+                  <button type="button" class="btn-secondary" onclick="adjustFabricStock('${safeId}')">Update</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('statFabCount').textContent = state.fabrics.length;
+      document.getElementById('statFabPhysical').textContent = totPhys.toFixed(2);
+      document.getElementById('statFabHold').textContent = totHold.toFixed(2);
+      document.getElementById('statFabAvail').textContent = totAvail.toFixed(2);
+
+      // Ledger Table
+      const lBody = document.getElementById('ledgerTableBody');
+      if (state.ledger.length === 0) {
+        lBody.innerHTML = `<tr><td colspan="6" class="empty-state">No stock transactions recorded yet.</td></tr>`;
+      } else {
+        lBody.innerHTML = state.ledger.map(l => {
+          const sign = l.qty_change > 0 ? `+${l.qty_change}` : `${l.qty_change}`;
+          return `
+            <tr>
+              <td>${formatIST(l.created_at)}</td>
+              <td><strong>${escapeHtml(l.fabric_name)}</strong></td>
+              <td><span class="badge badge-muted">${escapeHtml(l.txn_type)}</span></td>
+              <td><strong>${sign}</strong></td>
+              <td>${l.balance_after}</td>
+              <td>${escapeHtml(l.reference_note || '—')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // HELPERS & SETTINGS
+    // =========================================================================
+    function buildOrderItemsAndFabricHtml(rawOrder) {
+      const items = rawOrder.line_items || [];
+      if (!items.length) return '—';
+      return items.map(li => {
+        const chId = `${li.product_id || '0'}-${li.variant_id || '0'}`;
+        const matched = state.boms.filter(b => b.channel_product_id === chId || (li.sku && b.sku && b.sku.toLowerCase() === li.sku.toLowerCase()));
+        const fabNote = matched.length
+          ? matched.map(b => `${escapeHtml(b.fabric_name)}: ${(Number(b.avg_qty) * Number(li.quantity || 1)).toFixed(2)}`).join(', ')
+          : 'Unmapped';
+        return `<div><strong>${li.quantity}x</strong> ${escapeHtml(li.title)} <span style="color:#64748b;font-size:11px;">[${fabNote}]</span></div>`;
+      }).join('');
+    }
+
+    function getStageBadgeHtml(stage, picklistCode) {
+      if (stage === 'fulfilled') return `<span class="badge badge-paid">Fulfilled</span>`;
+      if (stage === 'cancelled') return `<span class="badge badge-danger">Cancelled</span>`;
+      if (stage === 'ready_to_process') return `<span class="badge badge-info">Ready to Process</span>`;
+      if (stage === 'picklist') return `<span class="badge badge-cod">Picklist (${escapeHtml(picklistCode || '')})</span>`;
+      return `<span class="badge badge-muted">Unfulfilled</span>`;
+    }
+
+    function getCustName(r) {
+      if (r.shipping_address && r.shipping_address.name) return r.shipping_address.name;
+      if (r.customer) return `${r.customer.first_name || ''} ${r.customer.last_name || ''}`.trim() || 'Guest';
+      return 'Guest';
+    }
+
+    function getCustPhone(r) {
+      return (r.shipping_address && r.shipping_address.phone) || r.phone || (r.customer && r.customer.phone) || '—';
+    }
+
+    function getCityState(r) {
+      const a = r.shipping_address || r.billing_address;
+      if (!a) return '—';
+      return [a.city, a.province_code || a.province].filter(Boolean).join(', ') || '—';
+    }
+
+    function copyWebhookUrl() {
+      const input = document.getElementById('clientWebhookInput');
+      if (!input.value) return;
+      navigator.clipboard.writeText(input.value).then(() => showToast('Webhook URL copied!'));
+    }
+
+    function sendActivationConfirmation() {
+      const msg = `Hi Kone Soft Tech, I signed up for ${clientSession.store_domain} & added the Shopify Order Updated webhook. Please activate my account.`;
+      window.open(`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function logoutClient() {
+      if (clientSession) {
+        fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'signout',
+            client_id: clientSession.client_id,
+            session_token: clientSession.session_token
+          })
+        }).catch(() => {});
+      }
+      localStorage.removeItem('kst_client_session');
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>
