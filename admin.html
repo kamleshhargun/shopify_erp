@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Admin — Kone Soft Tech</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #f7f8fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f3f6;
+      --border-light: #e2e6ed;
+      --border-focus: #111827;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-dark: #111827;
+      --accent-hover: #1e293b;
+      --accent-sky: #99d5f6;
+      --accent-sky-soft: #eef8fe;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --shadow-card: 0 10px 28px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Admin Login Screen */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+    }
+
+    .brand-logo-box {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--accent-dark); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 16px; margin-bottom: 10px;
+    }
+    .brand-logo-dot {
+      display: inline-block; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent-sky); margin-left: 1px;
+    }
+
+    .login-card h1 { font-size: 19px; font-weight: 700; }
+    .login-card p { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; margin-bottom: 20px; }
+
+    .pin-input {
+      width: 100%;
+      height: 44px;
+      text-align: center;
+      letter-spacing: 6px;
+      font-size: 18px;
+      font-weight: 700;
+      font-family: inherit;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .pin-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(153, 213, 246, 0.35);
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .admin-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 8px;
+      border-radius: 6px; background: var(--accent-sky); color: var(--text-primary);
+    }
+
+    .container { max-width: 1260px; margin: 0 auto; padding: 22px 18px 48px; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+    /* Card & Controls */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 14px; padding: 20px; box-shadow: var(--shadow-card);
+    }
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .input-sm, .select-sm {
+      height: 36px; padding: 0 12px; border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; outline: none;
+    }
+    .input-sm:focus, .select-sm:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+    }
+
+    .btn-primary {
+      height: 36px; padding: 0 14px; background: var(--accent-dark);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      height: 34px; padding: 0 12px; background: #fff;
+      color: var(--text-primary); border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+
+    .btn-activate {
+      height: 32px; padding: 0 12px; background: var(--success);
+      color: #fff; border: none; border-radius: 7px;
+      font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .btn-activate:hover { opacity: 0.9; }
+
+    .btn-suspend {
+      height: 32px; padding: 0 12px; background: #fff;
+      color: var(--danger); border: 1px solid #fecaca; border-radius: 7px;
+      font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .btn-suspend:hover { background: var(--danger-bg); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th {
+      background: var(--bg-subtle); color: var(--text-secondary);
+      font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbfc; }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+    }
+    .badge-active { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+    .badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+    .badge-shop { background: var(--accent-sky-soft); color: #0369a1; border: 1px solid #bae6fd; font-family: ui-monospace, monospace; }
+
+    .error-text { color: var(--danger); font-size: 12.5px; margin-top: 10px; font-weight: 500; }
+
+    .toast-bar {
+      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      background: var(--accent-dark); color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- ADMIN LOGIN SCREEN -->
+  <div id="adminLoginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+      <h1>Kone Soft Tech Admin</h1>
+      <p>Enter your Master Admin PIN to manage merchant accounts.</p>
+      <form onsubmit="handleAdminLogin(event)">
+        <input
+          type="password"
+          id="adminPinInput"
+          class="pin-input"
+          placeholder="••••••"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-primary" id="adminLoginBtn" style="width:100%; height:42px;">
+          Unlock Admin Console
+        </button>
+      </form>
+      <div id="adminLoginError" class="error-text hidden"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN CONSOLE -->
+  <div id="adminConsole" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo-box" style="width:30px;height:30px;font-size:14px;margin:0;">K<span class="brand-logo-dot"></span></div>
+        <strong style="font-size:15px;">Kone Soft Tech</strong>
+        <span class="admin-badge">MASTER ADMIN</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-secondary" id="refreshBtn" onclick="fetchAdminClients()">Refresh</button>
+        <button type="button" class="btn-secondary" onclick="adminLogout()">Lock Console</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Total Registered Brands</div>
+          <div class="stat-val" id="statTotalBrands">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active Workspaces</div>
+          <div class="stat-val" style="color:var(--success);" id="statActiveBrands">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Pending Activation</div>
+          <div class="stat-val" style="color:var(--warning);" id="statPendingBrands">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Webhook Orders</div>
+          <div class="stat-val" id="statTotalOrders">0</div>
+        </div>
+      </div>
+
+      <!-- Clients Table Card -->
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <h2 style="font-size:16px; font-weight:700;">Registered Merchant Accounts</h2>
+            <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+              Verify Shopify Shop ID (from <code>order_status_url</code>) and activate pending accounts.
+            </p>
+          </div>
+          <div class="filter-group">
+            <select id="statusFilter" class="select-sm" onchange="renderClientsTable()">
+              <option value="all">All Statuses</option>
+              <option value="pending">Pending Only</option>
+              <option value="active">Active Only</option>
+            </select>
+            <input
+              type="text"
+              id="searchInput"
+              class="input-sm"
+              style="width:240px;"
+              placeholder="Search brand, domain, Shop ID..."
+              oninput="renderClientsTable()"
+            />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Brand &amp; Store Domain</th>
+                <th>Shopify Shop ID</th>
+                <th>Contact (Email / Mobile)</th>
+                <th>Synced Orders</th>
+                <th>Signup Date (IST)</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="clientsTableBody">
+              <tr><td colspan="7" style="text-align:center; padding:30px;">Loading merchants...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toastBar" class="toast-bar"></div>
+
+  <script>
+    // =========================================================================
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
+    // =========================================================================
+    const GAS_API_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_EXEC_URL_HERE";
+
+    let adminPinSession = sessionStorage.getItem('kst_admin_pin') || '';
+    let clientsList = [];
+
+    if (adminPinSession) {
+      showConsole();
+      fetchAdminClients();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function showConsole() {
+      document.getElementById('adminLoginScreen').classList.add('hidden');
+      document.getElementById('adminConsole').classList.remove('hidden');
+    }
+
+    function adminLogout() {
+      sessionStorage.removeItem('kst_admin_pin');
+      adminPinSession = '';
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminConsole').classList.add('hidden');
+      document.getElementById('adminLoginScreen').classList.remove('hidden');
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('adminPinInput').value.trim();
+      const errEl = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginBtn');
+      errEl.classList.add('hidden');
+
+      if (!pin) return;
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'admin_get_clients', admin_pin: pin })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Unlock Admin Console';
+
+        if (!data.success) {
+          errEl.textContent = data.message || 'Invalid Admin PIN';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        adminPinSession = pin;
+        sessionStorage.setItem('kst_admin_pin', pin);
+        clientsList = data.clients || [];
+        showConsole();
+        updateAdminStats();
+        renderClientsTable();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Unlock Admin Console';
+        errEl.textContent = 'Connection error: ' + err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function fetchAdminClients() {
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'admin_get_clients', admin_pin: adminPinSession })
+        });
+        const data = await res.json();
+        btn.disabled = false;
+        btn.textContent = 'Refresh';
+
+        if (!data.success) {
+          showToast(data.message || 'Session expired');
+          return adminLogout();
+        }
+
+        clientsList = data.clients || [];
+        updateAdminStats();
+        renderClientsTable();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Refresh';
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    function updateAdminStats() {
+      const total = clientsList.length;
+      const active = clientsList.filter(c => c.status === 'active').length;
+      const pending = total - active;
+      const orders = clientsList.reduce((acc, c) => acc + (c.order_count || 0), 0);
+
+      document.getElementById('statTotalBrands').textContent = total;
+      document.getElementById('statActiveBrands').textContent = active;
+      document.getElementById('statPendingBrands').textContent = pending;
+      document.getElementById('statTotalOrders').textContent = orders;
+    }
+
+    function renderClientsTable() {
+      const tbody = document.getElementById('clientsTableBody');
+      const statusFilter = document.getElementById('statusFilter').value;
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      const filtered = clientsList.filter(c => {
+        if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+        if (!q) return true;
+        return (
+          String(c.brand_name).toLowerCase().includes(q) ||
+          String(c.store_domain).toLowerCase().includes(q) ||
+          String(c.shop_id).toLowerCase().includes(q) ||
+          String(c.email).toLowerCase().includes(q) ||
+          String(c.mobile).toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">No merchant accounts found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const isActive = c.status === 'active';
+        const contact = c.email || (c.mobile ? `+91 ${c.mobile}` : '—');
+        const shopIdHtml = c.shop_id
+          ? `<span class="badge badge-shop">${escapeHtml(c.shop_id)}</span>`
+          : `<span style="color:#94a3b8; font-size:11.5px;">Awaiting 1st order</span>`;
+        const lastOrderNote = c.last_order_at ? `Last: ${formatIST(c.last_order_at)}` : 'No orders yet';
+
+        const actionBtn = isActive
+          ? `<button type="button" class="btn-suspend" onclick="toggleClientStatus('${escapeHtml(c.client_id)}', 'pending')">Suspend</button>`
+          : `<button type="button" class="btn-activate" onclick="toggleClientStatus('${escapeHtml(c.client_id)}', 'active')">Activate Now</button>`;
+
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(c.brand_name)}</strong>
+              <div style="font-size:12px; color:#0369a1; font-weight:600;">${escapeHtml(c.store_domain)}</div>
+            </td>
+            <td>${shopIdHtml}</td>
+            <td>${escapeHtml(contact)}</td>
+            <td>
+              <strong>${c.order_count}</strong>
+              <div style="font-size:11px; color:#64748b;">${lastOrderNote}</div>
+            </td>
+            <td>${formatIST(c.created_at)}</td>
+            <td><span class="badge ${isActive ? 'badge-active' : 'badge-pending'}">${escapeHtml(c.status)}</span></td>
+            <td>
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${actionBtn}
+                <button type="button" class="btn-secondary" onclick="copyText('${escapeHtml(c.webhook_url)}')">Copy WH</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function toggleClientStatus(clientId, newStatus) {
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'admin_update_client_status',
+            admin_pin: adminPinSession,
+            target_client_id: clientId,
+            new_status: newStatus
+          })
+        });
+        const data = await res.json();
+        if (!data.success) return showToast(data.message || 'Update failed');
+
+        showToast(data.message);
+        fetchAdminClients();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Client Webhook URL copied!'));
+    }
+
+    function formatIST(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
