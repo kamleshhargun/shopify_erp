@@ -112,7 +112,7 @@
       border-radius: 6px; background: var(--accent-sky); color: var(--text-primary);
     }
 
-    .container { max-width: 1260px; margin: 0 auto; padding: 22px 18px 48px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 22px 18px 48px; }
 
     /* Stats */
     .stats-grid {
@@ -156,24 +156,24 @@
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .btn-secondary {
-      height: 34px; padding: 0 12px; background: #fff;
+      height: 32px; padding: 0 11px; background: #fff;
       color: var(--text-primary); border: 1px solid var(--border-light);
-      border-radius: 8px; font-size: 12px; font-weight: 600;
-      font-family: inherit; cursor: pointer;
+      border-radius: 7px; font-size: 12px; font-weight: 600;
+      font-family: inherit; cursor: pointer; white-space: nowrap;
     }
     .btn-secondary:hover { background: var(--bg-subtle); }
 
     .btn-activate {
       height: 32px; padding: 0 12px; background: var(--success);
       color: #fff; border: none; border-radius: 7px;
-      font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+      font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap;
     }
     .btn-activate:hover { opacity: 0.9; }
 
     .btn-suspend {
       height: 32px; padding: 0 12px; background: #fff;
       color: var(--danger); border: 1px solid #fecaca; border-radius: 7px;
-      font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+      font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap;
     }
     .btn-suspend:hover { background: var(--danger-bg); }
 
@@ -261,8 +261,8 @@
         <span class="admin-badge">MASTER ADMIN</span>
       </div>
       <div style="display:flex; gap:8px;">
-        <button type="button" class="btn-secondary" id="refreshBtn" onclick="fetchAdminClients()">Refresh</button>
-        <button type="button" class="btn-secondary" onclick="adminLogout()">Lock Console</button>
+        <button type="button" class="btn-secondary" style="height:34px;" id="refreshBtn" onclick="fetchAdminClients()">Refresh</button>
+        <button type="button" class="btn-secondary" style="height:34px;" onclick="adminLogout()">Lock Console</button>
       </div>
     </header>
 
@@ -293,7 +293,7 @@
           <div>
             <h2 style="font-size:16px; font-weight:700;">Registered Merchant Accounts</h2>
             <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-              Verify Shopify Shop ID (from <code>order_status_url</code>) and activate pending accounts.
+              Verify Shopify Shop ID, manage account activation, copy webhook URLs, or reset client 6-digit PINs.
             </p>
           </div>
           <div class="filter-group">
@@ -341,7 +341,7 @@
     // =========================================================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlJN2jSy-BWw3Irw4_lONucULMnJthNemWEjo31hFER27WP1MTUunfu_4REHZYMaWFLA/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxyNKOPWTO9uB3Dwil5jVRYPYzioT4KaH6gpai1w8MHEWOmiycWbAyyXeRSiGketCu5Dg/exec";
 
     let adminPinSession = sessionStorage.getItem('kst_admin_pin') || '';
     let clientsList = [];
@@ -356,7 +356,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
     }
 
     function showConsole() {
@@ -524,9 +524,10 @@
             <td>${formatIST(c.created_at)}</td>
             <td><span class="badge ${isActive ? 'badge-active' : 'badge-pending'}">${escapeHtml(c.status)}</span></td>
             <td>
-              <div style="display:flex; gap:6px; align-items:center;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 ${actionBtn}
                 <button type="button" class="btn-secondary" onclick="copyText('${escapeHtml(c.webhook_url)}')">Copy WH</button>
+                <button type="button" class="btn-secondary" onclick="resetClientPin('${escapeHtml(c.client_id)}', '${escapeHtml(c.brand_name)}')">Reset PIN</button>
               </div>
             </td>
           </tr>
@@ -551,6 +552,33 @@
 
         showToast(data.message);
         fetchAdminClients();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    async function resetClientPin(clientId, brandName) {
+      const newPin = prompt(`Enter new 6-digit numeric PIN for ${brandName}:`);
+      if (newPin === null) return;
+      const cleanPin = newPin.trim();
+      if (!/^\d{6}$/.test(cleanPin)) {
+        return showToast('PIN must be exactly 6 digits (0-9).');
+      }
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'admin_reset_client_pin',
+            admin_pin: adminPinSession,
+            target_client_id: clientId,
+            new_pin: cleanPin
+          })
+        });
+        const data = await res.json();
+        if (!data.success) return showToast(data.message || 'PIN reset failed');
+        showToast(`New PIN (${cleanPin}) saved for ${brandName}!`);
       } catch (err) {
         showToast('Error: ' + err.message);
       }
