@@ -85,12 +85,16 @@
     .main-nav {
       display: flex; background: var(--bg-subtle); padding: 3px;
       border-radius: 8px; border: 1px solid var(--border-light);
+      flex-wrap: wrap;
     }
     .main-tab {
-      border: none; background: transparent; padding: 6px 12px;
+      border: none; background: transparent; padding: 6px 11px;
       font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
       border-radius: 6px; cursor: pointer; transition: 0.15s;
+      text-decoration: none; display: inline-flex; align-items: center;
+      font-family: inherit;
     }
+    .main-tab:hover { color: var(--text-primary); }
     .main-tab.active {
       background: var(--bg-card); color: var(--text-primary);
       box-shadow: var(--shadow-sm);
@@ -101,7 +105,7 @@
       color: #fff; border: none; border-radius: 8px;
       font-size: 12.5px; font-weight: 600; font-family: inherit;
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      white-space: nowrap;
+      white-space: nowrap; text-decoration: none;
     }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -111,7 +115,7 @@
       color: var(--text-primary); border: 1px solid var(--border-light);
       border-radius: 8px; font-size: 12.5px; font-weight: 600;
       font-family: inherit; cursor: pointer; display: inline-flex;
-      align-items: center; gap: 6px; white-space: nowrap;
+      align-items: center; gap: 6px; white-space: nowrap; text-decoration: none;
     }
     .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
 
@@ -122,25 +126,25 @@
       font-family: inherit; cursor: pointer; display: inline-flex;
       align-items: center; gap: 6px; white-space: nowrap;
     }
-    .btn-sky:hover { background: #83caf3; }
+    .btn-sky:hover:not(:disabled) { background: #83caf3; }
+    .btn-sky:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    .container { max-width: 1320px; margin: 0 auto; padding: 20px 18px 50px; }
-
-    /* Banners */
-    .pending-banner {
-      background: var(--warning-bg); border: 1px solid #fcd34d;
-      border-radius: 12px; padding: 12px 16px; margin-bottom: 18px;
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap;
+    .btn-success {
+      height: 35px; padding: 0 13px; background: var(--success);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap;
     }
-    .pending-banner h3 { font-size: 13.5px; font-weight: 700; color: #92400e; }
-    .pending-banner p { font-size: 12px; color: #78350f; margin-top: 2px; }
+    .btn-success:hover:not(:disabled) { opacity: 0.92; }
+
+    .container { max-width: 1360px; margin: 0 auto; padding: 20px 18px 50px; }
 
     .toast-bar {
       position: fixed; bottom: 20px; right: 20px; z-index: 99;
       background: var(--accent-dark); color: #fff;
       padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 380px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 390px;
     }
 
     /* Card */
@@ -164,9 +168,10 @@
     }
     .stage-tab {
       border: 1px solid var(--border-light); background: #fff;
-      padding: 7px 12px; border-radius: 8px; font-size: 12.5px;
+      padding: 7px 11px; border-radius: 8px; font-size: 12.5px;
       font-weight: 600; color: var(--text-secondary); cursor: pointer;
       display: inline-flex; align-items: center; gap: 6px;
+      font-family: inherit;
     }
     .stage-tab.active {
       background: var(--accent-dark); color: #fff; border-color: var(--accent-dark);
@@ -194,7 +199,7 @@
       box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
     }
 
-    /* Status Filter Pills (Inside Fulfilled) */
+    /* Sub-Filter Pills (Fulfilled & Return) */
     .sub-filter-row {
       display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
       padding: 8px 10px; background: var(--bg-subtle); border-radius: 8px;
@@ -203,6 +208,7 @@
       border: 1px solid var(--border-light); background: #fff;
       padding: 4px 10px; border-radius: 999px; font-size: 11.5px;
       font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      font-family: inherit;
     }
     .pill-btn.active {
       background: var(--accent-sky); color: var(--text-primary); border-color: #7ec6ee;
@@ -224,6 +230,17 @@
     }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #fafbfc; }
+
+    .item-line {
+      padding-bottom: 6px; margin-bottom: 6px;
+      border-bottom: 1px dashed var(--border-light);
+    }
+    .item-line:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+    .sku-tag {
+      font-size: 11px; color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-top: 2px;
+    }
 
     .badge {
       display: inline-block; padding: 2px 7px; border-radius: 5px;
@@ -295,7 +312,7 @@
       padding: 16px; z-index: 60;
     }
     .modal-box {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 560px;
+      background: #fff; border-radius: 14px; width: 100%; max-width: 650px;
       padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.18);
       max-height: 90vh; overflow-y: auto;
     }
@@ -321,7 +338,10 @@
         <button type="button" class="main-tab active" id="navTabOrders" onclick="switchMainSection('orders')">Orders &amp; Production</button>
         <button type="button" class="main-tab" id="navTabListings" onclick="switchMainSection('listings')">Listings &amp; BOM</button>
         <button type="button" class="main-tab" id="navTabFabrics" onclick="switchMainSection('fabrics')">Fabric Stock</button>
-        <button type="button" class="main-tab" id="navTabSettings" onclick="switchMainSection('settings')">Webhook Setup</button>
+        <a class="main-tab" id="navTabSources" href="sources.html">Order Sources</a>
+        <a class="main-tab" id="navTabAccounts" href="accounts.html">Accounts</a>
+        <button type="button" class="main-tab hidden" id="navTabSettings" onclick="switchMainSection('settings')">Webhook Setup</button>
+        <a class="main-tab" id="navTabHelp" href="help.html">Help</a>
       </nav>
       <button type="button" class="btn-secondary" id="syncBtn" onclick="loadWorkspaceData()">Sync</button>
       <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
@@ -329,20 +349,10 @@
   </header>
 
   <main class="container">
-    <!-- Pending Activation Notice -->
-    <div id="pendingBanner" class="pending-banner hidden">
-      <div>
-        <h3>Account Activation Pending</h3>
-        <p>Place the single <strong>Order updated</strong> webhook in Shopify Settings and send WhatsApp confirmation to activate.</p>
-      </div>
-      <button type="button" class="btn-primary" onclick="switchMainSection('settings')">Open Webhook Setup</button>
-    </div>
-
     <!-- =================================================================== -->
     <!-- SECTION 1: ORDERS & PRODUCTION LIFECYCLE                            -->
     <!-- =================================================================== -->
     <section id="sectionOrders">
-      <!-- Lifecycle Stage Tabs -->
       <div class="card">
         <div class="stage-tabs">
           <button type="button" class="stage-tab active" data-stage="all" onclick="setOrderStageTab('all')">
@@ -352,7 +362,7 @@
             Unfulfilled <span class="stage-count" id="cntUnfulfilled">0</span>
           </button>
           <button type="button" class="stage-tab" data-stage="picklist" onclick="setOrderStageTab('picklist')">
-            Picklist (Production) <span class="stage-count" id="cntPicklist">0</span>
+            Picklist (Cutting Issue) <span class="stage-count" id="cntPicklist">0</span>
           </button>
           <button type="button" class="stage-tab" data-stage="ready_to_process" onclick="setOrderStageTab('ready_to_process')">
             Ready to Process <span class="stage-count" id="cntReady">0</span>
@@ -360,14 +370,20 @@
           <button type="button" class="stage-tab" data-stage="fulfilled" onclick="setOrderStageTab('fulfilled')">
             Fulfilled <span class="stage-count" id="cntFulfilled">0</span>
           </button>
+          <button type="button" class="stage-tab" data-stage="delivered" onclick="setOrderStageTab('delivered')">
+            Delivered <span class="stage-count" id="cntDelivered">0</span>
+          </button>
+          <button type="button" class="stage-tab" data-stage="return" onclick="setOrderStageTab('return')">
+            Return <span class="stage-count" id="cntReturn">0</span>
+          </button>
           <button type="button" class="stage-tab" data-stage="cancelled" onclick="setOrderStageTab('cancelled')">
             Cancelled <span class="stage-count" id="cntCancelled">0</span>
           </button>
         </div>
 
-        <!-- Date (IST), Month & Search Filters -->
+        <!-- Date (IST), Month, Search & CSV Export Filters -->
         <div class="filter-bar">
-          <input type="text" id="orderSearchInput" class="input-sm" style="width:240px;" placeholder="Search order #, customer, phone, AWB..." oninput="renderActiveOrderView()" />
+          <input type="text" id="orderSearchInput" class="input-sm" style="width:230px;" placeholder="Search order #, CUT-0001, SKU, customer, AWB..." oninput="renderActiveOrderView()" />
 
           <select id="dateFilterField" class="select-sm" onchange="renderActiveOrderView()">
             <option value="order_created_at">Filter by: Order Date (IST)</option>
@@ -379,23 +395,36 @@
           <button type="button" class="btn-secondary" onclick="clearDateFilters()">Clear Dates</button>
 
           <!-- Action Button when in Unfulfilled Tab -->
-          <button type="button" id="btnCreatePicklist" class="btn-sky hidden" onclick="createPicklistFromSelected()">
-            + Create Picklist &amp; Hold Fabric
+          <button type="button" id="btnCreatePicklist" class="btn-sky hidden" onclick="openCuttingIssueModal()">
+            + Create Picklist (Cutting Issue)
           </button>
 
-          <!-- Action Button when in Picklist Tab -->
+          <!-- Action Buttons when in Picklist Tab -->
           <button type="button" id="btnMarkReadyGood" class="btn-sky hidden" onclick="markSelectedItemsReadyGood()">
             Mark Ready Good &rarr; Ready to Process
           </button>
+          <button type="button" id="btnUndoPicklist" class="btn-secondary hidden" onclick="undoSelectedPicklistOrders()">
+            Undo Cutting Issue
+          </button>
+
+          <!-- Action Button when in Return Tab -->
+          <button type="button" id="btnMarkRtoReceived" class="btn-success hidden" onclick="markSelectedRtoReceived()">
+            Mark Return Received
+          </button>
+
+          <!-- Export CSV for Current Filtered View -->
+          <button type="button" class="btn-primary" onclick="exportActiveViewCsv()">
+            Export CSV
+          </button>
         </div>
 
-        <!-- Dynamic Shipment Status Sub-Filters (Shown only inside Fulfilled Tab) -->
-        <div id="fulfilledSubFilters" class="sub-filter-row hidden"></div>
+        <!-- Dynamic Shipment Status Sub-Filters (Fulfilled & Return Tabs) -->
+        <div id="subFiltersBar" class="sub-filter-row hidden"></div>
 
         <!-- Picklist Fabric Requirement Summary Box (Shown inside Picklist Tab) -->
         <div id="picklistFabricSummary" class="hidden" style="margin-bottom:14px; padding:12px; background:#eef8fe; border:1px solid #bae6fd; border-radius:10px; font-size:12.5px;"></div>
 
-        <!-- Orders Table (All, Unfulfilled, Ready to Process, Fulfilled, Cancelled) -->
+        <!-- Standard Orders Table -->
         <div id="standardOrdersTableWrap" class="table-wrap">
           <table>
             <thead>
@@ -405,9 +434,9 @@
                 <th>Order Date (IST)</th>
                 <th>Last Update (IST)</th>
                 <th>Customer &amp; City</th>
-                <th>Items &amp; Fabric Req.</th>
+                <th>Items, SKU &amp; Fabric Req.</th>
                 <th>Payment &amp; Total</th>
-                <th>AWB / Shipment Status</th>
+                <th>AWB / Shipment Status (Original)</th>
               </tr>
             </thead>
             <tbody id="ordersTableBody">
@@ -416,18 +445,17 @@
           </table>
         </div>
 
-        <!-- Item-Level Table (Shown inside Picklist Tab so single/multiple items can be marked Ready Good) -->
+        <!-- Item-Level Table (Shown inside Picklist (Cutting Issue) Tab) -->
         <div id="picklistItemsTableWrap" class="table-wrap hidden">
           <table>
             <thead>
               <tr>
                 <th style="width:34px;"><input type="checkbox" id="selectAllItemsChk" onchange="toggleSelectAllPicklistItems(this.checked)" /></th>
-                <th>Picklist Batch</th>
+                <th>Cutting Slip</th>
                 <th>Order #</th>
-                <th>Product &amp; Variant</th>
-                <th>SKU</th>
-                <th>Qty</th>
-                <th>Fabric Hold (Avg &times; Qty)</th>
+                <th>Product, Variant &amp; SKU</th>
+                <th>Qty Breakdown</th>
+                <th>Fabric Hold (Avg &times; Cut Qty)</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -445,7 +473,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Add / Update Product Variant Listing</h2>
-            <p class="card-subtitle">Orders से Product ID व Variant ID अपने-आप यहाँ जुड़ते हैं; आप मैन्युअल भी जोड़ सकते हैं।</p>
+            <p class="card-subtitle">Product ID and Variant ID are added automatically from your Shopify orders, or you can add them manually here.</p>
           </div>
         </div>
         <div class="form-grid">
@@ -479,7 +507,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Product &amp; Variant Listings (Fabric Mapping)</h2>
-            <p class="card-subtitle">हर Product-Variant के लिए Fabric और Per-Piece Average (BOM) सेट करें।</p>
+            <p class="card-subtitle">Set the required fabric and per-piece average consumption (BOM) for each product variant.</p>
           </div>
           <div class="filter-bar" style="margin-bottom:0;">
             <select id="listingMapFilter" class="select-sm" onchange="renderListingsTable()">
@@ -488,6 +516,7 @@
               <option value="Mapped">Mapped Only</option>
             </select>
             <input type="text" id="listingSearchInput" class="input-sm" placeholder="Search product, SKU, ID..." oninput="renderListingsTable()" />
+            <button type="button" class="btn-primary" onclick="exportListingsCsv()">Export CSV</button>
           </div>
         </div>
 
@@ -523,7 +552,7 @@
           <div class="stat-val" id="statFabPhysical">0</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Hold Stock (In Picklists)</div>
+          <div class="stat-label">Hold Stock (In Cutting Issue)</div>
           <div class="stat-val" id="statFabHold">0</div>
         </div>
         <div class="stat-box">
@@ -537,7 +566,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Create New Fabric</h2>
-            <p class="card-subtitle">नया कपड़ा और ओपनिंग स्टॉक जोड़ें।</p>
+            <p class="card-subtitle">Add a new fabric item with its opening physical stock.</p>
           </div>
         </div>
         <div class="form-grid">
@@ -580,8 +609,9 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Fabric Inventory (Physical vs Hold vs Available)</h2>
-            <p class="card-subtitle">Picklist बनने पर स्टॉक Hold में जाता है, और Ready Good / Fulfill होने पर Physical Stock से Less होता है।</p>
+            <p class="card-subtitle">Stock moves to Hold when a cutting slip is issued, and deducts from Physical Stock once marked Ready Good.</p>
           </div>
+          <button type="button" class="btn-primary" onclick="exportFabricsCsv()">Export CSV</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -590,7 +620,7 @@
                 <th>Fabric Name</th>
                 <th>Category &amp; Width</th>
                 <th>Physical Stock</th>
-                <th>Hold (Picklist)</th>
+                <th>Hold (Cutting Issue)</th>
                 <th>Available Stock</th>
                 <th>Min Alert</th>
                 <th>Inward / Adjust Stock</th>
@@ -606,7 +636,7 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">Recent Fabric Stock Ledger (IST)</h2>
-            <p class="card-subtitle">हर Inward, Picklist Hold, और Consumption का पूरा हिसाब।</p>
+            <p class="card-subtitle">Complete log of every stock inward, cutting hold, and consumption entry.</p>
           </div>
         </div>
         <div class="table-wrap">
@@ -628,14 +658,15 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- SECTION 4: WEBHOOK SETUP & ACTIVATION                               -->
+    <!-- SECTION 4: WEBHOOK SETUP (ONLY SHOWN WHILE STATUS === 'PENDING')    -->
     <!-- =================================================================== -->
     <section id="sectionSettings" class="hidden">
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Single 1-Way Shopify Webhook URL (Order Updated)</h2>
-            <p class="card-subtitle">एक ही Webhook से New Order, Fulfillment (AWB), Shipment Status, और Cancellation सब अपने-आप सिंक होंगे।</p>
+            <span class="badge badge-cod" style="margin-bottom:6px;">ACCOUNT ACTIVATION PENDING</span>
+            <h2 class="card-title">Connect Your Shopify Store Webhook (Order Updated)</h2>
+            <p class="card-subtitle">Your workspace is currently locked until your Shopify webhook is configured and activated by our team. Background order sync starts immediately once saved.</p>
           </div>
         </div>
 
@@ -648,31 +679,68 @@
           <div class="step-card">
             <span class="step-num">1</span>
             <h4>Open Shopify Webhooks</h4>
-            <p>Shopify Admin में <strong>Settings &rarr; Notifications &rarr; Webhooks</strong> खोलें।</p>
+            <p>Go to your Shopify Admin &rarr; <strong>Settings &rarr; Notifications &rarr; Webhooks</strong>.</p>
           </div>
           <div class="step-card">
             <span class="step-num">2</span>
             <h4>Select "Order updated"</h4>
-            <p><strong>Create webhook</strong> पर क्लिक करें और Event में <strong>Order updated</strong> चुनें (सिर्फ यही 1 webhook लगाना है)।</p>
+            <p>Click <strong>Create webhook</strong> and select Event: <strong>Order updated</strong> (only this single webhook is needed).</p>
           </div>
           <div class="step-card">
             <span class="step-num">3</span>
             <h4>Format JSON &amp; Paste URL</h4>
-            <p>Format को <strong>JSON</strong> रखें, ऊपर कॉपी किया URL पेस्ट करें, और Save दबाएं।</p>
+            <p>Keep Format as <strong>JSON</strong>, paste the Webhook URL copied above, and click <strong>Save</strong>.</p>
           </div>
           <div class="step-card">
             <span class="step-num">4</span>
             <h4>Send Activation Confirmation</h4>
-            <p>Webhook लगाने के बाद नीचे दिए बटन से WhatsApp पर कन्फर्मेशन भेजें।</p>
+            <p>Once saved in Shopify, click the WhatsApp button below to notify our admin team for activation.</p>
           </div>
         </div>
 
-        <button type="button" class="btn-primary" onclick="sendActivationConfirmation()">
-          Send WhatsApp Activation Confirmation
-        </button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary" onclick="sendActivationConfirmation()">
+            Send WhatsApp Activation Confirmation
+          </button>
+          <button type="button" class="btn-secondary" onclick="loadWorkspaceData()">
+            Check Activation Status
+          </button>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- PARTIAL CUTTING ISSUE MODAL -->
+  <div id="cuttingModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Issue Cutting Slip (Picklist)</h3>
+          <p class="card-subtitle">For multi-quantity orders, adjust Ready Stock Qty vs. Cutting Issue Qty. Fabric hold applies only to Cutting Issue Qty.</p>
+        </div>
+        <button type="button" class="btn-secondary" onclick="closeCuttingModal()">Close</button>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Order &amp; Item (SKU)</th>
+              <th>Order Qty</th>
+              <th>Ready Stock Qty</th>
+              <th>Cutting Issue Qty</th>
+            </tr>
+          </thead>
+          <tbody id="cuttingModalBody"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeCuttingModal()">Cancel</button>
+        <button type="button" class="btn-primary" id="confirmCuttingBtn" onclick="submitCuttingIssueModal()">Confirm &amp; Issue Cutting Slip</button>
+      </div>
+    </div>
+  </div>
 
   <!-- BOM MAPPING MODAL -->
   <div id="bomModal" class="modal-backdrop hidden">
@@ -701,7 +769,7 @@
     // =========================================================================
     // 1. PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzDsQx_ZPgE9sEjLotUJlaXq2G1ICZrQ4179CeZYJ6sNxpczPaVQQra9C-9PWOO3XgegQ/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlJN2jSy-BWw3Irw4_lONucULMnJthNemWEjo31hFER27WP1MTUunfu_4REHZYMaWFLA/exec";
 
     // =========================================================================
     // 2. PASTE YOUR 10-DIGIT WHATSAPP NUMBER WITH 91 PREFIX:
@@ -720,8 +788,9 @@
     };
 
     let activeOrderStage = 'all';
-    let activeFulfilledSubStatus = 'ALL';
+    let activeSubFilter = 'ALL';
     let activeBomListing = null;
+    let pendingCutOrderIds = [];
 
     // 1. Init Workspace & Verify ?store= URL
     (function initWorkspace() {
@@ -744,10 +813,7 @@
         document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
         document.getElementById('clientWebhookInput').value = clientSession.webhook_url || '';
 
-        updateAccountStatusUI(clientSession.status);
-        if (clientSession.status !== 'active') {
-          switchMainSection('settings');
-        }
+        applyAccountLockState(clientSession.status);
         loadWorkspaceData();
       } catch (e) {
         localStorage.removeItem('kst_client_session');
@@ -763,16 +829,35 @@
       window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
     }
 
-    function updateAccountStatusUI(status) {
+    function applyAccountLockState(status) {
       const badge = document.getElementById('navStatusBadge');
-      const banner = document.getElementById('pendingBanner');
-      const isActive = status === 'active';
+      const isActive = String(status || '').toLowerCase() === 'active';
+
       badge.textContent = isActive ? 'Active' : 'Pending';
       badge.className = `status-pill ${isActive ? 'active' : 'pending'}`;
-      banner.classList.toggle('hidden', isActive);
+
+      // When active: hide Webhook Setup tab and show all operational tabs
+      // When pending: lock all operational tabs and show only Webhook Setup + Help
+      document.getElementById('navTabSettings').classList.toggle('hidden', isActive);
+      document.getElementById('navTabOrders').classList.toggle('hidden', !isActive);
+      document.getElementById('navTabListings').classList.toggle('hidden', !isActive);
+      document.getElementById('navTabFabrics').classList.toggle('hidden', !isActive);
+      document.getElementById('navTabSources').classList.toggle('hidden', !isActive);
+      document.getElementById('navTabAccounts').classList.toggle('hidden', !isActive);
+
+      if (!isActive) {
+        switchMainSection('settings');
+      } else if (!document.getElementById('sectionSettings').classList.contains('hidden')) {
+        switchMainSection('orders');
+      }
     }
 
     function switchMainSection(sec) {
+      const isActive = String(clientSession.status || '').toLowerCase() === 'active';
+      if (!isActive && sec !== 'settings') {
+        sec = 'settings';
+      }
+
       ['orders', 'listings', 'fabrics', 'settings'].forEach(key => {
         const cap = key.charAt(0).toUpperCase() + key.slice(1);
         document.getElementById('section' + cap).classList.toggle('hidden', key !== sec);
@@ -780,7 +865,6 @@
       });
     }
 
-    // Backend API Call Helper
     async function apiCall(payload) {
       const res = await fetch(GAS_API_URL, {
         method: 'POST',
@@ -812,10 +896,20 @@
           return showToast(res.message || 'Sync failed');
         }
 
+        if (res.webhook_url) {
+          clientSession.webhook_url = res.webhook_url;
+          document.getElementById('clientWebhookInput').value = res.webhook_url;
+        }
+
         if (res.status && res.status !== clientSession.status) {
           clientSession.status = res.status;
           localStorage.setItem('kst_client_session', JSON.stringify(clientSession));
-          updateAccountStatusUI(res.status);
+        }
+
+        applyAccountLockState(clientSession.status);
+
+        if (res.locked || String(clientSession.status || '').toLowerCase() !== 'active') {
+          return;
         }
 
         state.orders = res.orders || [];
@@ -838,8 +932,29 @@
     }
 
     // =========================================================================
-    // IST DATE & FILTER HELPERS
+    // STAGE NORMALIZATION (DELIVERED, RETURN/RTO, FULFILLED) & IST FILTERS
     // =========================================================================
+    function isRtoOrder(o) {
+      const ss = String(o.shipment_status || '').toLowerCase();
+      return ss.includes('rto') || ss === 'return_to_origin' || ss === 'failure' || o.erp_stage === 'return' || o.erp_stage === 'rto_received' || Boolean(o.rto_received);
+    }
+
+    function isRtoReceived(o) {
+      return Boolean(o.rto_received) || o.erp_stage === 'rto_received';
+    }
+
+    function getEffectiveStage(o) {
+      const r = o.rawjs || {};
+      if (r.cancelled_at || o.erp_stage === 'cancelled') return 'cancelled';
+      if (isRtoOrder(o)) return 'return';
+      const ss = String(o.shipment_status || '').toLowerCase();
+      if (ss === 'delivered' || o.erp_stage === 'delivered') return 'delivered';
+      if (o.erp_stage === 'fulfilled' || o.awb_number || r.fulfillment_status === 'fulfilled') return 'fulfilled';
+      if (o.erp_stage === 'ready_to_process') return 'ready_to_process';
+      if (o.erp_stage === 'picklist') return 'picklist';
+      return 'unfulfilled';
+    }
+
     function formatIST(isoStr) {
       if (!isoStr) return '—';
       return new Date(isoStr).toLocaleString('en-IN', {
@@ -904,24 +1019,27 @@
     }
 
     // =========================================================================
-    // ORDERS & PICKLIST VIEWS
+    // ORDERS & PICKLIST (CUTTING ISSUE) VIEWS
     // =========================================================================
     function updateStageCounts() {
-      const counts = { all: state.orders.length, unfulfilled: 0, picklist: 0, ready_to_process: 0, fulfilled: 0, cancelled: 0 };
+      const counts = { all: state.orders.length, unfulfilled: 0, picklist: 0, ready_to_process: 0, fulfilled: 0, delivered: 0, return: 0, cancelled: 0 };
       state.orders.forEach(o => {
-        if (counts[o.erp_stage] !== undefined) counts[o.erp_stage]++;
+        const eff = getEffectiveStage(o);
+        if (counts[eff] !== undefined) counts[eff]++;
       });
       document.getElementById('cntAll').textContent = counts.all;
       document.getElementById('cntUnfulfilled').textContent = counts.unfulfilled;
       document.getElementById('cntPicklist').textContent = counts.picklist;
       document.getElementById('cntReady').textContent = counts.ready_to_process;
       document.getElementById('cntFulfilled').textContent = counts.fulfilled;
+      document.getElementById('cntDelivered').textContent = counts.delivered;
+      document.getElementById('cntReturn').textContent = counts.return;
       document.getElementById('cntCancelled').textContent = counts.cancelled;
     }
 
     function setOrderStageTab(stage) {
       activeOrderStage = stage;
-      activeFulfilledSubStatus = 'ALL';
+      activeSubFilter = (stage === 'return') ? 'PENDING_RTO' : 'ALL';
 
       document.querySelectorAll('.stage-tab').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.stage === stage);
@@ -929,7 +1047,9 @@
 
       document.getElementById('btnCreatePicklist').classList.toggle('hidden', stage !== 'unfulfilled');
       document.getElementById('btnMarkReadyGood').classList.toggle('hidden', stage !== 'picklist');
-      document.getElementById('fulfilledSubFilters').classList.toggle('hidden', stage !== 'fulfilled');
+      document.getElementById('btnUndoPicklist').classList.toggle('hidden', stage !== 'picklist');
+      document.getElementById('btnMarkRtoReceived').classList.toggle('hidden', stage !== 'return');
+      document.getElementById('subFiltersBar').classList.toggle('hidden', stage !== 'fulfilled' && stage !== 'return');
       document.getElementById('picklistFabricSummary').classList.toggle('hidden', stage !== 'picklist');
 
       const isPicklist = stage === 'picklist';
@@ -947,35 +1067,47 @@
       }
     }
 
-    function renderStandardOrdersTable() {
-      const tbody = document.getElementById('ordersTableBody');
+    function getFilteredStandardOrders() {
       const query = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
 
-      // Stage filter
       let list = state.orders.filter(o => {
-        if (activeOrderStage !== 'all' && o.erp_stage !== activeOrderStage) return false;
+        const eff = getEffectiveStage(o);
+        if (activeOrderStage !== 'all' && eff !== activeOrderStage) return false;
         return matchesDateFilters(o);
       });
 
-      // Build dynamic Shopify shipment status pills inside Fulfilled tab
       if (activeOrderStage === 'fulfilled') {
         renderFulfilledStatusPills(list);
-        if (activeFulfilledSubStatus !== 'ALL') {
-          list = list.filter(o => (o.shipment_status || 'confirmed').toLowerCase() === activeFulfilledSubStatus);
+        if (activeSubFilter !== 'ALL') {
+          list = list.filter(o => (o.shipment_status || 'untracked').toLowerCase() === activeSubFilter);
+        }
+      } else if (activeOrderStage === 'return') {
+        renderReturnSubPills(list);
+        if (activeSubFilter === 'PENDING_RTO') {
+          list = list.filter(o => !isRtoReceived(o));
+        } else if (activeSubFilter === 'RECEIVED_RTO') {
+          list = list.filter(o => isRtoReceived(o));
         }
       }
 
-      // Search filter
       if (query) {
         list = list.filter(o => {
           const r = o.rawjs || {};
           const ordName = String(r.name || o.order_id).toLowerCase();
+          const cutCode = String(o.picklist_code || '').toLowerCase();
           const cust = getCustName(r).toLowerCase();
           const phone = getCustPhone(r).toLowerCase();
           const awb = String(o.awb_number || '').toLowerCase();
-          return ordName.includes(query) || cust.includes(query) || phone.includes(query) || awb.includes(query);
+          const skus = (r.line_items || []).map(li => `${li.title || ''} ${li.sku || ''}`).join(' ').toLowerCase();
+          return ordName.includes(query) || cutCode.includes(query) || cust.includes(query) || phone.includes(query) || awb.includes(query) || skus.includes(query);
         });
       }
+      return list;
+    }
+
+    function renderStandardOrdersTable() {
+      const tbody = document.getElementById('ordersTableBody');
+      const list = getFilteredStandardOrders();
 
       if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No orders found in this view.</td></tr>`;
@@ -984,8 +1116,9 @@
 
       tbody.innerHTML = list.map(o => {
         const r = o.rawjs || {};
+        const eff = getEffectiveStage(o);
         const ordName = escapeHtml(r.name || `#${o.order_id}`);
-        const stageBadge = getStageBadgeHtml(o.erp_stage, o.picklist_code);
+        const stageBadge = getStageBadgeHtml(eff, o.picklist_code, isRtoReceived(o));
         const ordDate = formatIST(o.order_created_at);
         const updDate = formatIST(o.shopify_updated_at);
         const custName = escapeHtml(getCustName(r));
@@ -995,13 +1128,18 @@
         const fin = (r.financial_status || 'pending').toLowerCase();
         const isPaid = fin === 'paid';
         const total = `${escapeHtml(r.currency || 'INR')} ${escapeHtml(r.total_price || '0.00')}`;
-        const awbHtml = o.awb_number
-          ? `<div><strong>${escapeHtml(o.awb_number)}</strong></div><span class="badge badge-info">${escapeHtml((o.shipment_status || 'CONFIRMED').toUpperCase())}</span>`
+
+        // Exact original Shopify shipment_status without renaming
+        const origShip = String(o.shipment_status || '').trim();
+        const awbHtml = (o.awb_number || origShip)
+          ? `<div><strong>${escapeHtml(o.awb_number || '—')}</strong></div>${origShip ? `<span class="badge badge-info">${escapeHtml(origShip)}</span>` : ''}`
           : `<span style="color:#94a3b8;">No AWB</span>`;
+
+        const disableChk = (activeOrderStage === 'return' && isRtoReceived(o));
 
         return `
           <tr>
-            <td><input type="checkbox" class="order-select-chk" value="${escapeHtml(o.order_id)}" /></td>
+            <td>${disableChk ? '&#10003;' : `<input type="checkbox" class="order-select-chk" value="${escapeHtml(o.order_id)}" />`}</td>
             <td><strong>${ordName}</strong><div style="margin-top:4px;">${stageBadge}</div></td>
             <td>${ordDate}</td>
             <td>${updDate}</td>
@@ -1018,36 +1156,44 @@
     }
 
     function renderFulfilledStatusPills(fulfilledOrders) {
-      const container = document.getElementById('fulfilledSubFilters');
+      const container = document.getElementById('subFiltersBar');
       const counts = { ALL: fulfilledOrders.length };
       fulfilledOrders.forEach(o => {
-        const st = (o.shipment_status || 'confirmed').toLowerCase();
+        const st = (o.shipment_status || 'untracked').toLowerCase();
         counts[st] = (counts[st] || 0) + 1;
       });
 
       container.innerHTML = Object.keys(counts).map(st => {
-        const label = st === 'ALL' ? `All Fulfilled (${counts[st]})` : `${st.replace(/_/g, ' ').toUpperCase()} (${counts[st]})`;
-        const activeCls = activeFulfilledSubStatus === st ? 'active' : '';
-        return `<button type="button" class="pill-btn ${activeCls}" onclick="setFulfilledSubFilter('${st}')">${escapeHtml(label)}</button>`;
+        const label = st === 'ALL' ? `All Fulfilled (${counts[st]})` : `${st} (${counts[st]})`;
+        const activeCls = activeSubFilter === st ? 'active' : '';
+        return `<button type="button" class="pill-btn ${activeCls}" onclick="setSubFilter('${escapeHtml(st)}')">${escapeHtml(label)}</button>`;
       }).join('');
     }
 
-    function setFulfilledSubFilter(st) {
-      activeFulfilledSubStatus = st;
+    function renderReturnSubPills(returnOrders) {
+      const container = document.getElementById('subFiltersBar');
+      const pendingCnt = returnOrders.filter(o => !isRtoReceived(o)).length;
+      const recCnt = returnOrders.filter(o => isRtoReceived(o)).length;
+
+      container.innerHTML = `
+        <button type="button" class="pill-btn ${activeSubFilter === 'PENDING_RTO' ? 'active' : ''}" onclick="setSubFilter('PENDING_RTO')">RTO Pending Receive (${pendingCnt})</button>
+        <button type="button" class="pill-btn ${activeSubFilter === 'RECEIVED_RTO' ? 'active' : ''}" onclick="setSubFilter('RECEIVED_RTO')">Return Received (${recCnt})</button>
+        <button type="button" class="pill-btn ${activeSubFilter === 'ALL' ? 'active' : ''}" onclick="setSubFilter('ALL')">All Return (${returnOrders.length})</button>
+      `;
+    }
+
+    function setSubFilter(st) {
+      activeSubFilter = st;
       renderStandardOrdersTable();
     }
 
-    // Picklist Tab: Shows items currently in 'picklist' stage + total fabric held
-    function renderPicklistItemsView() {
-      const tbody = document.getElementById('picklistItemsBody');
-      const summaryBox = document.getElementById('picklistFabricSummary');
+    function getFilteredPicklistItems() {
       const query = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
-
       const orderMap = {};
       state.orders.forEach(o => { orderMap[o.order_id] = o; });
 
       let items = state.order_items.filter(it => it.item_stage === 'picklist');
-      items = items.filter(it => {
+      return items.filter(it => {
         const parent = orderMap[it.order_id];
         if (!parent || !matchesDateFilters(parent)) return false;
         if (!query) return true;
@@ -1058,45 +1204,65 @@
           String(it.picklist_code || '').toLowerCase().includes(query)
         );
       });
+    }
 
-      // Calculate total fabric currently on hold for displayed picklist items
+    // Picklist (Cutting Issue) Tab: Shows partial cutting qty & held fabric
+    function renderPicklistItemsView() {
+      const tbody = document.getElementById('picklistItemsBody');
+      const summaryBox = document.getElementById('picklistFabricSummary');
+      const items = getFilteredPicklistItems();
+
       const fabricTotals = {};
       items.forEach(it => {
+        const ordQty = Number(it.ordered_qty || 0);
+        const readyStockQty = Number(it.ready_qty || 0);
+        const cutQty = Math.max(0, ordQty - readyStockQty);
+        if (cutQty <= 0) return;
+
         const chId = `${it.product_id}-${it.variant_id}`;
         const matched = state.boms.filter(b => b.channel_product_id === chId || (it.sku && b.sku && b.sku.toLowerCase() === it.sku.toLowerCase()));
         matched.forEach(b => {
-          const req = Number(b.avg_qty || 0) * Number(it.ordered_qty || 0);
+          const req = Number(b.avg_qty || 0) * cutQty;
           fabricTotals[b.fabric_name] = (fabricTotals[b.fabric_name] || 0) + req;
         });
       });
 
       const fabKeys = Object.keys(fabricTotals);
       summaryBox.innerHTML = fabKeys.length
-        ? `<strong>Total Fabric Held in Active Picklists:</strong> ` + fabKeys.map(f => `<span class="badge badge-info" style="margin-left:6px;">${escapeHtml(f)}: ${fabricTotals[f].toFixed(2)}</span>`).join('')
-        : `<strong>Active Picklist Fabric Hold:</strong> No mapped fabric BOM linked to these items yet.`;
+        ? `<strong>Total Fabric Held in Active Cutting Slips:</strong> ` + fabKeys.map(f => `<span class="badge badge-info" style="margin-left:6px;">${escapeHtml(f)}: ${fabricTotals[f].toFixed(2)}</span>`).join('')
+        : `<strong>Active Cutting Issue Hold:</strong> No mapped fabric BOM linked to these items yet.`;
 
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No items currently in Picklist. Select Unfulfilled orders and click "Create Picklist".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No items currently in Picklist (Cutting Issue). Select Unfulfilled orders and click "+ Create Picklist (Cutting Issue)".</td></tr>`;
         return;
       }
 
       tbody.innerHTML = items.map(it => {
+        const ordQty = Number(it.ordered_qty || 0);
+        const readyStockQty = Number(it.ready_qty || 0);
+        const cutQty = Math.max(0, ordQty - readyStockQty);
+
         const chId = `${it.product_id}-${it.variant_id}`;
         const matched = state.boms.filter(b => b.channel_product_id === chId || (it.sku && b.sku && b.sku.toLowerCase() === it.sku.toLowerCase()));
         const fabStr = matched.length
-          ? matched.map(b => `${escapeHtml(b.fabric_name)} (${(Number(b.avg_qty) * it.ordered_qty).toFixed(2)})`).join('<br>')
+          ? matched.map(b => `${escapeHtml(b.fabric_name)} (${(Number(b.avg_qty) * cutQty).toFixed(2)})`).join('<br>')
           : '<span style="color:#94a3b8;">Unmapped</span>';
 
         return `
           <tr>
-            <td><input type="checkbox" class="picklist-item-chk" value="${escapeHtml(it.line_item_id)}" /></td>
-            <td><span class="badge badge-info">${escapeHtml(it.picklist_code || 'PL')}</span></td>
+            <td><input type="checkbox" class="picklist-item-chk" data-order-id="${escapeHtml(it.order_id)}" value="${escapeHtml(it.line_item_id)}" /></td>
+            <td><span class="badge badge-info">${escapeHtml(it.picklist_code || 'CUT')}</span></td>
             <td><strong>${escapeHtml(it.order_number)}</strong></td>
-            <td>${escapeHtml(it.title)} <span style="color:#64748b;">(${escapeHtml(it.variant_title || 'Default')})</span></td>
-            <td>${escapeHtml(it.sku || '—')}</td>
-            <td><strong>${it.ordered_qty}</strong></td>
+            <td>
+              <div><strong>${escapeHtml(it.title)}</strong> <span style="color:#64748b;">(${escapeHtml(it.variant_title || 'Default')})</span></div>
+              <div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')}</div>
+            </td>
+            <td>
+              <div><strong>Cut: ${cutQty} / ${ordQty}</strong></div>
+              ${readyStockQty > 0 ? `<div style="font-size:11px;color:var(--success);">${readyStockQty} Ready Stock</div>` : ''}
+            </td>
             <td>${fabStr}</td>
-            <td><span class="badge badge-cod">In Production (Hold)</span></td>
+            <td><span class="badge badge-cod">Cutting Issue (Hold)</span></td>
           </tr>
         `;
       }).join('');
@@ -1110,31 +1276,111 @@
       document.querySelectorAll('.picklist-item-chk').forEach(c => { c.checked = checked; });
     }
 
-    async function createPicklistFromSelected() {
+    // =========================================================================
+    // PARTIAL CUTTING ISSUE MODAL & WORKFLOW ACTIONS
+    // =========================================================================
+    function openCuttingIssueModal() {
       const selectedIds = Array.from(document.querySelectorAll('.order-select-chk:checked')).map(c => c.value);
       if (selectedIds.length === 0) {
         return showToast('Please select at least 1 Unfulfilled order.');
       }
 
-      const btn = document.getElementById('btnCreatePicklist');
+      pendingCutOrderIds = selectedIds;
+      const targetItems = state.order_items.filter(it =>
+        selectedIds.includes(String(it.order_id)) && it.item_stage === 'unfulfilled'
+      );
+
+      if (targetItems.length === 0) {
+        return showToast('Selected orders have no unfulfilled line items.');
+      }
+
+      const tbody = document.getElementById('cuttingModalBody');
+      tbody.innerHTML = targetItems.map(it => {
+        const qty = Number(it.ordered_qty || 1);
+        const liId = escapeHtml(it.line_item_id);
+        return `
+          <tr>
+            <td>
+              <div><strong>${escapeHtml(it.order_number)}</strong> &bull; ${escapeHtml(it.title)} (${escapeHtml(it.variant_title || 'Default')})</div>
+              <div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')}</div>
+            </td>
+            <td><strong>${qty}</strong></td>
+            <td>
+              <input type="number" class="input-sm" style="width:78px;" min="0" max="${qty}" value="0"
+                id="modalReady_${liId}" oninput="syncModalSplit('${liId}', ${qty}, 'ready')" />
+            </td>
+            <td>
+              <input type="number" class="input-sm cut-split-input" style="width:78px;" min="0" max="${qty}" value="${qty}"
+                data-li-id="${liId}" data-ord-qty="${qty}"
+                id="modalCut_${liId}" oninput="syncModalSplit('${liId}', ${qty}, 'cut')" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('cuttingModal').classList.remove('hidden');
+    }
+
+    function syncModalSplit(liId, maxQty, changedField) {
+      const rEl = document.getElementById('modalReady_' + liId);
+      const cEl = document.getElementById('modalCut_' + liId);
+      if (changedField === 'ready') {
+        let r = Math.max(0, Math.min(maxQty, parseInt(rEl.value || '0', 10)));
+        rEl.value = r;
+        cEl.value = maxQty - r;
+      } else {
+        let c = Math.max(0, Math.min(maxQty, parseInt(cEl.value || '0', 10)));
+        cEl.value = c;
+        rEl.value = maxQty - c;
+      }
+    }
+
+    function closeCuttingModal() {
+      document.getElementById('cuttingModal').classList.add('hidden');
+      pendingCutOrderIds = [];
+    }
+
+    async function submitCuttingIssueModal() {
+      const splitInputs = Array.from(document.querySelectorAll('.cut-split-input'));
+      const partialSplits = {};
+      let totalCutUnits = 0;
+
+      splitInputs.forEach(inp => {
+        const liId = inp.dataset.liId;
+        const ordQty = parseInt(inp.dataset.ordQty, 10) || 0;
+        const cutQty = parseInt(inp.value, 10) || 0;
+        totalCutUnits += cutQty;
+        partialSplits[liId] = {
+          cut_qty: cutQty,
+          ready_qty: Math.max(0, ordQty - cutQty)
+        };
+      });
+
+      if (totalCutUnits <= 0) {
+        return showToast('Cutting Issue Qty must be at least 1 unit.');
+      }
+
+      const btn = document.getElementById('confirmCuttingBtn');
       btn.disabled = true;
-      btn.textContent = 'Creating Picklist...';
+      btn.textContent = 'Issuing...';
 
       try {
         const res = await apiCall({
           action: 'create_picklist',
-          order_ids: selectedIds
+          order_ids: pendingCutOrderIds,
+          partial_splits: partialSplits
         });
         btn.disabled = false;
-        btn.textContent = '+ Create Picklist & Hold Fabric';
+        btn.textContent = 'Confirm & Issue Cutting Slip';
 
-        if (!res.success) return showToast(res.message || 'Failed to create picklist');
-        showToast(`Picklist ${res.picklist_code} created & fabric moved to Hold!`);
+        if (!res.success) return showToast(res.message || 'Failed to issue cutting slip');
+        closeCuttingModal();
+        showToast(`Cutting slip ${res.picklist_code} issued & fabric moved to Hold!`);
         await loadWorkspaceData();
         setOrderStageTab('picklist');
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = '+ Create Picklist & Hold Fabric';
+        btn.textContent = 'Confirm & Issue Cutting Slip';
         showToast('Error: ' + err.message);
       }
     }
@@ -1165,6 +1411,123 @@
         btn.textContent = 'Mark Ready Good → Ready to Process';
         showToast('Error: ' + err.message);
       }
+    }
+
+    async function undoSelectedPicklistOrders() {
+      const checked = Array.from(document.querySelectorAll('.picklist-item-chk:checked'));
+      if (checked.length === 0) {
+        return showToast('Select at least 1 item to undo cutting issue.');
+      }
+      const orderIds = Array.from(new Set(checked.map(c => c.dataset.orderId)));
+      if (!confirm(`Move ${orderIds.length} order(s) back to Unfulfilled and release held fabric?`)) return;
+
+      const res = await apiCall({
+        action: 'undo_picklist',
+        order_ids: orderIds
+      });
+      if (!res.success) return showToast(res.message || 'Undo failed');
+      showToast(res.message || 'Cutting issue undone & fabric hold released!');
+      await loadWorkspaceData();
+    }
+
+    async function markSelectedRtoReceived() {
+      const orderIds = Array.from(document.querySelectorAll('.order-select-chk:checked')).map(c => c.value);
+      if (orderIds.length === 0) {
+        return showToast('Tick at least 1 Return / RTO order first.');
+      }
+
+      const btn = document.getElementById('btnMarkRtoReceived');
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+
+      try {
+        const res = await apiCall({
+          action: 'mark_rto_received',
+          order_ids: orderIds
+        });
+        btn.disabled = false;
+        btn.textContent = 'Mark Return Received';
+
+        if (!res.success) return showToast(res.message || 'Update failed');
+        showToast(res.message || 'Marked as Return Received!');
+        await loadWorkspaceData();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Mark Return Received';
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // CSV EXPORTS FOR ALL FILTERED VIEWS
+    // =========================================================================
+    function downloadCsvFile(filename, rows) {
+      const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      link.download = filename;
+      link.click();
+    }
+
+    function exportActiveViewCsv() {
+      if (activeOrderStage === 'picklist') {
+        const items = getFilteredPicklistItems();
+        const rows = [['Cutting Slip', 'Order #', 'Product Title', 'Variant', 'SKU', 'Ordered Qty', 'Ready Stock Qty', 'Cutting Issue Qty']];
+        items.forEach(it => {
+          const ordQty = Number(it.ordered_qty || 0);
+          const readyQty = Number(it.ready_qty || 0);
+          rows.push([it.picklist_code || '', it.order_number, it.title, it.variant_title, it.sku || '', ordQty, readyQty, Math.max(0, ordQty - readyQty)]);
+        });
+        return downloadCsvFile(`picklist_cutting_issue_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      }
+
+      const list = getFilteredStandardOrders();
+      const rows = [['Order #', 'Stage', 'Cutting Slip', 'Order Date (IST)', 'Customer', 'Phone', 'City/State', 'Item Title', 'Variant', 'SKU', 'Qty', 'Payment Status', 'Total', 'AWB Number', 'Original Shipment Status']];
+      list.forEach(o => {
+        const r = o.rawjs || {};
+        const eff = getEffectiveStage(o);
+        const stageTxt = (eff === 'return') ? (isRtoReceived(o) ? 'Return Received' : 'RTO Pending Receive') : eff;
+        (r.line_items || []).forEach(li => {
+          rows.push([
+            r.name || `#${o.order_id}`,
+            stageTxt,
+            o.picklist_code || '',
+            formatIST(o.order_created_at),
+            getCustName(r),
+            getCustPhone(r),
+            getCityState(r),
+            li.title || '',
+            li.variant_title || '',
+            li.sku || '',
+            li.quantity || 1,
+            r.financial_status || '',
+            r.total_price || '0.00',
+            o.awb_number || '',
+            o.shipment_status || ''
+          ]);
+        });
+      });
+      downloadCsvFile(`orders_${activeOrderStage}_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+
+    function exportListingsCsv() {
+      const rows = [['Product ID - Variant ID', 'Product Title', 'Variant', 'SKU', 'Mapped Fabrics', 'Status']];
+      state.listings.forEach(l => {
+        const boms = state.boms.filter(b => b.channel_product_id === l.channel_product_id);
+        const bomStr = boms.map(b => `${b.fabric_name} (${b.part_name}: ${b.avg_qty})`).join(' | ');
+        rows.push([l.channel_product_id, l.product_title, l.variant_title, l.sku || '', bomStr, l.mapping_status]);
+      });
+      downloadCsvFile(`listings_bom_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+
+    function exportFabricsCsv() {
+      const rows = [['Fabric Name', 'Category', 'Width (Inch)', 'Unit', 'Physical Stock', 'Hold Stock', 'Available Stock', 'Min Alert']];
+      state.fabrics.forEach(f => {
+        const phys = parseFloat(f.physical_stock || 0);
+        const hold = parseFloat(f.hold_stock || 0);
+        rows.push([f.fabric_name, f.category, f.width_inch, f.uom, phys, hold, Math.max(0, phys - hold).toFixed(3), f.min_alert_qty]);
+      });
+      downloadCsvFile(`fabric_stock_${new Date().toISOString().slice(0, 10)}.csv`, rows);
     }
 
     // =========================================================================
@@ -1212,7 +1575,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No product listings yet. They auto-appear as orders arrive, or you can add above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No product listings yet. They auto-appear as orders arrive, or you can add them above.</td></tr>`;
         return;
       }
 
@@ -1436,15 +1799,26 @@
         const fabNote = matched.length
           ? matched.map(b => `${escapeHtml(b.fabric_name)}: ${(Number(b.avg_qty) * Number(li.quantity || 1)).toFixed(2)}`).join(', ')
           : 'Unmapped';
-        return `<div><strong>${li.quantity}x</strong> ${escapeHtml(li.title)} <span style="color:#64748b;font-size:11px;">[${fabNote}]</span></div>`;
+        return `
+          <div class="item-line">
+            <div><strong>${li.quantity}x</strong> ${escapeHtml(li.title)} ${li.variant_title ? `<span style="color:#64748b;">(${escapeHtml(li.variant_title)})</span>` : ''}</div>
+            <div class="sku-tag">SKU: ${escapeHtml(li.sku || 'N/A')} &bull; <span style="color:#0369a1;">[${fabNote}]</span></div>
+          </div>
+        `;
       }).join('');
     }
 
-    function getStageBadgeHtml(stage, picklistCode) {
+    function getStageBadgeHtml(stage, picklistCode, rtoRec) {
+      if (stage === 'delivered') return `<span class="badge badge-paid">Delivered</span>`;
+      if (stage === 'return') {
+        return rtoRec
+          ? `<span class="badge badge-paid">Return Received</span>`
+          : `<span class="badge badge-danger">RTO Pending Receive</span>`;
+      }
       if (stage === 'fulfilled') return `<span class="badge badge-paid">Fulfilled</span>`;
       if (stage === 'cancelled') return `<span class="badge badge-danger">Cancelled</span>`;
       if (stage === 'ready_to_process') return `<span class="badge badge-info">Ready to Process</span>`;
-      if (stage === 'picklist') return `<span class="badge badge-cod">Picklist (${escapeHtml(picklistCode || '')})</span>`;
+      if (stage === 'picklist') return `<span class="badge badge-cod">Cutting Issue (${escapeHtml(picklistCode || '')})</span>`;
       return `<span class="badge badge-muted">Unfulfilled</span>`;
     }
 
