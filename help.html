@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Help & Feature Guide — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 30;
+    }
+    .brand-area { display: flex; align-items: center; gap: 10px; }
+    .brand-badge { width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-item {
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted);
+      text-decoration: none; border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); border-color: #BFDBFE; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 24px 20px 52px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    .lang-toggle { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 4px; }
+    .lang-btn {
+      border: none; background: transparent; padding: 7px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted);
+    }
+    .lang-btn.active { background: var(--primary); color: #fff; }
+    .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .guide-grid { grid-template-columns: 1fr; } }
+    .guide-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .guide-item h3 { margin: 0 0 8px; font-size: 15.5px; color: var(--primary); }
+    .guide-item p, .guide-item li { font-size: 13.5px; color: #334155; line-height: 1.65; }
+    .input, .select, .textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; font-family: inherit;
+    }
+    .btn-wa {
+      background: #059669; color: #fff; border: none; padding: 11px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-badge">KS</div>
+      <div>
+        <div style="font-weight:700;font-size:15px;">Kone Soft Tech — Help & User Guide</div>
+        <div style="font-size:12px;color:var(--muted);" id="hdrStore">Complete Portal Guide & WhatsApp Support</div>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="helpNav">
+      <a class="nav-item" href="dashboard.html">Orders & Production</a>
+      <a class="nav-item" href="sources.html">Order Sources</a>
+      <a class="nav-item" href="accounts.html">Accounts</a>
+      <a class="nav-item active" href="help.html">Help</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="margin:0 0 4px;font-size:20px;">How to Use This Portal</h1>
+        <p style="margin:0;font-size:13px;color:var(--muted);">Choose your preferred language below to read step-by-step instructions.</p>
+      </div>
+      <div class="lang-toggle">
+        <button type="button" class="lang-btn active" id="btnEn" onclick="setLang('en')">English Guide</button>
+        <button type="button" class="lang-btn" id="btnHi" onclick="setLang('hi')">Hindi Guide (हिन्दी)</button>
+      </div>
+    </div>
+
+    <!-- ENGLISH GUIDE -->
+    <div id="guideEn" class="guide-grid">
+      <div class="guide-item">
+        <h3>1. Orders & Production Workflow</h3>
+        <ul>
+          <li><strong>Unfulfilled:</strong> New orders synced automatically from Shopify appear here with product title, SKU, and required fabric.</li>
+          <li><strong>Move to Picklist (Cutting Issue):</strong> Click this button to issue a cutting slip (<strong>CUT-0001</strong>, <strong>CUT-0002</strong>...). For multi-qty orders, you can split <em>Ready Stock Qty</em> vs. <em>Cutting Issue Qty</em> so fabric is held only for pieces that need cutting.</li>
+          <li><strong>Mark Ready:</strong> Once cutting & stitching finish, click <em>Mark Ready</em>. Hold is released and fabric deducts automatically from your oldest stock lot (FIFO).</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3>2. Fabric Stock & Listings (BOM)</h3>
+        <ul>
+          <li><strong>Fabric Stock:</strong> Create your fabric master and add incoming purchase lots. You can clearly see <em>Total Physical Stock</em>, <em>On Hold (Cutting Issue)</em>, and <em>Available Net Stock</em>.</li>
+          <li><strong>Listings & BOM:</strong> Shopify Product IDs and Variant IDs appear automatically when orders arrive. Map each variant to its fabric and per-piece consumption (e.g. 2.50 meters).</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3>3. Fulfilled, Delivered & Return (RTO)</h3>
+        <ul>
+          <li><strong>Fulfilled & Delivered:</strong> Displays the exact original Shopify <code>shipment_status</code> (like <code>confirmed</code>, <code>in_transit</code>, <code>out_for_delivery</code>). Delivered orders automatically move to the <em>Delivered</em> tab.</li>
+          <li><strong>Return Tab:</strong> Any RTO status from Shopify appears under <em>Return</em>. When the parcel physically reaches your warehouse, tick the checkbox and click <strong>Mark Received</strong> to move it to <em>Return Received</em>.</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3>4. Order Sources, Accounts & CSV Export</h3>
+        <ul>
+          <li><strong>Order Sources:</strong> View Meta (Facebook/Instagram), Google, UTM parameters, referring sites, and Shopify <em>Additional details</em> for every order.</li>
+          <li><strong>Accounts:</strong> Reconcile order-wise financials, State-wise GST summary, SKU-wise net sales vs. returns, and Prepaid vs. COD totals.</li>
+          <li><strong>Export CSV:</strong> Every filter view has an <em>Export CSV</em> button that downloads the exact rows visible on your screen.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- HINDI GUIDE -->
+    <div id="guideHi" class="guide-grid hidden">
+      <div class="guide-item">
+        <h3>1. Orders & Production कैसे काम करता है</h3>
+        <ul>
+          <li><strong>Unfulfilled:</strong> Shopify से आने वाले नए ऑर्डर यहाँ प्रोडक्ट नाम, SKU और लगने वाले कपड़े (Fabric) के साथ दिखते हैं।</li>
+          <li><strong>Move to Picklist (Cutting Issue):</strong> कटिंग स्लिप (<strong>CUT-0001</strong>, <strong>CUT-0002</strong>...) बनाने के लिए इस पर क्लिक करें। अगर ऑर्डर में ज़्यादा पीस हैं, तो आप <em>Ready Stock Qty</em> और <em>Cutting Issue Qty</em> अलग-अलग डाल सकते हैं—कपड़ा सिर्फ़ कटिंग वाले पीस पर ही Hold होगा।</li>
+          <li><strong>Mark Ready:</strong> कटिंग और सिलाई पूरी होने पर <em>Mark Ready</em> दबाएँ। कपड़ा Hold से हटकर पुराने FIFO लॉट से अपने-आप कम हो जाएगा।</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3>2. Fabric Stock और Listings & BOM</h3>
+        <ul>
+          <li><strong>Fabric Stock:</strong> अपने कपड़े का नाम जोड़ें और नए लॉट की एंट्री करें। यहाँ <em>Total Stock</em>, <em>On Hold</em>, और <em>Available Stock</em> साफ़ दिखता है।</li>
+          <li><strong>Listings & BOM:</strong> Shopify के Product ID और Variant ID ऑर्डर आने पर अपने-आप जुड़ जाते हैं। हर वेरिएंट के सामने लगने वाला कपड़ा और प्रति पीस मीटर सेट करें।</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3>3. Fulfilled, Delivered और Return (RTO)</h3>
+        <ul>
+          <li><strong>Fulfilled & Delivered:</strong> यहाँ Shopify का असली <code>shipment_status</code> (जैसे <code>confirmed</code>, <code>in_transit</code>) दिखता है। डिलीवर होते ही ऑर्डर <em>Delivered</em> टैब में चला जाता है।</li>
+          <li><strong>Return टैब:</strong> Shopify से मिलने वाले सभी RTO ऑर्डर <em>Return</em> टैब में दिखते हैं। जब पार्सल गोदाम में वापस आ जाए, तो टिक लगाकर <strong>Mark Received</strong> दबाएँ—वह <em>Return Received</em> में चला जाएगा।</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3>4. Order Sources, Accounts और CSV Export</h3>
+        <ul>
+          <li><strong>Order Sources:</strong> हर ऑर्डर के साथ Meta (FB/IG), Google, UTM कैंपेन और Shopify के <em>Additional details</em> देखें।</li>
+          <li><strong>Accounts:</strong> स्टेट के हिसाब से GST समरी, SKU के हिसाब से नेट सेल व रिटर्न, और Prepaid vs. COD का पूरा हिसाब देखें।</li>
+          <li><strong>Export CSV:</strong> स्क्रीन पर जो भी फ़िल्टर या सर्च लगा है, <em>Export CSV</em> दबाते ही वही डेटा Excel/CSV में डाउनलोड हो जाएगा।</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- DIRECT WHATSAPP SUPPORT FORM -->
+    <div class="card" style="margin-top:18px;">
+      <h2 style="margin:0 0 6px;font-size:17px;">Still Need Help? Send Issue Directly on WhatsApp</h2>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);">
+        If you face any problem in setup, cutting, fabric stock, or sync, select the topic and send a direct WhatsApp message to our support team.
+      </p>
+
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:12px;">
+        <div>
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Issue Category</label>
+          <select class="select" id="waTopic">
+            <option value="Shopify Order Sync / Webhook">Shopify Order Sync / Webhook</option>
+            <option value="Cutting Issue / Picklist (CUT-0001)">Cutting Issue / Picklist (CUT-0001)</option>
+            <option value="Fabric Stock & BOM Mapping">Fabric Stock & BOM Mapping</option>
+            <option value="Return / RTO Mark Received">Return / RTO Mark Received</option>
+            <option value="Order Sources / Accounts GST">Order Sources / Accounts GST</option>
+            <option value="Account Activation / Login">Account Activation / Login</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Describe Your Issue (English or Hindi)</label>
+          <input class="input" id="waIssueText" placeholder="e.g. Order #1045 fabric mapping is not showing..." />
+        </div>
+      </div>
+
+      <button type="button" class="btn-wa" onclick="sendSupportWhatsApp()">Send Issue on WhatsApp</button>
+    </div>
+  </main>
+
+  <script>
+    let SUPPORT_WA = "919602332666";
+    let STORE_INFO = "";
+
+    (function initHelp() {
+      try {
+        const raw = localStorage.getItem("kst_session");
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s.support_whatsapp) SUPPORT_WA = s.support_whatsapp;
+          if (s.client) {
+            STORE_INFO = s.client.business_name + " (" + s.client.store_domain + ")";
+            document.getElementById("hdrStore").textContent = STORE_INFO;
+            if (s.client.status !== "active") {
+              document.getElementById("helpNav").innerHTML = `
+                <a class="nav-item" href="dashboard.html">Webhook Setup</a>
+                <a class="nav-item active" href="help.html">Help</a>
+              `;
+            }
+          }
+        }
+      } catch (e) {}
+    })();
+
+    function setLang(lang) {
+      if (lang === "hi") {
+        document.getElementById("btnHi").classList.add("active");
+        document.getElementById("btnEn").classList.remove("active");
+        document.getElementById("guideHi").classList.remove("hidden");
+        document.getElementById("guideEn").classList.add("hidden");
+      } else {
+        document.getElementById("btnEn").classList.add("active");
+        document.getElementById("btnHi").classList.remove("active");
+        document.getElementById("guideEn").classList.remove("hidden");
+        document.getElementById("guideHi").classList.add("hidden");
+      }
+    }
+
+    function sendSupportWhatsApp() {
+      const topic = document.getElementById("waTopic").value;
+      const issue = document.getElementById("waIssueText").value.trim() || "Need assistance with this feature.";
+      const text = [
+        "*Kone Soft Tech ERP — Support Request*",
+        STORE_INFO ? ("Store: " + STORE_INFO) : "",
+        "Topic: " + topic,
+        "Issue: " + issue
+      ].filter(Boolean).join("\n");
+
+      window.open("[https://wa.me/](https://wa.me/)" + SUPPORT_WA + "?text=" + encodeURIComponent(text), "_blank");
+    }
+  </script>
+</body>
+</html>
