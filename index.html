@@ -493,6 +493,16 @@
       display: none !important;
     }
 
+    /* Hidden credential mirror inputs so Chrome Password Manager captures & autofills ID + 6-digit PIN */
+    .chrome-cred-mirror {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0.01;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
     @media (max-width: 440px) {
       .auth-card {
         padding: 20px 16px;
@@ -538,7 +548,27 @@
         <p id="formSubtitle">Enter your credentials to access your store dashboard.</p>
       </div>
 
-      <form id="authForm" onsubmit="handleFormSubmit(event)" novalidate>
+      <form id="authForm" autocomplete="on" onsubmit="handleFormSubmit(event)" novalidate>
+        <!-- Chrome Password Manager Sync Inputs -->
+        <input
+          type="text"
+          id="chromeUsernameMirror"
+          name="username"
+          autocomplete="username"
+          class="chrome-cred-mirror"
+          tabindex="-1"
+          aria-hidden="true"
+        />
+        <input
+          type="password"
+          id="chromePasswordMirror"
+          name="password"
+          autocomplete="current-password"
+          class="chrome-cred-mirror"
+          tabindex="-1"
+          aria-hidden="true"
+        />
+
         <div id="signupBrandSection" class="hidden">
           <div class="form-group">
             <div class="label-row">
@@ -601,7 +631,7 @@
               class="text-input"
               placeholder="yourname"
               aria-label="Email username before @"
-              autocomplete="off"
+              oninput="syncChromeMirror()"
             />
             <span class="email-at-badge">@</span>
             <input
@@ -610,7 +640,7 @@
               class="text-input"
               placeholder="brand.com"
               aria-label="Email domain after @"
-              autocomplete="off"
+              oninput="syncChromeMirror()"
             />
           </div>
 
@@ -680,7 +710,7 @@
     // =========================================================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzDsQx_ZPgE9sEjLotUJlaXq2G1ICZrQ4179CeZYJ6sNxpczPaVQQra9C-9PWOO3XgegQ/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlJN2jSy-BWw3Irw4_lONucULMnJthNemWEjo31hFER27WP1MTUunfu_4REHZYMaWFLA/exec";
 
     let currentAuthMode = 'signin';
     let currentChannel = 'email';
@@ -702,6 +732,69 @@
       }
     })();
 
+    // Populate split boxes if Chrome autofills the hidden username/password fields
+    function applyChromeAutofillToBoxes() {
+      const uVal = (document.getElementById('chromeUsernameMirror').value || '').trim();
+      const pVal = (document.getElementById('chromePasswordMirror').value || '').replace(/\D/g, '');
+
+      if (uVal) {
+        if (uVal.includes('@')) {
+          setIdentityChannel('email', true);
+          const parts = uVal.split('@');
+          document.getElementById('emailUser').value = parts[0] || '';
+          document.getElementById('emailDomain').value = parts[1] || '';
+        } else {
+          const digits = uVal.replace(/\D/g, '').slice(-10);
+          if (digits.length === 10) {
+            setIdentityChannel('mobile', true);
+            const mBoxes = Array.from(document.querySelectorAll('.mobile-digit'));
+            for (let i = 0; i < 10; i++) mBoxes[i].value = digits[i] || '';
+          }
+        }
+      }
+
+      if (pVal.length === 6) {
+        const pBoxes = Array.from(document.querySelectorAll('.pin-digit'));
+        for (let i = 0; i < 6; i++) pBoxes[i].value = pVal[i] || '';
+        document.getElementById('pinCounter').textContent = '6 / 6 digits';
+      }
+    }
+
+    document.getElementById('chromeUsernameMirror').addEventListener('change', applyChromeAutofillToBoxes);
+    document.getElementById('chromePasswordMirror').addEventListener('change', applyChromeAutofillToBoxes);
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(applyChromeAutofillToBoxes, 300);
+      setTimeout(applyChromeAutofillToBoxes, 900);
+    });
+
+    function syncChromeMirror() {
+      const uMirror = document.getElementById('chromeUsernameMirror');
+      const pMirror = document.getElementById('chromePasswordMirror');
+
+      if (currentChannel === 'email') {
+        const u = document.getElementById('emailUser').value.trim().replace(/@/g, '');
+        const d = document.getElementById('emailDomain').value.trim().replace(/@/g, '');
+        uMirror.value = (u && d) ? `${u}@${d}`.toLowerCase() : '';
+      } else {
+        uMirror.value = Array.from(document.querySelectorAll('.mobile-digit')).map(b => b.value).join('');
+      }
+
+      pMirror.value = Array.from(document.querySelectorAll('.pin-digit')).map(b => b.value).join('');
+    }
+
+    async function promptChromeSavePassword(loginId, pin, displayName) {
+      try {
+        if (window.PasswordCredential && navigator.credentials) {
+          const cred = new PasswordCredential({
+            id: loginId,
+            password: pin,
+            name: displayName || loginId
+          });
+          await navigator.credentials.store(cred);
+        }
+      } catch (e) {}
+    }
+
     function setAuthMode(mode, keepBanner = false) {
       currentAuthMode = mode;
       if (!keepBanner) clearStatus();
@@ -710,6 +803,7 @@
       document.getElementById('tabSignIn').classList.toggle('active', !isSignup);
       document.getElementById('tabSignUp').classList.toggle('active', isSignup);
       document.getElementById('signupBrandSection').classList.toggle('hidden', !isSignup);
+      document.getElementById('chromePasswordMirror').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
 
       document.getElementById('formTitle').textContent = isSignup
         ? 'Create your brand account'
@@ -746,6 +840,8 @@
         ? 'Email Address'
         : 'Mobile Number (10 Digits)';
 
+      syncChromeMirror();
+
       if (!skipFocus) {
         if (isEmail) {
           document.getElementById('emailUser').focus();
@@ -779,6 +875,7 @@
           const clean = e.target.value.replace(/\D/g, '');
           e.target.value = clean.slice(0, 1);
 
+          syncChromeMirror();
           if (e.target.value && idx < boxes.length - 1) {
             boxes[idx + 1].focus();
           }
@@ -805,6 +902,7 @@
           for (let i = 0; i < boxes.length; i++) {
             boxes[i].value = pasted[i] || '';
           }
+          syncChromeMirror();
           const nextIndex = Math.min(pasted.length, boxes.length - 1);
           boxes[nextIndex].focus();
           if (onUpdateCallback) onUpdateCallback(boxes);
@@ -841,7 +939,7 @@
     }
 
     async function callGasBackend(payload) {
-      if (!GAS_API_URL || GAS_API_URL.includes("PASTE_YOUR_GOOGLE_APPS_SCRIPT")) {
+      if (!GAS_API_URL || GAS_API_URL === "-" || GAS_API_URL.includes("PASTE_YOUR_GOOGLE_APPS_SCRIPT")) {
         throw new Error("GAS_API_URL is not configured in index.html yet.");
       }
 
@@ -903,6 +1001,9 @@
         return showStatus('Please enter your complete 6-digit numeric PIN.', 'error');
       }
 
+      syncChromeMirror();
+      const loginIdForChrome = currentChannel === 'email' ? emailFull : mobileDigits;
+
       try {
         if (currentAuthMode === 'signup') {
           setLoadingState(true, 'Creating Account...');
@@ -919,16 +1020,17 @@
 
           setLoadingState(false, 'Create Account');
 
-          if (!res.success) {
+          if (!res.success || !res.client) {
             return showStatus(res.message || 'Signup failed. Please try again.', 'error');
           }
 
-          setAuthMode('signin', true);
-          showStatus(
-            `Account created for ${cleanDomain}! Your credentials are filled below — click "Sign In to Workspace" to enter.`,
-            'success'
-          );
-          document.getElementById('submitBtn').focus();
+          await promptChromeSavePassword(loginIdForChrome, pinValue, res.client.brand_name);
+          localStorage.setItem('kst_client_session', JSON.stringify(res.client));
+          showStatus(`Account created for ${res.client.store_domain}! Opening your dashboard...`, 'success');
+
+          setTimeout(() => {
+            window.location.href = `dashboard.html?store=${encodeURIComponent(res.client.store_domain)}`;
+          }, 400);
         } else {
           setLoadingState(true, 'Signing In...');
 
@@ -946,12 +1048,13 @@
             return showStatus(res.message || 'Invalid login credentials.', 'error');
           }
 
+          await promptChromeSavePassword(loginIdForChrome, pinValue, res.client.brand_name);
           localStorage.setItem('kst_client_session', JSON.stringify(res.client));
           showStatus(`Welcome back, ${res.client.brand_name}! Opening ${res.client.store_domain}...`, 'success');
 
           setTimeout(() => {
             window.location.href = `dashboard.html?store=${encodeURIComponent(res.client.store_domain)}`;
-          }, 500);
+          }, 400);
         }
       } catch (err) {
         setLoadingState(false, currentAuthMode === 'signup' ? 'Create Account' : 'Sign In to Workspace');
@@ -977,6 +1080,7 @@
         e.target.value = parts[0];
         const domainInput = document.getElementById('emailDomain');
         if (parts[1]) domainInput.value = parts[1];
+        syncChromeMirror();
         domainInput.focus();
       }
     });
