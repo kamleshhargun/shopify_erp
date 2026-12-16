@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accounts & GST Reconciliation — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+      --success-bg: #ECFDF5;
+      --success-text: #065F46;
+      --danger-bg: #FEF2F2;
+      --danger-text: #991B1B;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 30;
+    }
+    .brand-area { display: flex; align-items: center; gap: 10px; }
+    .brand-badge { width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+    .store-title { font-weight: 700; font-size: 15px; }
+    .store-sub { font-size: 12px; color: var(--muted); }
+    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-item {
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted);
+      text-decoration: none; border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); border-color: #BFDBFE; }
+    .btn {
+      padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .sub-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sub-tab {
+      padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface);
+      font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text);
+    }
+    .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .input, .select { padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 10px 12px; background: #F1F5F9; color: #334155; font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: #F1F5F9; }
+    .badge-green { background: var(--success-bg); color: var(--success-text); }
+    .badge-red { background: var(--danger-bg); color: var(--danger-text); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-badge">KS</div>
+      <div>
+        <div class="store-title" id="hdrBizName">Accounts & GST Reconciliation</div>
+        <div class="store-sub" id="hdrDomain"></div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a class="nav-item" href="dashboard.html">Orders & Production</a>
+      <a class="nav-item" href="sources.html">Order Sources</a>
+      <a class="nav-item active" href="accounts.html">Accounts</a>
+      <a class="nav-item" href="help.html">Help</a>
+    </nav>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button type="button" class="btn btn-sm" onclick="initAccounts()">Refresh</button>
+      <button type="button" class="btn btn-sm" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TOP FILTER BAR -->
+    <div class="card">
+      <div class="filter-bar" style="margin-bottom:0;">
+        <input type="month" class="input" id="accMonth" onchange="recomputeAll()" title="Filter by Month" />
+        <input type="date" class="input" id="accFrom" onchange="recomputeAll()" title="From Date" />
+        <input type="date" class="input" id="accTo" onchange="recomputeAll()" title="To Date" />
+        <select class="select" id="accStateFilter" onchange="recomputeAll()">
+          <option value="all">All States</option>
+        </select>
+        <select class="select" id="accPayFilter" onchange="recomputeAll()">
+          <option value="all">All Payment Modes</option>
+          <option value="Prepaid">Prepaid</option>
+          <option value="COD">COD</option>
+        </select>
+        <select class="select" id="accOutcomeFilter" onchange="recomputeAll()">
+          <option value="all">All Outcomes</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Return / RTO">Return / RTO</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="In-Transit / Open">In-Transit / Open</option>
+        </select>
+        <input class="input" style="min-width:180px;flex:1;" id="accSearch" placeholder="Search Order # or SKU..." oninput="recomputeAll()" />
+        <button type="button" class="btn" onclick="resetAccFilters()">Reset</button>
+      </div>
+    </div>
+
+    <!-- FINANCIAL SUMMARY KPIS -->
+    <div class="kpi-grid" id="accKpis"></div>
+
+    <!-- RECONCILIATION VIEW TABS -->
+    <div class="sub-tabs">
+      <button type="button" class="sub-tab active" id="tabLedger" onclick="switchAccTab('ledger')">Order-Wise Financial Ledger</button>
+      <button type="button" class="sub-tab" id="tabState" onclick="switchAccTab('state')">State-Wise GST Summary</button>
+      <button type="button" class="sub-tab" id="tabSku" onclick="switchAccTab('sku')">SKU-Wise Sales & Return Reconciliation</button>
+      <button type="button" class="sub-tab" id="tabPayment" onclick="switchAccTab('payment')">Payment Gateway & Outcome Summary</button>
+    </div>
+
+    <!-- VIEW 1: ORDER LEDGER -->
+    <div class="card" id="viewLedger">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;">Order-Wise Financial & Tax Ledger</h3>
+        <button type="button" class="btn btn-primary" onclick="exportLedgerCsv()">Export Order Ledger CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Date</th>
+              <th>State</th>
+              <th>Payment Mode</th>
+              <th>Financial Status</th>
+              <th>Outcome</th>
+              <th class="num">Gross Subtotal</th>
+              <th class="num">Discount</th>
+              <th class="num">Shipping</th>
+              <th class="num">GST Collected</th>
+              <th class="num">Net Total</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: STATE-WISE GST -->
+    <div class="card hidden" id="viewState">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;">State-Wise GST Reconciliation Summary</h3>
+          <div style="font-size:12px;color:var(--muted);">Excludes Cancelled orders. Shows Taxable Value vs. Shopify Tax Lines per customer state.</div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="exportStateCsv()">Export State GST CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer State</th>
+              <th class="num">Active Orders</th>
+              <th class="num">Delivered Orders</th>
+              <th class="num">RTO / Return Orders</th>
+              <th class="num">Taxable Value (Excl. Tax)</th>
+              <th class="num">Total GST</th>
+              <th class="num">Gross Invoice Value</th>
+            </tr>
+          </thead>
+          <tbody id="stateBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 3: SKU-WISE RECONCILIATION -->
+    <div class="card hidden" id="viewSku">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;">SKU-Wise Sold, Delivered, Cancelled & Return Reconciliation</h3>
+        <button type="button" class="btn btn-primary" onclick="exportSkuCsv()">Export SKU Reconciliation CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Product Title</th>
+              <th class="num">Ordered Qty</th>
+              <th class="num">Delivered Qty</th>
+              <th class="num">In-Transit / Open</th>
+              <th class="num">Return / RTO Qty</th>
+              <th class="num">Cancelled Qty</th>
+              <th class="num">Net Sold Qty</th>
+              <th class="num">Net Realized Value</th>
+            </tr>
+          </thead>
+          <tbody id="skuBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 4: PAYMENT & OUTCOME -->
+    <div class="card hidden" id="viewPayment">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;">Payment Mode & Delivery Outcome Reconciliation</h3>
+        <button type="button" class="btn btn-primary" onclick="exportPaymentCsv()">Export Payment Summary CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Payment Gateway / Mode</th>
+              <th>Order Outcome</th>
+              <th class="num">Order Count</th>
+              <th class="num">Total Order Value</th>
+              <th class="num">Total Tax</th>
+            </tr>
+          </thead>
+          <tbody id="paymentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzDsQx_ZPgE9sEjLotUJlaXq2G1ICZrQ4179CeZYJ6sNxpczPaVQQra9C-9PWOO3XgegQ/exec";
+    let RAW_ORDERS = [];
+    let FILTERED = [];
+
+    function logout() {
+      localStorage.removeItem("kst_session");
+      window.location.href = "index.html";
+    }
+
+    function classifyOrder(o) {
+      const raw = o.rawjs || {};
+      const ss = String(o.shipment_status || "").toLowerCase();
+      let outcome = "In-Transit / Open";
+      if (raw.cancelled_at || o.stage === "cancelled") outcome = "Cancelled";
+      else if (ss.includes("rto") || ss === "return_to_origin" || ss === "failure" || o.rto_received || o.stage === "rto_received") outcome = "Return / RTO";
+      else if (ss === "delivered") outcome = "Delivered";
+
+      const gateways = Array.isArray(raw.payment_gateway_names) ? raw.payment_gateway_names.join(", ") : "";
+      const isCod = gateways.toLowerCase().includes("cash on delivery") || gateways.toLowerCase().includes("cod") || String(raw.financial_status || "").toLowerCase() === "pending";
+      const payMode = isCod ? "COD" : "Prepaid";
+
+      const addr = raw.shipping_address || raw.billing_address || {};
+      const state = String(addr.province || "Unknown State").trim();
+
+      const total = Number(raw.total_price || 0);
+      const tax = Number(raw.total_tax || 0);
+      const discount = Number(raw.total_discounts || 0);
+      const shipping = Array.isArray(raw.shipping_lines)
+        ? raw.shipping_lines.reduce((s, x) => s + Number(x.price || 0), 0)
+        : 0;
+      const subtotal = Number(raw.subtotal_price || (total - tax - shipping));
+
+      return {
+        raw,
+        order_name: o.order_name,
+        date: String(o.order_created_at || "").slice(0, 10),
+        state,
+        payMode,
+        gateway: gateways || payMode,
+        financial_status: raw.financial_status || "",
+        outcome,
+        subtotal,
+        discount,
+        shipping,
+        tax,
+        total
+      };
+    }
+
+    async function initAccounts() {
+      const sesRaw = localStorage.getItem("kst_session");
+      if (!sesRaw) { window.location.replace("index.html"); return; }
+      const ses = JSON.parse(sesRaw);
+
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "get_dashboard",
+          session_token: ses.session_token,
+          store_domain: ses.client.store_domain
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) { logout(); return; }
+      if (data.locked || data.client.status !== "active") {
+        window.location.replace("dashboard.html");
+        return;
+      }
+
+      document.getElementById("hdrBizName").textContent = data.client.business_name + " — Accounts";
+      document.getElementById("hdrDomain").textContent = data.client.store_domain;
+
+      RAW_ORDERS = (data.orders || []).map(classifyOrder);
+
+      const states = Array.from(new Set(RAW_ORDERS.map(x => x.state))).sort();
+      document.getElementById("accStateFilter").innerHTML = '<option value="all">All States</option>' + states.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+
+      recomputeAll();
+    }
+
+    function resetAccFilters() {
+      document.getElementById("accMonth").value = "";
+      document.getElementById("accFrom").value = "";
+      document.getElementById("accTo").value = "";
+      document.getElementById("accStateFilter").value = "all";
+      document.getElementById("accPayFilter").value = "all";
+      document.getElementById("accOutcomeFilter").value = "all";
+      document.getElementById("accSearch").value = "";
+      recomputeAll();
+    }
+
+    function recomputeAll() {
+      const m = document.getElementById("accMonth").value;
+      const from = document.getElementById("accFrom").value;
+      const to = document.getElementById("accTo").value;
+      const st = document.getElementById("accStateFilter").value;
+      const pm = document.getElementById("accPayFilter").value;
+      const oc = document.getElementById("accOutcomeFilter").value;
+      const q = document.getElementById("accSearch").value.trim().toLowerCase();
+
+      FILTERED = RAW_ORDERS.filter(o => {
+        if (m && !o.date.startsWith(m)) return false;
+        if (from && o.date < from) return false;
+        if (to && o.date > to) return false;
+        if (st !== "all" && o.state !== st) return false;
+        if (pm !== "all" && o.payMode !== pm) return false;
+        if (oc !== "all" && o.outcome !== oc) return false;
+        if (q) {
+          const skus = (o.raw.line_items || []).map(li => li.sku || "").join(" ");
+          if (![o.order_name, skus].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      renderKpis();
+      renderLedger();
+      renderStateGst();
+      renderSkuRecon();
+      renderPaymentSummary();
+    }
+
+    function fmtInr(n) {
+      return "\u20B9" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderKpis() {
+      let gross = 0, gst = 0, delivered = 0, rto = 0, cancelled = 0, prepaid = 0, cod = 0;
+      FILTERED.forEach(o => {
+        if (o.outcome === "Cancelled") {
+          cancelled += o.total;
+          return;
+        }
+        gross += o.total;
+        gst += o.tax;
+        if (o.outcome === "Delivered") delivered += o.total;
+        if (o.outcome === "Return / RTO") rto += o.total;
+        if (o.payMode === "Prepaid") prepaid += o.total;
+        else cod += o.total;
+      });
+
+      const netRealized = gross - rto;
+
+      document.getElementById("accKpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Active Gross Sales</div><div class="kpi-val">${fmtInr(gross)}</div><div class="kpi-sub">Excludes Cancelled</div></div>
+        <div class="kpi-card"><div class="kpi-label">Delivered Revenue</div><div class="kpi-val" style="color:#059669;">${fmtInr(delivered)}</div><div class="kpi-sub">Confirmed Delivered</div></div>
+        <div class="kpi-card"><div class="kpi-label">Return / RTO Value</div><div class="kpi-val" style="color:#DC2626;">${fmtInr(rto)}</div><div class="kpi-sub">RTO Deduction</div></div>
+        <div class="kpi-card"><div class="kpi-label">Net Expected Realization</div><div class="kpi-val">${fmtInr(netRealized)}</div><div class="kpi-sub">Gross minus RTO</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total GST Collected</div><div class="kpi-val">${fmtInr(gst)}</div><div class="kpi-sub">From Shopify Tax Lines</div></div>
+        <div class="kpi-card"><div class="kpi-label">Prepaid vs. COD</div><div class="kpi-val" style="font-size:15px;">${fmtInr(prepaid)}</div><div class="kpi-sub">COD: ${fmtInr(cod)} | Canc: ${fmtInr(cancelled)}</div></div>
+      `;
+    }
+
+    function switchAccTab(tab) {
+      ["viewLedger", "viewState", "viewSku", "viewPayment"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      ["tabLedger", "tabState", "tabSku", "tabPayment"].forEach(id => document.getElementById(id).classList.remove("active"));
+
+      if (tab === "ledger") { document.getElementById("viewLedger").classList.remove("hidden"); document.getElementById("tabLedger").classList.add("active"); }
+      if (tab === "state") { document.getElementById("viewState").classList.remove("hidden"); document.getElementById("tabState").classList.add("active"); }
+      if (tab === "sku") { document.getElementById("viewSku").classList.remove("hidden"); document.getElementById("tabSku").classList.add("active"); }
+      if (tab === "payment") { document.getElementById("viewPayment").classList.remove("hidden"); document.getElementById("tabPayment").classList.add("active"); }
+    }
+
+    function renderLedger() {
+      document.getElementById("ledgerBody").innerHTML = FILTERED.map(o => {
+        let cls = "badge";
+        if (o.outcome === "Delivered") cls = "badge badge-green";
+        if (o.outcome === "Return / RTO" || o.outcome === "Cancelled") cls = "badge badge-red";
+        return `
+          <tr>
+            <td><strong>${esc(o.order_name)}</strong></td>
+            <td>${esc(o.date)}</td>
+            <td>${esc(o.state)}</td>
+            <td>${esc(o.payMode)}</td>
+            <td>${esc(o.financial_status)}</td>
+            <td><span class="${cls}">${esc(o.outcome)}</span></td>
+            <td class="num">${o.subtotal.toFixed(2)}</td>
+            <td class="num">${o.discount.toFixed(2)}</td>
+            <td class="num">${o.shipping.toFixed(2)}</td>
+            <td class="num">${o.tax.toFixed(2)}</td>
+            <td class="num"><strong>${o.total.toFixed(2)}</strong></td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No records found.</td></tr>';
+    }
+
+    function getStateRows() {
+      const map = {};
+      FILTERED.forEach(o => {
+        if (o.outcome === "Cancelled") return;
+        if (!map[o.state]) map[o.state] = { state: o.state, orders: 0, delivered: 0, rto: 0, taxable: 0, tax: 0, gross: 0 };
+        const r = map[o.state];
+        r.orders += 1;
+        if (o.outcome === "Delivered") r.delivered += 1;
+        if (o.outcome === "Return / RTO") r.rto += 1;
+        r.taxable += (o.total - o.tax);
+        r.tax += o.tax;
+        r.gross += o.total;
+      });
+      return Object.values(map).sort((a, b) => b.gross - a.gross);
+    }
+
+    function renderStateGst() {
+      const rows = getStateRows();
+      document.getElementById("stateBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${esc(r.state)}</strong></td>
+          <td class="num">${r.orders}</td>
+          <td class="num">${r.delivered}</td>
+          <td class="num">${r.rto}</td>
+          <td class="num">${r.taxable.toFixed(2)}</td>
+          <td class="num">${r.tax.toFixed(2)}</td>
+          <td class="num"><strong>${r.gross.toFixed(2)}</strong></td>
+        </tr>
+      `).join("") || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No state data available.</td></tr>';
+    }
+
+    function getSkuRows() {
+      const map = {};
+      FILTERED.forEach(o => {
+        (o.raw.line_items || []).forEach(li => {
+          const sku = String(li.sku || "NO-SKU").trim();
+          if (!map[sku]) map[sku] = { sku, title: li.title || "", ordered: 0, delivered: 0, open: 0, rto: 0, cancelled: 0, netVal: 0 };
+          const r = map[sku];
+          const q = Number(li.quantity || 0);
+          const lineAmt = Number(li.price || 0) * q - Number(li.total_discount || 0);
+          r.ordered += q;
+          if (o.outcome === "Delivered") { r.delivered += q; r.netVal += lineAmt; }
+          else if (o.outcome === "Return / RTO") { r.rto += q; }
+          else if (o.outcome === "Cancelled") { r.cancelled += q; }
+          else { r.open += q; r.netVal += lineAmt; }
+        });
+      });
+      return Object.values(map).sort((a, b) => b.ordered - a.ordered);
+    }
+
+    function renderSkuRecon() {
+      const rows = getSkuRows();
+      document.getElementById("skuBody").innerHTML = rows.map(r => {
+        const netSold = r.ordered - r.cancelled - r.rto;
+        return `
+          <tr>
+            <td><strong>${esc(r.sku)}</strong></td>
+            <td>${esc(r.title)}</td>
+            <td class="num">${r.ordered}</td>
+            <td class="num" style="color:#059669;">${r.delivered}</td>
+            <td class="num">${r.open}</td>
+            <td class="num" style="color:#DC2626;">${r.rto}</td>
+            <td class="num">${r.cancelled}</td>
+            <td class="num"><strong>${netSold}</strong></td>
+            <td class="num"><strong>${r.netVal.toFixed(2)}</strong></td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">No SKU data available.</td></tr>';
+    }
+
+    function getPaymentRows() {
+      const map = {};
+      FILTERED.forEach(o => {
+        const k = o.gateway + "||" + o.outcome;
+        if (!map[k]) map[k] = { gateway: o.gateway, outcome: o.outcome, count: 0, total: 0, tax: 0 };
+        map[k].count += 1;
+        map[k].total += o.total;
+        map[k].tax += o.tax;
+      });
+      return Object.values(map).sort((a, b) => b.total - a.total);
+    }
+
+    function renderPaymentSummary() {
+      const rows = getPaymentRows();
+      document.getElementById("paymentBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${esc(r.gateway)}</strong></td>
+          <td>${esc(r.outcome)}</td>
+          <td class="num">${r.count}</td>
+          <td class="num"><strong>${r.total.toFixed(2)}</strong></td>
+          <td class="num">${r.tax.toFixed(2)}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">No payment records.</td></tr>';
+    }
+
+    function downloadCsv(name, rows) {
+      const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? "" : v).replace(/"/g, '""') + '"').join(",")).join("\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      link.download = name;
+      link.click();
+    }
+
+    function exportLedgerCsv() {
+      const rows = [["Order #", "Date", "State", "Payment Mode", "Financial Status", "Outcome", "Subtotal", "Discount", "Shipping", "GST", "Total"]];
+      FILTERED.forEach(o => rows.push([o.order_name, o.date, o.state, o.payMode, o.financial_status, o.outcome, o.subtotal.toFixed(2), o.discount.toFixed(2), o.shipping.toFixed(2), o.tax.toFixed(2), o.total.toFixed(2)]));
+      downloadCsv("accounts_order_ledger.csv", rows);
+    }
+    function exportStateCsv() {
+      const rows = [["State", "Active Orders", "Delivered", "Return/RTO", "Taxable Value", "GST", "Gross Value"]];
+      getStateRows().forEach(r => rows.push([r.state, r.orders, r.delivered, r.rto, r.taxable.toFixed(2), r.tax.toFixed(2), r.gross.toFixed(2)]));
+      downloadCsv("state_gst_summary.csv", rows);
+    }
+    function exportSkuCsv() {
+      const rows = [["SKU", "Product Title", "Ordered Qty", "Delivered Qty", "Open Qty", "Return/RTO Qty", "Cancelled Qty", "Net Sold Qty", "Net Realized Value"]];
+      getSkuRows().forEach(r => rows.push([r.sku, r.title, r.ordered, r.delivered, r.open, r.rto, r.cancelled, (r.ordered - r.cancelled - r.rto), r.netVal.toFixed(2)]));
+      downloadCsv("sku_reconciliation.csv", rows);
+    }
+    function exportPaymentCsv() {
+      const rows = [["Payment Gateway", "Outcome", "Order Count", "Total Value", "Total Tax"]];
+      getPaymentRows().forEach(r => rows.push([r.gateway, r.outcome, r.count, r.total.toFixed(2), r.tax.toFixed(2)]));
+      downloadCsv("payment_outcome_summary.csv", rows);
+    }
+
+    function esc(s) {
+      return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    initAccounts();
+  </script>
+</body>
+</html>
