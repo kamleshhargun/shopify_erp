@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Sources & Attribution — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap)" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+      --success-bg: #ECFDF5;
+      --success-text: #065F46;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 30;
+    }
+    .brand-area { display: flex; align-items: center; gap: 10px; }
+    .brand-badge { width: 32px; height: 32px; border-radius: 8px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+    .store-title { font-weight: 700; font-size: 15px; }
+    .store-sub { font-size: 12px; color: var(--muted); }
+    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-item {
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted);
+      text-decoration: none; border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); border-color: #BFDBFE; }
+    .btn {
+      padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .input, .select { padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 11px 12px; background: #F1F5F9; color: #334155; font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: #EFF6FF; color: #1D4ED8; }
+    .mono { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, monospace; word-break: break-all; }
+    .kv-pill { display: inline-block; background: #F1F5F9; border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-size: 11.5px; margin: 2px 4px 2px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-badge">KS</div>
+      <div>
+        <div class="store-title" id="hdrBizName">Order Sources</div>
+        <div class="store-sub" id="hdrDomain"></div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a class="nav-item" href="dashboard.html">Orders & Production</a>
+      <a class="nav-item active" href="sources.html">Order Sources</a>
+      <a class="nav-item" href="accounts.html">Accounts</a>
+      <a class="nav-item" href="help.html">Help</a>
+    </nav>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button type="button" class="btn btn-sm" onclick="initSources()">Refresh</button>
+      <button type="button" class="btn btn-sm" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpi-grid" id="channelKpis"></div>
+
+    <div class="card">
+      <div class="filter-bar">
+        <input class="input" style="min-width:230px;flex:1;" id="srcSearch" placeholder="Search Order #, UTM Campaign, Source, Referrer, or Additional Details..." oninput="renderSources()" />
+        <select class="select" id="channelFilter" onchange="renderSources()">
+          <option value="all">All Channels</option>
+          <option value="Meta (FB / IG)">Meta (FB / IG)</option>
+          <option value="Google">Google</option>
+          <option value="Direct / Organic">Direct / Organic</option>
+          <option value="Other Referral">Other Referral</option>
+        </select>
+        <input type="month" class="input" id="srcMonth" onchange="renderSources()" />
+        <button type="button" class="btn btn-primary" onclick="exportSourcesCsv()">Export Sources CSV</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order & Date</th>
+              <th>Detected Channel</th>
+              <th>UTM Parameters (Source / Medium / Campaign / Content)</th>
+              <th>Landing & Referring Site</th>
+              <th>Additional Details (Shopify Note Attributes)</th>
+              <th>Order Value</th>
+            </tr>
+          </thead>
+          <tbody id="sourcesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzDsQx_ZPgE9sEjLotUJlaXq2G1ICZrQ4179CeZYJ6sNxpczPaVQQra9C-9PWOO3XgegQ/exec";
+    let ENRICHED_ORDERS = [];
+
+    function logout() {
+      localStorage.removeItem("kst_session");
+      window.location.href = "index.html";
+    }
+
+    function parseUrlParams(urlStr) {
+      const out = {};
+      if (!urlStr || !urlStr.includes("?")) return out;
+      try {
+        const qs = urlStr.split("?")[1];
+        const params = new URLSearchParams(qs);
+        params.forEach((v, k) => { out[k.toLowerCase()] = v; });
+      } catch (e) {}
+      return out;
+    }
+
+    function extractAttribution(o) {
+      const raw = o.rawjs || {};
+      const landing = String(raw.landing_site || "");
+      const ref = String(raw.referring_site || "");
+      const params = parseUrlParams(landing);
+
+      // Also check note_attributes for UTM keys if landing_site didn't have them
+      const noteAttrs = Array.isArray(raw.note_attributes) ? raw.note_attributes : [];
+      noteAttrs.forEach(na => {
+        if (na && na.name) {
+          const k = String(na.name).toLowerCase().trim();
+          if (k.startsWith("utm_") && !params[k]) params[k] = String(na.value || "");
+        }
+      });
+
+      const utmSource = params["utm_source"] || "";
+      const utmMedium = params["utm_medium"] || "";
+      const utmCampaign = params["utm_campaign"] || "";
+      const utmContent = params["utm_content"] || "";
+      const utmTerm = params["utm_term"] || "";
+
+      const combined = [utmSource, utmMedium, ref, landing].join(" ").toLowerCase();
+      let channel = "Direct / Organic";
+      if (combined.includes("fb") || combined.includes("facebook") || combined.includes("instagram") || combined.includes("ig") || combined.includes("meta") || combined.includes("fbclid")) {
+        channel = "Meta (FB / IG)";
+      } else if (combined.includes("google") || combined.includes("gclid") || combined.includes("youtube")) {
+        channel = "Google";
+      } else if (utmSource || ref) {
+        channel = "Other Referral";
+      }
+
+      return {
+        order_name: o.order_name,
+        order_created_at: o.order_created_at,
+        total_price: Number(raw.total_price || 0),
+        source_name: raw.source_name || "web",
+        channel,
+        utm_source: utmSource,
+        utm_medium: utmMedium,
+        utm_campaign: utmCampaign,
+        utm_content: utmContent,
+        utm_term: utmTerm,
+        landing_site: landing,
+        referring_site: ref,
+        note_attributes: noteAttrs
+      };
+    }
+
+    async function initSources() {
+      const sesRaw = localStorage.getItem("kst_session");
+      if (!sesRaw) { window.location.replace("index.html"); return; }
+      const ses = JSON.parse(sesRaw);
+
+      const res = await fetch(GAS_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "get_dashboard",
+          session_token: ses.session_token,
+          store_domain: ses.client.store_domain
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) { logout(); return; }
+      if (data.locked || data.client.status !== "active") {
+        window.location.replace("dashboard.html");
+        return;
+      }
+
+      document.getElementById("hdrBizName").textContent = data.client.business_name + " — Order Sources";
+      document.getElementById("hdrDomain").textContent = data.client.store_domain;
+
+      ENRICHED_ORDERS = (data.orders || []).map(extractAttribution);
+      renderKpis();
+      renderSources();
+    }
+
+    function renderKpis() {
+      const groups = {
+        "Meta (FB / IG)": { count: 0, rev: 0 },
+        "Google": { count: 0, rev: 0 },
+        "Direct / Organic": { count: 0, rev: 0 },
+        "Other Referral": { count: 0, rev: 0 }
+      };
+      ENRICHED_ORDERS.forEach(a => {
+        groups[a.channel].count += 1;
+        groups[a.channel].rev += a.total_price;
+      });
+
+      document.getElementById("channelKpis").innerHTML = Object.keys(groups).map(ch => `
+        <div class="kpi-card">
+          <div class="kpi-label">${ch}</div>
+          <div class="kpi-val">${groups[ch].count} Orders</div>
+          <div class="kpi-sub">Revenue: &#8377;${groups[ch].rev.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div>
+        </div>
+      `).join("");
+    }
+
+    function getFilteredSources() {
+      const q = document.getElementById("srcSearch").value.trim().toLowerCase();
+      const ch = document.getElementById("channelFilter").value;
+      const m = document.getElementById("srcMonth").value;
+
+      return ENRICHED_ORDERS.filter(a => {
+        if (ch !== "all" && a.channel !== ch) return false;
+        if (m && !String(a.order_created_at || "").startsWith(m)) return false;
+        if (q) {
+          const notesTxt = a.note_attributes.map(n => (n.name || "") + " " + (n.value || "")).join(" ");
+          const hay = [a.order_name, a.channel, a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content, a.referring_site, a.landing_site, notesTxt].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderSources() {
+      const list = getFilteredSources();
+      document.getElementById("sourcesBody").innerHTML = list.map(a => {
+        const dt = a.order_created_at ? new Date(a.order_created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "";
+        const utms = [
+          a.utm_source ? `<strong>Source:</strong> ${esc(a.utm_source)}` : "",
+          a.utm_medium ? `<strong>Medium:</strong> ${esc(a.utm_medium)}` : "",
+          a.utm_campaign ? `<strong>Campaign:</strong> ${esc(a.utm_campaign)}` : "",
+          a.utm_content ? `<strong>Content:</strong> ${esc(a.utm_content)}` : "",
+          a.utm_term ? `<strong>Term:</strong> ${esc(a.utm_term)}` : ""
+        ].filter(Boolean).join("<br/>") || '<span class="mono">No UTM tags</span>';
+
+        const notesHtml = a.note_attributes.length > 0
+          ? a.note_attributes.map(n => `<span class="kv-pill"><strong>${esc(n.name)}:</strong> ${esc(n.value)}</span>`).join("")
+          : '<span class="mono">No additional details</span>';
+
+        return `
+          <tr>
+            <td><strong>${esc(a.order_name)}</strong><div class="mono">${esc(dt)} &bull; ${esc(a.source_name)}</div></td>
+            <td><span class="badge">${esc(a.channel)}</span></td>
+            <td style="font-size:12px;line-height:1.5;">${utms}</td>
+            <td class="mono">
+              ${a.referring_site ? `<div><strong>Ref:</strong> ${esc(a.referring_site)}</div>` : ""}
+              ${a.landing_site ? `<div><strong>Landing:</strong> ${esc(a.landing_site.slice(0, 110))}${a.landing_site.length > 110 ? "..." : ""}</div>` : "—"}
+            </td>
+            <td>${notesHtml}</td>
+            <td><strong>&#8377;${a.total_price.toFixed(2)}</strong></td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">No orders found for selected source filters.</td></tr>';
+    }
+
+    function exportSourcesCsv() {
+      const list = getFilteredSources();
+      const rows = [["Order #", "Date", "Channel", "UTM Source", "UTM Medium", "UTM Campaign", "UTM Content", "Referring Site", "Landing Site", "Additional Details", "Order Value"]];
+      list.forEach(a => {
+        const notes = a.note_attributes.map(n => `${n.name}: ${n.value}`).join(" | ");
+        rows.push([
+          a.order_name,
+          String(a.order_created_at || "").slice(0, 10),
+          a.channel,
+          a.utm_source,
+          a.utm_medium,
+          a.utm_campaign,
+          a.utm_content,
+          a.referring_site,
+          a.landing_site,
+          notes,
+          a.total_price.toFixed(2)
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => '"' + String(v || "").replace(/"/g, '""') + '"').join(",")).join("\n");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      link.download = "order_sources_" + new Date().toISOString().slice(0, 10) + ".csv";
+      link.click();
+    }
+
+    function esc(s) {
+      return String(s === null || s === undefined ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    initSources();
+  </script>
+</body>
+</html>
