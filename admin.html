@@ -206,6 +206,15 @@
       box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none;
     }
 
+    .chrome-cred-mirror {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0.01;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -216,13 +225,23 @@
       <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
       <h1>Kone Soft Tech Admin</h1>
       <p>Enter your Master Admin PIN to manage merchant accounts.</p>
-      <form onsubmit="handleAdminLogin(event)">
+      <form autocomplete="on" onsubmit="handleAdminLogin(event)">
+        <input
+          type="text"
+          name="username"
+          value="KoneSoftTech-MasterAdmin"
+          autocomplete="username"
+          class="chrome-cred-mirror"
+          tabindex="-1"
+          aria-hidden="true"
+        />
         <input
           type="password"
           id="adminPinInput"
+          name="password"
           class="pin-input"
           placeholder="••••••"
-          autocomplete="off"
+          autocomplete="current-password"
           required
         />
         <button type="submit" class="btn-primary" id="adminLoginBtn" style="width:100%; height:42px;">
@@ -322,7 +341,7 @@
     // =========================================================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzDsQx_ZPgE9sEjLotUJlaXq2G1ICZrQ4179CeZYJ6sNxpczPaVQQra9C-9PWOO3XgegQ/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlJN2jSy-BWw3Irw4_lONucULMnJthNemWEjo31hFER27WP1MTUunfu_4REHZYMaWFLA/exec";
 
     let adminPinSession = sessionStorage.getItem('kst_admin_pin') || '';
     let clientsList = [];
@@ -353,6 +372,19 @@
       document.getElementById('adminLoginScreen').classList.remove('hidden');
     }
 
+    async function promptSaveAdminPin(pin) {
+      try {
+        if (window.PasswordCredential && navigator.credentials) {
+          const cred = new PasswordCredential({
+            id: 'KoneSoftTech-MasterAdmin',
+            password: pin,
+            name: 'Kone Soft Tech Master Admin'
+          });
+          await navigator.credentials.store(cred);
+        }
+      } catch (e) {}
+    }
+
     async function handleAdminLogin(e) {
       e.preventDefault();
       const pin = document.getElementById('adminPinInput').value.trim();
@@ -361,6 +393,12 @@
       errEl.classList.add('hidden');
 
       if (!pin) return;
+      if (!GAS_API_URL || GAS_API_URL === "-") {
+        errEl.textContent = 'Please configure GAS_API_URL in admin.html first.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = 'Verifying...';
 
@@ -380,6 +418,7 @@
           return;
         }
 
+        await promptSaveAdminPin(pin);
         adminPinSession = pin;
         sessionStorage.setItem('kst_admin_pin', pin);
         clientsList = data.clients || [];
