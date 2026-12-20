@@ -415,7 +415,7 @@
         <button type="button" class="main-tab" id="navTabListings" onclick="switchMainSection('listings')">Listings &amp; BOM</button>
         <button type="button" class="main-tab" id="navTabFabrics" onclick="switchMainSection('fabrics')">Fabric Stock</button>
         <a class="main-tab" id="navTabSources" href="sources.html">Order Sources</a>
-        <a class="main-tab" href="shelves.html">Shelves</a>
+        <a class="main-tab" id="navTabShelves" href="shelves.html">Shelves</a>
         <a class="main-tab" id="navTabAccounts" href="accounts.html">Accounts</a>
         <button type="button" class="main-tab hidden" id="navTabSettings" onclick="switchMainSection('settings')">Webhook Setup</button>
         <a class="main-tab" id="navTabHelp" href="help.html">Help</a>
@@ -591,6 +591,7 @@
                 <th class="num">4XL</th>
                 <th class="num">5XL</th>
                 <th class="num">6XL</th>
+                <th class="num">Other</th>
                 <th class="num">Total Pcs</th>
                 <th class="num">Shelf Ready</th>
                 <th class="num">Cut Needed</th>
@@ -942,11 +943,11 @@
     (function initWorkspace() {
       try {
         const raw = localStorage.getItem('kst_client_session');
-        if (!raw) return (window.location.href = 'index.html');
+        if (!raw) return (window.location.replace('index.html'));
         clientSession = JSON.parse(raw);
         if (!clientSession || !clientSession.client_id || !clientSession.store_domain || !clientSession.session_token) {
           localStorage.removeItem('kst_client_session');
-          return (window.location.href = 'index.html');
+          return (window.location.replace('index.html'));
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -975,7 +976,7 @@
         loadWorkspaceData(false);
       } catch (e) {
         localStorage.removeItem('kst_client_session');
-        window.location.href = 'index.html';
+        window.location.replace('index.html');
       }
     })();
 
@@ -1022,6 +1023,7 @@
       document.getElementById('navTabListings').classList.toggle('hidden', !isActive);
       document.getElementById('navTabFabrics').classList.toggle('hidden', !isActive);
       document.getElementById('navTabSources').classList.toggle('hidden', !isActive);
+      document.getElementById('navTabShelves').classList.toggle('hidden', !isActive);
       document.getElementById('navTabAccounts').classList.toggle('hidden', !isActive);
 
       if (!isActive) switchMainSection('settings');
@@ -1039,6 +1041,9 @@
     }
 
     async function apiCall(payload) {
+      if (!GAS_API_URL || GAS_API_URL.includes('YOUR_DEPLOYMENT_ID') || GAS_API_URL.includes('/s//exec')) {
+        throw new Error('Please paste your valid GAS_API_URL in dashboard.html');
+      }
       const res = await fetch(GAS_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1131,14 +1136,14 @@
     // =========================================================================
     // SKU, SIZE, SHELF STOCK & STAGE HELPERS
     // =========================================================================
-    const SIZE_TOKENS = ['3XL', '2XL', '2XL', 'XL', 'XS', 'S', 'M', 'L', '4XL', '5XL', '6XL'];
+    const SIZE_TOKENS = ['6XL', '5XL', '4XL', '3XL', '2XL', 'XXL', 'XL', 'XS', 'S', 'M', 'L', 'FREE'];
 
     function extractSizeFromItem(it) {
       const vt = String(it.variant_title || '').toUpperCase();
       const sku = String(it.sku || '').toUpperCase();
       for (const s of SIZE_TOKENS) {
         const re = new RegExp(`(^|[-_\\s/])${s}($|[-_\\s/])`);
-        if (re.test(vt) || re.test(sku)) return s === '2XL' ? 'XXL' : s;
+        if (re.test(vt) || re.test(sku)) return s === 'XXL' ? '2XL' : s;
       }
       if (vt.includes('FREE')) return 'FREE';
       return 'OTHER';
@@ -1147,11 +1152,10 @@
     function getBaseSku(rawSku) {
       const clean = String(rawSku || '').trim().toUpperCase();
       if (!clean) return 'NO-SKU';
-      return clean.replace(/[-_\s](6XL|5XL|3XL|4XL|2XL|XL|XS|S|M|L)$/i, '');
+      return clean.replace(/[-_\s](6XL|5XL|4XL|3XL|2XL|XXL|XL|XS|S|M|L|FREE)$/i, '');
     }
 
     function suggestMasterSku(rawSku) {
-      // Strip common duplicate prefixes like 'p', 'gs-', 'uc-' for suggestion only (never auto-links)
       return String(rawSku || '').trim().toUpperCase().replace(/^(GS-|UC-|MH-)/i, '').replace(/^P(?=[A-Z]{2,})/i, '');
     }
 
@@ -1432,13 +1436,15 @@
           map[base] = {
             base,
             fabric: boms.length ? boms.map(b => b.fabric_name).join(', ') : 'Unmapped',
-            XS: 0, S: 0, M: 0, L: 0, XL: 0, 2XL: 0, 3XL: 0, 4XL: 0,5XL: 0,6XL: 0,
+            XS: 0, S: 0, M: 0, L: 0, XL: 0,
+            '2XL': 0, '3XL': 0, '4XL': 0, '5XL': 0, '6XL': 0, OTHER: 0,
             total: 0, shelfReady: 0, cutNeeded: 0
           };
         }
         const row = map[base];
         const qty = Number(it.ordered_qty || 0);
-        row[sz] = (row[sz] || 0) + qty;
+        const key = (row[sz] !== undefined) ? sz : 'OTHER';
+        row[key] += qty;
         row.total += qty;
         const sh = getShelfQtyForMaster(it.master_sku || it.sku);
         const readyPart = Math.min(qty, sh);
@@ -1449,7 +1455,7 @@
       const rows = Object.values(map).sort((a, b) => b.total - a.total);
       const tbody = document.getElementById('skuMatrixBody');
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="13" class="empty-state">No SKU items found for matrix view.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="16" class="empty-state">No SKU items found for matrix view.</td></tr>`;
         return;
       }
 
@@ -1458,9 +1464,8 @@
           <td><strong>${escapeHtml(r.base)}</strong></td>
           <td>${r.fabric === 'Unmapped' ? '<span class="badge badge-danger">Unmapped</span>' : escapeHtml(r.fabric)}</td>
           <td class="num">${r.XS || '—'}</td><td class="num">${r.S || '—'}</td><td class="num">${r.M || '—'}</td>
-          <td class="num">${r.L || '—'}</td><td class="num">${r.XL || '—'}</td><td class="num">${r.2XL || '—'}</td>
-          <td class="num">${r['3XL'] || '—'}</td>
-          <td class="num">${r['4XL'] || '—'}</td><td class="num">${r['5XL'] || '—'}</td>
+          <td class="num">${r.L || '—'}</td><td class="num">${r.XL || '—'}</td><td class="num">${r['2XL'] || '—'}</td>
+          <td class="num">${r['3XL'] || '—'}</td><td class="num">${r['4XL'] || '—'}</td><td class="num">${r['5XL'] || '—'}</td>
           <td class="num">${r['6XL'] || '—'}</td><td class="num">${r.OTHER || '—'}</td>
           <td class="num"><strong>${r.total}</strong></td>
           <td class="num" style="color:var(--success);font-weight:600;">${r.shelfReady}</td>
@@ -1752,11 +1757,11 @@
       doc.text(`Generated: ${formatIST(new Date().toISOString())}`, 30, 46);
 
       if (orderDisplayMode === 'matrix') {
-        const headers = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL','4XL','5XL','6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
+        const headers = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
         const body = Array.from(document.querySelectorAll('#skuMatrixBody tr')).map(tr =>
           Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim())
         );
-        doc.autoTable({ head: headers, body, startY: 58, styles: { fontSize: 8 } });
+        doc.autoTable({ head: headers, body, startY: 58, styles: { fontSize: 7.5 } });
       } else if (activeOrderStage === 'picklist') {
         const items = getFilteredPicklistItems();
         const headers = [['Cut Slip', 'Order #', 'Title', 'Variant', 'SKU', 'Cut Qty', 'Ord Qty', 'Ready Stock']];
@@ -1787,7 +1792,7 @@
 
     function exportActiveViewCsv() {
       if (orderDisplayMode === 'matrix') {
-        const rows = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL','4XL','5XL','6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
+        const rows = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
         document.querySelectorAll('#skuMatrixBody tr').forEach(tr => rows.push(Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim())));
         return downloadCsvFile(`sku_size_matrix_${new Date().toISOString().slice(0, 10)}.csv`, rows);
       }
@@ -2194,17 +2199,38 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function logoutClient() {
-      sessionStorage.removeItem(CACHE_KEY);
-      if (clientSession) {
-        fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'signout', client_id: clientSession.client_id, session_token: clientSession.session_token })
-        }).catch(() => {});
+    async function logoutClient() {
+      try {
+        const raw = localStorage.getItem('kst_client_session');
+        const sess = clientSession || (raw ? JSON.parse(raw) : null);
+
+        localStorage.removeItem('kst_client_session');
+        sessionStorage.removeItem(CACHE_KEY);
+        sessionStorage.clear();
+
+        if (sess && sess.client_id && sess.session_token && GAS_API_URL.startsWith('http') && !GAS_API_URL.includes('YOUR_DEPLOYMENT_ID')) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1500);
+          try {
+            await fetch(GAS_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'signout',
+                client_id: sess.client_id,
+                session_token: sess.session_token
+              }),
+              keepalive: true,
+              signal: controller.signal
+            });
+          } catch (e) {}
+          clearTimeout(timer);
+        }
+      } catch (err) {
+        console.error('Logout error:', err);
+      } finally {
+        window.location.replace('index.html');
       }
-      localStorage.removeItem('kst_client_session');
-      window.location.href = 'index.html';
     }
   </script>
 </body>
