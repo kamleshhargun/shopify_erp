@@ -7,6 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- jsPDF + AutoTable for one-click PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --bg-page: #f7f8fa;
@@ -39,6 +42,22 @@
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Full-Screen Blur Loader */
+    .fullscreen-loader {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(247, 248, 250, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+    }
+    .loader-spinner {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 3.5px solid var(--border-light);
+      border-top-color: var(--accent-dark);
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Admin Login Screen */
     .login-screen {
@@ -104,6 +123,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
+      gap: 12px;
     }
 
     .topbar-left { display: flex; align-items: center; gap: 10px; }
@@ -112,7 +132,7 @@
       border-radius: 6px; background: var(--accent-sky); color: var(--text-primary);
     }
 
-    .container { max-width: 1280px; margin: 0 auto; padding: 22px 18px 48px; }
+    .container { max-width: 1360px; margin: 0 auto; padding: 22px 18px 48px; }
 
     /* Stats */
     .stats-grid {
@@ -132,14 +152,14 @@
       border-radius: 14px; padding: 20px; box-shadow: var(--shadow-card);
     }
     .toolbar {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
     }
     .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .input-sm, .select-sm {
-      height: 36px; padding: 0 12px; border: 1px solid var(--border-light);
-      border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; outline: none;
+      height: 36px; padding: 0 11px; border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 12.5px; font-family: inherit; background: #fff; outline: none;
     }
     .input-sm:focus, .select-sm:focus {
       border-color: var(--border-focus);
@@ -151,17 +171,18 @@
       color: #fff; border: none; border-radius: 8px;
       font-size: 12.5px; font-weight: 600; font-family: inherit;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      white-space: nowrap;
     }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .btn-secondary {
-      height: 32px; padding: 0 11px; background: #fff;
+      height: 34px; padding: 0 11px; background: #fff;
       color: var(--text-primary); border: 1px solid var(--border-light);
       border-radius: 7px; font-size: 12px; font-weight: 600;
       font-family: inherit; cursor: pointer; white-space: nowrap;
     }
-    .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
 
     .btn-activate {
       height: 32px; padding: 0 12px; background: var(--success);
@@ -176,6 +197,13 @@
       font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap;
     }
     .btn-suspend:hover { background: var(--danger-bg); }
+
+    .btn-danger {
+      height: 35px; padding: 0 14px; background: var(--danger);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .btn-danger:hover { opacity: 0.92; }
 
     /* Table */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px; }
@@ -197,28 +225,50 @@
     .badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
     .badge-shop { background: var(--accent-sky-soft); color: #0369a1; border: 1px solid #bae6fd; font-family: ui-monospace, monospace; }
 
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 90;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 430px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+    }
+    .confirm-impact {
+      background: var(--warning-bg); border: 1px solid #fde68a;
+      color: #78350f; padding: 11px 13px; border-radius: 9px;
+      font-size: 12.5px; line-height: 1.5; margin: 12px 0 18px;
+    }
+    .field-label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--text-secondary); margin: 12px 0 6px;
+    }
+
     .error-text { color: var(--danger); font-size: 12.5px; margin-top: 10px; font-weight: 500; }
 
     .toast-bar {
-      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      position: fixed; bottom: 20px; right: 20px; z-index: 120;
       background: var(--accent-dark); color: #fff;
       padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none;
     }
 
     .chrome-cred-mirror {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0.01;
-      pointer-events: none;
-      overflow: hidden;
+      position: absolute; width: 1px; height: 1px;
+      opacity: 0.01; pointer-events: none; overflow: hidden;
     }
 
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
+  <!-- Full-Screen Blur Loader -->
+  <div id="fullScreenLoader" class="fullscreen-loader hidden">
+    <div class="loader-spinner"></div>
+    <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Processing...</div>
+  </div>
+
   <!-- ADMIN LOGIN SCREEN -->
   <div id="adminLoginScreen" class="login-screen">
     <div class="login-card">
@@ -226,27 +276,9 @@
       <h1>Kone Soft Tech Admin</h1>
       <p>Enter your Master Admin PIN to manage merchant accounts.</p>
       <form autocomplete="on" onsubmit="handleAdminLogin(event)">
-        <input
-          type="text"
-          name="username"
-          value="KoneSoftTech-MasterAdmin"
-          autocomplete="username"
-          class="chrome-cred-mirror"
-          tabindex="-1"
-          aria-hidden="true"
-        />
-        <input
-          type="password"
-          id="adminPinInput"
-          name="password"
-          class="pin-input"
-          placeholder="••••••"
-          autocomplete="current-password"
-          required
-        />
-        <button type="submit" class="btn-primary" id="adminLoginBtn" style="width:100%; height:42px;">
-          Unlock Admin Console
-        </button>
+        <input type="text" name="username" value="KoneSoftTech-MasterAdmin" autocomplete="username" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
+        <input type="password" id="adminPinInput" name="password" class="pin-input" placeholder="••••••" autocomplete="current-password" required />
+        <button type="submit" class="btn-primary" id="adminLoginBtn" style="width:100%; height:42px;">Unlock Admin Console</button>
       </form>
       <div id="adminLoginError" class="error-text hidden"></div>
     </div>
@@ -260,9 +292,11 @@
         <strong style="font-size:15px;">Kone Soft Tech</strong>
         <span class="admin-badge">MASTER ADMIN</span>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button type="button" class="btn-secondary" style="height:34px;" id="refreshBtn" onclick="fetchAdminClients()">Refresh</button>
-        <button type="button" class="btn-secondary" style="height:34px;" onclick="adminLogout()">Lock Console</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-secondary" onclick="exportClientsPdf()">Export PDF</button>
+        <button type="button" class="btn-secondary" onclick="exportClientsCsv()">Export CSV</button>
+        <button type="button" class="btn-secondary" id="refreshBtn" onclick="fetchAdminClients(true)">Refresh</button>
+        <button type="button" class="btn-secondary" onclick="adminLogout()">Lock Console</button>
       </div>
     </header>
 
@@ -282,7 +316,7 @@
           <div class="stat-val" style="color:var(--warning);" id="statPendingBrands">0</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Total Webhook Orders</div>
+          <div class="stat-label">Total Synced Orders</div>
           <div class="stat-val" id="statTotalOrders">0</div>
         </div>
       </div>
@@ -293,7 +327,7 @@
           <div>
             <h2 style="font-size:16px; font-weight:700;">Registered Merchant Accounts</h2>
             <p style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-              Verify Shopify Shop ID, manage account activation, copy webhook URLs, or reset client 6-digit PINs.
+              Verify Shopify Shop ID, activate/suspend workspaces, copy webhook URLs, or reset client 6-digit PINs.
             </p>
           </div>
           <div class="filter-group">
@@ -302,14 +336,17 @@
               <option value="pending">Pending Only</option>
               <option value="active">Active Only</option>
             </select>
-            <input
-              type="text"
-              id="searchInput"
-              class="input-sm"
-              style="width:240px;"
-              placeholder="Search brand, domain, Shop ID..."
-              oninput="renderClientsTable()"
-            />
+            <select id="ordersFilter" class="select-sm" onchange="renderClientsTable()">
+              <option value="all">All Accounts</option>
+              <option value="has_orders">With Orders (&gt;0)</option>
+              <option value="zero_orders">No Orders Yet (0)</option>
+            </select>
+            <select id="sortFilter" class="select-sm" onchange="renderClientsTable()">
+              <option value="newest">Sort: Newest Signup</option>
+              <option value="orders_desc">Sort: Most Orders</option>
+              <option value="brand_asc">Sort: Brand A–Z</option>
+            </select>
+            <input type="text" id="searchInput" class="input-sm" style="width:230px;" placeholder="Search brand, domain, Shop ID..." oninput="renderClientsTable()" />
           </div>
         </div>
 
@@ -335,20 +372,58 @@
     </main>
   </div>
 
+  <!-- STYLED YES/NO CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="font-size:15.5px;font-weight:700;" id="confirmModalTitle">Confirm Action</h3>
+      <div class="confirm-impact" id="confirmModalImpact"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeConfirmModal()">No, Cancel</button>
+        <button type="button" class="btn-primary" id="confirmModalYesBtn">Yes, Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STYLED 6-DIGIT PIN RESET MODAL -->
+  <div id="pinResetModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="font-size:15.5px;font-weight:700;">Reset Client 6-Digit PIN</h3>
+      <p style="font-size:12px;color:var(--text-secondary);margin-top:3px;" id="pinResetTargetLabel"></p>
+      <label class="field-label" for="newClientPinInput">New 6-Digit Numeric PIN</label>
+      <input type="text" inputmode="numeric" maxlength="6" id="newClientPinInput" class="pin-input" placeholder="123456" style="margin-bottom:8px;" />
+      <div id="pinResetError" class="error-text hidden" style="margin-top:0;margin-bottom:10px;"></div>
+      <p style="font-size:11.5px;color:var(--text-muted);margin-bottom:16px;">Resetting the PIN will sign out the client from all active sessions.</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closePinResetModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="submitClientPinReset()">Save New PIN</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastBar" class="toast-bar"></div>
 
   <script>
     // =========================================================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxyNKOPWTO9uB3Dwil5jVRYPYzioT4KaH6gpai1w8MHEWOmiycWbAyyXeRSiGketCu5Dg/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
 
     let adminPinSession = sessionStorage.getItem('kst_admin_pin') || '';
     let clientsList = [];
+    let confirmCallback = null;
+    let pinResetTargetId = '';
 
     if (adminPinSession) {
       showConsole();
-      fetchAdminClients();
+      fetchAdminClients(false);
+    }
+
+    function showLoader(text = 'Processing...') {
+      document.getElementById('loaderText').textContent = text;
+      document.getElementById('fullScreenLoader').classList.remove('hidden');
+    }
+    function hideLoader() {
+      document.getElementById('fullScreenLoader').classList.add('hidden');
     }
 
     function showToast(msg) {
@@ -372,14 +447,29 @@
       document.getElementById('adminLoginScreen').classList.remove('hidden');
     }
 
+    function openConfirmModal(title, impactHtml, btnText, isDanger, onYes) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalImpact').innerHTML = impactHtml;
+      const yesBtn = document.getElementById('confirmModalYesBtn');
+      yesBtn.textContent = btnText || 'Yes, Confirm';
+      yesBtn.className = isDanger ? 'btn-danger' : 'btn-primary';
+      confirmCallback = onYes;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmModalYesBtn').addEventListener('click', async () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') await fn();
+    });
+
     async function promptSaveAdminPin(pin) {
       try {
         if (window.PasswordCredential && navigator.credentials) {
-          const cred = new PasswordCredential({
-            id: 'KoneSoftTech-MasterAdmin',
-            password: pin,
-            name: 'Kone Soft Tech Master Admin'
-          });
+          const cred = new PasswordCredential({ id: 'KoneSoftTech-MasterAdmin', password: pin, name: 'Kone Soft Tech Master Admin' });
           await navigator.credentials.store(cred);
         }
       } catch (e) {}
@@ -389,19 +479,16 @@
       e.preventDefault();
       const pin = document.getElementById('adminPinInput').value.trim();
       const errEl = document.getElementById('adminLoginError');
-      const btn = document.getElementById('adminLoginBtn');
       errEl.classList.add('hidden');
 
       if (!pin) return;
-      if (!GAS_API_URL || GAS_API_URL === "-") {
+      if (!GAS_API_URL || GAS_API_URL === '-' || GAS_API_URL.includes('/s/-/exec')) {
         errEl.textContent = 'Please configure GAS_API_URL in admin.html first.';
         errEl.classList.remove('hidden');
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = 'Verifying...';
-
+      showLoader('Verifying Admin PIN...');
       try {
         const res = await fetch(GAS_API_URL, {
           method: 'POST',
@@ -409,8 +496,7 @@
           body: JSON.stringify({ action: 'admin_get_clients', admin_pin: pin })
         });
         const data = await res.json();
-        btn.disabled = false;
-        btn.textContent = 'Unlock Admin Console';
+        hideLoader();
 
         if (!data.success) {
           errEl.textContent = data.message || 'Invalid Admin PIN';
@@ -426,18 +512,14 @@
         updateAdminStats();
         renderClientsTable();
       } catch (err) {
-        btn.disabled = false;
-        btn.textContent = 'Unlock Admin Console';
+        hideLoader();
         errEl.textContent = 'Connection error: ' + err.message;
         errEl.classList.remove('hidden');
       }
     }
 
-    async function fetchAdminClients() {
-      const btn = document.getElementById('refreshBtn');
-      btn.disabled = true;
-      btn.textContent = 'Loading...';
-
+    async function fetchAdminClients(showSpinner = true) {
+      if (showSpinner) showLoader('Refreshing merchant accounts...');
       try {
         const res = await fetch(GAS_API_URL, {
           method: 'POST',
@@ -445,8 +527,7 @@
           body: JSON.stringify({ action: 'admin_get_clients', admin_pin: adminPinSession })
         });
         const data = await res.json();
-        btn.disabled = false;
-        btn.textContent = 'Refresh';
+        hideLoader();
 
         if (!data.success) {
           showToast(data.message || 'Session expired');
@@ -457,8 +538,7 @@
         updateAdminStats();
         renderClientsTable();
       } catch (err) {
-        btn.disabled = false;
-        btn.textContent = 'Refresh';
+        hideLoader();
         showToast('Error: ' + err.message);
       }
     }
@@ -467,7 +547,7 @@
       const total = clientsList.length;
       const active = clientsList.filter(c => c.status === 'active').length;
       const pending = total - active;
-      const orders = clientsList.reduce((acc, c) => acc + (c.order_count || 0), 0);
+      const orders = clientsList.reduce((acc, c) => acc + (Number(c.order_count) || 0), 0);
 
       document.getElementById('statTotalBrands').textContent = total;
       document.getElementById('statActiveBrands').textContent = active;
@@ -475,24 +555,43 @@
       document.getElementById('statTotalOrders').textContent = orders;
     }
 
-    function renderClientsTable() {
-      const tbody = document.getElementById('clientsTableBody');
+    function getFilteredClients() {
       const statusFilter = document.getElementById('statusFilter').value;
+      const ordersFilter = document.getElementById('ordersFilter').value;
+      const sortFilter = document.getElementById('sortFilter').value;
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
 
       const filtered = clientsList.filter(c => {
         if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+        const cnt = Number(c.order_count || 0);
+        if (ordersFilter === 'has_orders' && cnt <= 0) return false;
+        if (ordersFilter === 'zero_orders' && cnt > 0) return false;
         if (!q) return true;
         return (
-          String(c.brand_name).toLowerCase().includes(q) ||
-          String(c.store_domain).toLowerCase().includes(q) ||
-          String(c.shop_id).toLowerCase().includes(q) ||
-          String(c.email).toLowerCase().includes(q) ||
-          String(c.mobile).toLowerCase().includes(q)
+          String(c.brand_name || '').toLowerCase().includes(q) ||
+          String(c.store_domain || '').toLowerCase().includes(q) ||
+          String(c.shop_id || '').toLowerCase().includes(q) ||
+          String(c.email || '').toLowerCase().includes(q) ||
+          String(c.mobile || '').toLowerCase().includes(q)
         );
       });
 
-      if (filtered.length === 0) {
+      if (sortFilter === 'orders_desc') {
+        filtered.sort((a, b) => Number(b.order_count || 0) - Number(a.order_count || 0));
+      } else if (sortFilter === 'brand_asc') {
+        filtered.sort((a, b) => String(a.brand_name || '').localeCompare(String(b.brand_name || '')));
+      } else {
+        filtered.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+      }
+
+      return filtered;
+    }
+
+    function renderClientsTable() {
+      const tbody = document.getElementById('clientsTableBody');
+      const filtered = getFilteredClients();
+
+      if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">No merchant accounts found.</td></tr>`;
         return;
       }
@@ -506,8 +605,8 @@
         const lastOrderNote = c.last_order_at ? `Last: ${formatIST(c.last_order_at)}` : 'No orders yet';
 
         const actionBtn = isActive
-          ? `<button type="button" class="btn-suspend" onclick="toggleClientStatus('${escapeHtml(c.client_id)}', 'pending')">Suspend</button>`
-          : `<button type="button" class="btn-activate" onclick="toggleClientStatus('${escapeHtml(c.client_id)}', 'active')">Activate Now</button>`;
+          ? `<button type="button" class="btn-suspend" onclick="confirmToggleStatus('${escapeHtml(c.client_id)}', '${escapeHtml(c.brand_name)}', 'pending')">Suspend</button>`
+          : `<button type="button" class="btn-activate" onclick="confirmToggleStatus('${escapeHtml(c.client_id)}', '${escapeHtml(c.brand_name)}', 'active')">Activate Now</button>`;
 
         return `
           <tr>
@@ -518,7 +617,7 @@
             <td>${shopIdHtml}</td>
             <td>${escapeHtml(contact)}</td>
             <td>
-              <strong>${c.order_count}</strong>
+              <strong>${Number(c.order_count || 0)}</strong>
               <div style="font-size:11px; color:#64748b;">${lastOrderNote}</div>
             </td>
             <td>${formatIST(c.created_at)}</td>
@@ -526,8 +625,8 @@
             <td>
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 ${actionBtn}
-                <button type="button" class="btn-secondary" onclick="copyText('${escapeHtml(c.webhook_url)}')">Copy WH</button>
-                <button type="button" class="btn-secondary" onclick="resetClientPin('${escapeHtml(c.client_id)}', '${escapeHtml(c.brand_name)}')">Reset PIN</button>
+                <button type="button" class="btn-secondary" style="height:32px;" onclick="copyText('${escapeHtml(c.webhook_url)}')">Copy WH</button>
+                <button type="button" class="btn-secondary" style="height:32px;" onclick="openPinResetModal('${escapeHtml(c.client_id)}', '${escapeHtml(c.brand_name)}')">Reset PIN</button>
               </div>
             </td>
           </tr>
@@ -535,7 +634,21 @@
       }).join('');
     }
 
+    function confirmToggleStatus(clientId, brandName, newStatus) {
+      const isSuspend = newStatus === 'pending';
+      openConfirmModal(
+        isSuspend ? `Suspend ${brandName}?` : `Activate ${brandName}?`,
+        isSuspend
+          ? `<strong>${escapeHtml(brandName)}</strong> ka workspace lock ho jayega aur unhe sirf Webhook Setup tab dikhega.`
+          : `<strong>${escapeHtml(brandName)}</strong> ke liye saare ERP tabs (Orders, Cutting, Fabric, Accounts) immediately unlock ho jayenge.`,
+        isSuspend ? 'Yes, Suspend' : 'Yes, Activate',
+        isSuspend,
+        () => toggleClientStatus(clientId, newStatus)
+      );
+    }
+
     async function toggleClientStatus(clientId, newStatus) {
+      showLoader(newStatus === 'active' ? 'Activating account...' : 'Suspending account...');
       try {
         const res = await fetch(GAS_API_URL, {
           method: 'POST',
@@ -548,22 +661,42 @@
           })
         });
         const data = await res.json();
+        hideLoader();
         if (!data.success) return showToast(data.message || 'Update failed');
-
         showToast(data.message);
-        fetchAdminClients();
+        fetchAdminClients(false);
       } catch (err) {
+        hideLoader();
         showToast('Error: ' + err.message);
       }
     }
 
-    async function resetClientPin(clientId, brandName) {
-      const newPin = prompt(`Enter new 6-digit numeric PIN for ${brandName}:`);
-      if (newPin === null) return;
-      const cleanPin = newPin.trim();
+    function openPinResetModal(clientId, brandName) {
+      pinResetTargetId = clientId;
+      document.getElementById('pinResetTargetLabel').textContent = `Merchant: ${brandName}`;
+      document.getElementById('newClientPinInput').value = '';
+      document.getElementById('pinResetError').classList.add('hidden');
+      document.getElementById('pinResetModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newClientPinInput').focus(), 50);
+    }
+    function closePinResetModal() {
+      document.getElementById('pinResetModal').classList.add('hidden');
+      pinResetTargetId = '';
+    }
+
+    async function submitClientPinReset() {
+      const cleanPin = document.getElementById('newClientPinInput').value.replace(/\D/g, '');
+      const errEl = document.getElementById('pinResetError');
       if (!/^\d{6}$/.test(cleanPin)) {
-        return showToast('PIN must be exactly 6 digits (0-9).');
+        errEl.textContent = 'PIN must be exactly 6 numeric digits (0-9).';
+        errEl.classList.remove('hidden');
+        return;
       }
+
+      errEl.classList.add('hidden');
+      const targetId = pinResetTargetId;
+      closePinResetModal();
+      showLoader('Updating client PIN...');
 
       try {
         const res = await fetch(GAS_API_URL, {
@@ -572,16 +705,51 @@
           body: JSON.stringify({
             action: 'admin_reset_client_pin',
             admin_pin: adminPinSession,
-            target_client_id: clientId,
+            target_client_id: targetId,
             new_pin: cleanPin
           })
         });
         const data = await res.json();
+        hideLoader();
         if (!data.success) return showToast(data.message || 'PIN reset failed');
-        showToast(`New PIN (${cleanPin}) saved for ${brandName}!`);
+        showToast(`New PIN (${cleanPin}) saved successfully!`);
       } catch (err) {
+        hideLoader();
         showToast('Error: ' + err.message);
       }
+    }
+
+    function exportClientsCsv() {
+      const rows = [['Brand Name', 'Store Domain', 'Shopify Shop ID', 'Contact', 'Orders', 'Last Order (IST)', 'Signup Date (IST)', 'Status']];
+      getFilteredClients().forEach(c => {
+        rows.push([
+          c.brand_name || '', c.store_domain || '', c.shop_id || '',
+          c.email || (c.mobile ? '+91 ' + c.mobile : ''),
+          Number(c.order_count || 0), formatIST(c.last_order_at), formatIST(c.created_at), c.status || ''
+        ]);
+      });
+      const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      link.download = `kst_merchants_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+    }
+
+    function exportClientsPdf() {
+      if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading.');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+      doc.setFontSize(13);
+      doc.text('Kone Soft Tech — Registered Merchant Accounts', 30, 32);
+      doc.setFontSize(9);
+      doc.text(`Generated: ${formatIST(new Date().toISOString())}`, 30, 46);
+      const body = getFilteredClients().map(c => [
+        c.brand_name || '', c.store_domain || '', c.shop_id || '-',
+        c.email || (c.mobile ? '+91 ' + c.mobile : '-'),
+        String(Number(c.order_count || 0)), formatIST(c.created_at), String(c.status || '').toUpperCase()
+      ]);
+      doc.autoTable({ head: [['Brand', 'Store Domain', 'Shop ID', 'Contact', 'Orders', 'Signup Date', 'Status']], body, startY: 58, styles: { fontSize: 8 } });
+      doc.save(`kst_merchants_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     function copyText(txt) {
@@ -591,22 +759,13 @@
     function formatIST(iso) {
       if (!iso) return '—';
       return new Date(iso).toLocaleString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
       });
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
   </script>
 </body>
