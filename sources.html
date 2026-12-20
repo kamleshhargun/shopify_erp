@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Order Sources &amp; Attribution — Kone Soft Tech</title>
+  <title>Order Sources &amp; Meta Ads ROAS — Kone Soft Tech</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- jsPDF + AutoTable for one-click PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --bg-page: #f7f8fa;
@@ -23,6 +26,10 @@
       --accent-sky-soft: #eef8fe;
       --success: #059669;
       --success-bg: #ecfdf5;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
       --shadow-card: 0 8px 24px -4px rgba(15, 23, 42, 0.05);
     }
@@ -37,7 +44,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Topbar (Identical to dashboard.html & accounts.html) */
+    /* Topbar */
     .topbar {
       background: var(--bg-card);
       border-bottom: 1px solid var(--border-light);
@@ -96,16 +103,17 @@
     }
 
     .btn-primary {
-      height: 35px; padding: 0 13px; background: var(--accent-dark);
+      height: 34px; padding: 0 13px; background: var(--accent-dark);
       color: #fff; border: none; border-radius: 8px;
       font-size: 12.5px; font-weight: 600; font-family: inherit;
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
       white-space: nowrap;
     }
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .btn-secondary {
-      height: 35px; padding: 0 12px; background: #fff;
+      height: 34px; padding: 0 12px; background: #fff;
       color: var(--text-primary); border: 1px solid var(--border-light);
       border-radius: 8px; font-size: 12.5px; font-weight: 600;
       font-family: inherit; cursor: pointer; display: inline-flex;
@@ -114,10 +122,38 @@
     .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
     .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
 
-    .container { max-width: 1360px; margin: 0 auto; padding: 20px 18px 50px; }
+    .btn-danger {
+      height: 34px; padding: 0 13px; background: var(--danger);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-danger:hover { opacity: 0.92; }
+
+    .btn-xs { height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 6px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px 18px 50px; }
+
+    /* Full-Screen Blur Loader */
+    .fullscreen-loader {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(247, 248, 250, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+    }
+    .loader-spinner {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 3.5px solid var(--border-light);
+      border-top-color: var(--accent-dark);
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px; margin-bottom: 18px;
     }
     .kpi-card {
@@ -140,7 +176,18 @@
     .card-title { font-size: 15.5px; font-weight: 700; }
     .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 
-    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sub-tab {
+      border: 1px solid var(--border-light); background: #fff;
+      padding: 7px 13px; border-radius: 8px; font-size: 12.5px;
+      font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      font-family: inherit;
+    }
+    .sub-tab.active {
+      background: var(--accent-dark); color: #fff; border-color: var(--accent-dark);
+    }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .input-sm, .select-sm {
       height: 34px; padding: 0 10px; border: 1px solid var(--border-light);
       border-radius: 8px; font-size: 12.5px; font-family: inherit;
@@ -149,6 +196,22 @@
     .input-sm:focus, .select-sm:focus {
       border-color: var(--border-focus);
       box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+    }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; align-items: end; margin-bottom: 16px;
+      padding: 14px; background: var(--bg-subtle); border-radius: 10px;
+      border: 1px solid var(--border-light);
+    }
+    .field-block label {
+      display: block; font-size: 11.5px; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 4px;
+    }
+    .field-block input, .field-block select {
+      width: 100%; height: 34px; padding: 0 10px;
+      border: 1px solid var(--border-light); border-radius: 8px;
+      font-size: 12.5px; font-family: inherit; background: #fff;
     }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px; }
@@ -161,12 +224,17 @@
     td { padding: 10px 11px; border-bottom: 1px solid var(--border-light); vertical-align: top; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #fafbfc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
 
     .badge {
       display: inline-block; padding: 2px 7px; border-radius: 5px;
       font-size: 11px; font-weight: 600; background: var(--accent-sky-soft);
       color: #0369a1; border: 1px solid #bae6fd;
     }
+    .badge-green { background: var(--success-bg); color: var(--success); border-color: #a7f3d0; }
+    .badge-red { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); border-color: #fde68a; }
+
     .mono {
       font-size: 11px; color: var(--text-secondary);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all;
@@ -176,15 +244,37 @@
       border-radius: 6px; padding: 2px 7px; font-size: 11px; margin: 2px 4px 2px 0;
     }
 
+    /* Confirmation Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 90;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 420px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+    }
+    .confirm-impact {
+      background: var(--warning-bg); border: 1px solid #fde68a;
+      color: #78350f; padding: 11px 13px; border-radius: 9px;
+      font-size: 12.5px; line-height: 1.5; margin: 12px 0 18px;
+    }
+
     .toast-bar {
-      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      position: fixed; bottom: 20px; right: 20px; z-index: 120;
       background: var(--accent-dark); color: #fff;
       padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 390px;
     }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
+  <div id="fullScreenLoader" class="fullscreen-loader hidden">
+    <div class="loader-spinner"></div>
+    <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Syncing order sources...</div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-left">
       <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
@@ -202,34 +292,156 @@
         <a class="main-tab" href="accounts.html">Accounts</a>
         <a class="main-tab" href="help.html">Help</a>
       </nav>
-      <button type="button" class="btn-secondary" id="syncBtn" onclick="initSources()">Sync</button>
+      <button type="button" class="btn-secondary" id="syncBtn" onclick="initSources(true)">Sync</button>
       <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
     </div>
   </header>
 
   <main class="container">
-    <div class="kpi-grid" id="channelKpis"></div>
-
+    <!-- TOP FILTER BAR -->
     <div class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Order Attribution, UTM Parameters &amp; Shopify Additional Details</h2>
-          <p class="card-subtitle">Track orders coming from Meta (Facebook/Instagram), Google, Direct traffic, and custom checkout note attributes.</p>
-        </div>
-      </div>
-
       <div class="filter-bar">
-        <input class="input-sm" style="min-width:240px;flex:1;" id="srcSearch" placeholder="Search Order #, UTM Campaign, Source, Referrer, or Additional Details..." oninput="renderSources()" />
-        <select class="select-sm" id="channelFilter" onchange="renderSources()">
+        <input type="month" class="input-sm" id="srcMonth" onchange="onMonthChange()" title="Filter by Month (IST)" />
+        <input type="date" class="input-sm" id="srcFrom" onchange="onDateRangeChange()" title="From Date (IST)" />
+        <input type="date" class="input-sm" id="srcTo" onchange="onDateRangeChange()" title="To Date (IST)" />
+        <select class="select-sm" id="channelFilter" onchange="recomputeAll()">
           <option value="all">All Channels</option>
           <option value="Meta (FB / IG)">Meta (FB / IG)</option>
           <option value="Google">Google</option>
           <option value="Direct / Organic">Direct / Organic</option>
           <option value="Other Referral">Other Referral</option>
         </select>
-        <input type="month" class="input-sm" id="srcMonth" onchange="renderSources()" title="Filter by Month (IST)" />
-        <button type="button" class="btn-secondary" onclick="clearSourceFilters()">Clear</button>
-        <button type="button" class="btn-primary" onclick="exportSourcesCsv()">Export Sources CSV</button>
+        <input class="input-sm" style="min-width:220px;flex:1;" id="srcSearch" placeholder="Search Order #, UTM Campaign, Source, Referrer..." oninput="recomputeAll()" />
+        <button type="button" class="btn-secondary" onclick="clearSourceFilters()">Reset</button>
+      </div>
+    </div>
+
+    <!-- KPIS -->
+    <div class="kpi-grid" id="channelKpis"></div>
+
+    <!-- SUB TABS -->
+    <div class="sub-tabs">
+      <button type="button" class="sub-tab active" id="tabCampaigns" onclick="switchSrcTab('campaigns')">Campaign ROAS &amp; RTO %</button>
+      <button type="button" class="sub-tab" id="tabAdSpend" onclick="switchSrcTab('adspend')">Meta Ads Daily Spend</button>
+      <button type="button" class="sub-tab" id="tabOrders" onclick="switchSrcTab('orders')">Order-Wise Sources &amp; UTMs</button>
+    </div>
+
+    <!-- VIEW 1: CAMPAIGN ROAS & RTO % -->
+    <div class="card" id="viewCampaigns">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Campaign-Wise Performance (Gross vs. Net Delivered ROAS)</h2>
+          <p class="card-subtitle">Compares Shopify orders against your logged Ad Spend so you see real profit after Cancelled &amp; RTO orders.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="exportCampaignPdf()">Export PDF</button>
+          <button type="button" class="btn-primary" onclick="exportCampaignCsv()">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campaign (utm_campaign)</th>
+              <th class="num">Ad Spend</th>
+              <th class="num">Orders</th>
+              <th class="num">Delivered</th>
+              <th class="num">RTO %</th>
+              <th class="num">Cancel %</th>
+              <th class="num">Gross Rev</th>
+              <th class="num">Delivered Rev</th>
+              <th class="num">Gross ROAS</th>
+              <th class="num">Net ROAS</th>
+            </tr>
+          </thead>
+          <tbody id="campaignBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: META ADS DAILY SPEND -->
+    <div class="card hidden" id="viewAdSpend">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Meta / Google Ads Daily Spend Entry</h2>
+          <p class="card-subtitle">Log daily campaign spend (matches automatically with <code>utm_campaign</code> for exact ROAS).</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="exportAdSpendPdf()">Export PDF</button>
+          <button type="button" class="btn-primary" onclick="exportAdSpendCsv()">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-block">
+          <label>Date *</label>
+          <input type="date" id="adDate" />
+        </div>
+        <div class="field-block">
+          <label>Platform</label>
+          <select id="adPlatform">
+            <option value="Meta">Meta (FB / IG)</option>
+            <option value="Google">Google Ads</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field-block">
+          <label>Campaign Name</label>
+          <input type="text" id="adCampaign" placeholder="e.g. All or Summer_Kurtis" value="All" list="campaignDatalist" />
+          <datalist id="campaignDatalist"></datalist>
+        </div>
+        <div class="field-block">
+          <label>Spend (&#8377;) *</label>
+          <input type="number" id="adSpendAmt" min="0" step="0.01" placeholder="1500" />
+        </div>
+        <div class="field-block">
+          <label>Impressions</label>
+          <input type="number" id="adImpr" min="0" step="1" placeholder="0" />
+        </div>
+        <div class="field-block">
+          <label>Clicks</label>
+          <input type="number" id="adClicks" min="0" step="1" placeholder="0" />
+        </div>
+        <div class="field-block">
+          <label>Notes</label>
+          <input type="text" id="adNotes" placeholder="Optional note" />
+        </div>
+        <div class="field-block">
+          <button type="button" class="btn-primary" style="width:100%;" onclick="saveAdSpend()">Save Spend</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Platform</th>
+              <th>Campaign</th>
+              <th class="num">Spend (&#8377;)</th>
+              <th class="num">Impressions</th>
+              <th class="num">Clicks</th>
+              <th>Notes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="adSpendBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 3: ORDER-WISE SOURCES & UTMS -->
+    <div class="card hidden" id="viewOrders">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Order Attribution, UTM Parameters &amp; Shopify Additional Details</h2>
+          <p class="card-subtitle">Track orders coming from Meta (Facebook/Instagram), Google, Direct traffic, and checkout note attributes.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="exportSourcesPdf()">Export PDF</button>
+          <button type="button" class="btn-primary" onclick="exportSourcesCsv()">Export CSV</button>
+        </div>
       </div>
 
       <div class="table-wrap">
@@ -237,11 +449,11 @@
           <thead>
             <tr>
               <th>Order &amp; Date (IST)</th>
-              <th>Detected Channel</th>
-              <th>UTM Parameters (Source / Medium / Campaign / Content)</th>
+              <th>Channel &amp; Outcome</th>
+              <th>UTM Parameters</th>
               <th>Landing &amp; Referring Site</th>
-              <th>Additional Details (Shopify Note Attributes)</th>
-              <th>Order Value</th>
+              <th>Additional Details</th>
+              <th class="num">Order Value</th>
             </tr>
           </thead>
           <tbody id="sourcesBody"></tbody>
@@ -250,16 +462,35 @@
     </div>
   </main>
 
+  <!-- YES/NO CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="font-size:15.5px;font-weight:700;" id="confirmModalTitle">Confirm Action</h3>
+      <div class="confirm-impact" id="confirmModalImpact"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeConfirmModal()">No, Cancel</button>
+        <button type="button" class="btn-danger" id="confirmModalYesBtn">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastBar" class="toast-bar"></div>
 
   <script>
     // =========================================================================
     // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlJN2jSy-BWw3Irw4_lONucULMnJthNemWEjo31hFER27WP1MTUunfu_4REHZYMaWFLA/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
+    const CACHE_KEY = "kst_workspace_cache_v2";
 
     let clientSession = null;
     let ENRICHED_ORDERS = [];
+    let AD_SPEND = [];
+    let FILTERED_ORDERS = [];
+    let FILTERED_SPEND = [];
+    let confirmCallback = null;
+
+    document.getElementById('adDate').value = new Date().toISOString().slice(0, 10);
 
     function showToast(msg) {
       const el = document.getElementById('toastBar');
@@ -269,16 +500,37 @@
       window._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
     }
 
+    function showLoader(text = 'Syncing order sources...') {
+      document.getElementById('loaderText').textContent = text;
+      document.getElementById('fullScreenLoader').classList.remove('hidden');
+    }
+    function hideLoader() {
+      document.getElementById('fullScreenLoader').classList.add('hidden');
+    }
+
+    function openConfirmModal(title, impactHtml, onYes) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalImpact').innerHTML = impactHtml;
+      confirmCallback = onYes;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmModalYesBtn').addEventListener('click', async () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') await fn();
+    });
+
     function logoutClient() {
+      sessionStorage.removeItem(CACHE_KEY);
       if (clientSession) {
         fetch(GAS_API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'signout',
-            client_id: clientSession.client_id,
-            session_token: clientSession.session_token
-          })
+          body: JSON.stringify({ action: 'signout', client_id: clientSession.client_id, session_token: clientSession.session_token })
         }).catch(() => {});
       }
       localStorage.removeItem('kst_client_session');
@@ -288,10 +540,7 @@
     function getISTDateString(isoStr) {
       if (!isoStr) return '';
       const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Kolkata',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
+        timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
       }).formatToParts(new Date(isoStr));
       const m = {};
       parts.forEach(p => { m[p.type] = p.value; });
@@ -302,15 +551,15 @@
       const out = {};
       if (!urlStr || !urlStr.includes('?')) return out;
       try {
-        const qs = urlStr.split('?')[1];
-        const params = new URLSearchParams(qs);
+        const params = new URLSearchParams(urlStr.split('?')[1]);
         params.forEach((v, k) => { out[k.toLowerCase()] = v; });
       } catch (e) {}
       return out;
     }
 
-    function extractAttribution(o) {
+    function extractAttribution(o, itemsMap) {
       const raw = o.rawjs || {};
+      const items = itemsMap[String(o.order_id)] || [];
       const landing = String(raw.landing_site || '');
       const ref = String(raw.referring_site || '');
       const params = parseUrlParams(landing);
@@ -323,48 +572,91 @@
         }
       });
 
-      const utmSource = params['utm_source'] || '';
-      const utmMedium = params['utm_medium'] || '';
-      const utmCampaign = params['utm_campaign'] || '';
-      const utmContent = params['utm_content'] || '';
-      const utmTerm = params['utm_term'] || '';
+      const utmSource = o.utm_source || params['utm_source'] || '';
+      const utmMedium = o.utm_medium || params['utm_medium'] || '';
+      const utmCampaign = o.utm_campaign || params['utm_campaign'] || '';
+      const utmContent = o.utm_content || params['utm_content'] || '';
+      const utmTerm = o.utm_term || params['utm_term'] || '';
+      const fbclid = o.fbclid || params['fbclid'] || '';
 
-      const combined = [utmSource, utmMedium, ref, landing].join(' ').toLowerCase();
-      let channel = 'Direct / Organic';
-      if (
-        combined.includes('fb') ||
-        combined.includes('facebook') ||
-        combined.includes('instagram') ||
-        combined.includes('ig') ||
-        combined.includes('meta') ||
-        combined.includes('fbclid')
-      ) {
-        channel = 'Meta (FB / IG)';
-      } else if (combined.includes('google') || combined.includes('gclid') || combined.includes('youtube')) {
-        channel = 'Google';
-      } else if (utmSource || ref) {
-        channel = 'Other Referral';
+      let channel = o.detected_channel || '';
+      if (!channel) {
+        const combined = [utmSource, utmMedium, ref, landing, fbclid].join(' ').toLowerCase();
+        channel = 'Direct / Organic';
+        if (combined.includes('fb') || combined.includes('facebook') || combined.includes('instagram') || combined.includes('ig') || combined.includes('meta') || fbclid) {
+          channel = 'Meta (FB / IG)';
+        } else if (combined.includes('google') || combined.includes('gclid') || combined.includes('youtube')) {
+          channel = 'Google';
+        } else if (utmSource || ref) {
+          channel = 'Other Referral';
+        }
       }
 
+      const ss = String(o.shipment_status || '').toLowerCase();
+      let outcome = 'Open / In-Transit';
+      if (raw.cancelled_at || o.erp_stage === 'cancelled') outcome = 'Cancelled';
+      else if (ss.includes('rto') || ss === 'return_to_origin' || ss === 'failure' || Boolean(o.rto_received) || o.erp_stage === 'return' || o.erp_stage === 'rto_received') outcome = 'RTO';
+      else if (ss === 'delivered' || o.erp_stage === 'delivered') outcome = 'Delivered';
+
       return {
-        order_name: String(raw.name || ('#' + o.order_id)),
+        order_id: String(o.order_id),
+        order_name: String(raw.name || (items[0] && items[0].order_number) || ('#' + o.order_id)),
         ist_date: getISTDateString(o.order_created_at),
         order_created_at: o.order_created_at,
-        total_price: Number(raw.total_price || 0),
+        total_price: Number(o.total_price ?? raw.total_price ?? 0),
         source_name: raw.source_name || 'web',
         channel,
+        outcome,
         utm_source: utmSource,
         utm_medium: utmMedium,
         utm_campaign: utmCampaign,
         utm_content: utmContent,
         utm_term: utmTerm,
+        fbclid,
         landing_site: landing,
         referring_site: ref,
         note_attributes: noteAttrs
       };
     }
 
-    async function initSources() {
+    function applyBundle(data) {
+      const itemsMap = {};
+      (data.order_items || []).forEach(it => {
+        const k = String(it.order_id);
+        if (!itemsMap[k]) itemsMap[k] = [];
+        itemsMap[k].push(it);
+      });
+
+      ENRICHED_ORDERS = (data.orders || []).map(o => extractAttribution(o, itemsMap));
+      AD_SPEND = data.ad_spend || [];
+
+      const camps = Array.from(new Set([
+        ...ENRICHED_ORDERS.map(o => o.utm_campaign).filter(Boolean),
+        ...AD_SPEND.map(a => a.campaign_name).filter(Boolean)
+      ])).sort();
+      document.getElementById('campaignDatalist').innerHTML = camps.map(c => `<option value="${esc(c)}">`).join('');
+
+      recomputeAll();
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({
+          client_id: clientSession.client_id,
+          session_token: clientSession.session_token
+        }, payload))
+      });
+      const json = await res.json();
+      if (!json.success && json.message && json.message.toLowerCase().includes('session')) {
+        logoutClient();
+        throw new Error(json.message);
+      }
+      return json;
+    }
+
+    async function initSources(forceSync = false) {
       try {
         const sesRaw = localStorage.getItem('kst_client_session');
         if (!sesRaw) { window.location.replace('index.html'); return; }
@@ -375,105 +667,247 @@
           return;
         }
 
-        document.title = `${clientSession.brand_name} — Order Sources — Kone Soft Tech`;
+        document.title = `${clientSession.brand_name} — Order Sources & ROAS — Kone Soft Tech`;
         document.getElementById('navBrandName').textContent = clientSession.brand_name;
         document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
+
+        if (!forceSync) {
+          const cached = sessionStorage.getItem(CACHE_KEY);
+          if (cached) {
+            try {
+              const parsed = JSON.parse(cached);
+              if (parsed && parsed.client_id === clientSession.client_id && parsed.data) {
+                applyBundle(parsed.data);
+                return;
+              }
+            } catch (e) {}
+          }
+        }
 
         const btn = document.getElementById('syncBtn');
         btn.disabled = true;
         btn.textContent = 'Syncing...';
+        showLoader('Syncing order sources & ad spend...');
 
-        const res = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'get_workspace_data',
-            client_id: clientSession.client_id,
-            session_token: clientSession.session_token
-          })
-        });
-        const data = await res.json();
+        const data = await apiCall({ action: 'get_workspace_data' });
         btn.disabled = false;
         btn.textContent = 'Sync';
+        hideLoader();
 
-        if (!data.success) {
-          if (data.message && data.message.toLowerCase().includes('session')) {
-            logoutClient();
-            return;
-          }
-          showToast(data.message || 'Failed to sync order sources.');
-          return;
-        }
-
+        if (!data.success) return showToast(data.message || 'Failed to sync order sources.');
         if (data.locked || String(data.status || '').toLowerCase() !== 'active') {
           window.location.replace('dashboard.html');
           return;
         }
 
-        ENRICHED_ORDERS = (data.orders || []).map(extractAttribution);
-        renderKpis();
-        renderSources();
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ client_id: clientSession.client_id, ts: Date.now(), data }));
+        applyBundle(data);
       } catch (err) {
         const btn = document.getElementById('syncBtn');
         if (btn) { btn.disabled = false; btn.textContent = 'Sync'; }
+        hideLoader();
         showToast('Error: ' + err.message);
       }
     }
 
+    function onMonthChange() {
+      if (document.getElementById('srcMonth').value) {
+        document.getElementById('srcFrom').value = '';
+        document.getElementById('srcTo').value = '';
+      }
+      recomputeAll();
+    }
+    function onDateRangeChange() {
+      if (document.getElementById('srcFrom').value || document.getElementById('srcTo').value) {
+        document.getElementById('srcMonth').value = '';
+      }
+      recomputeAll();
+    }
     function clearSourceFilters() {
-      document.getElementById('srcSearch').value = '';
+      ['srcMonth', 'srcFrom', 'srcTo', 'srcSearch'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('channelFilter').value = 'all';
-      document.getElementById('srcMonth').value = '';
-      renderSources();
+      recomputeAll();
     }
 
-    function renderKpis() {
-      const groups = {
-        'Meta (FB / IG)': { count: 0, rev: 0 },
-        'Google': { count: 0, rev: 0 },
-        'Direct / Organic': { count: 0, rev: 0 },
-        'Other Referral': { count: 0, rev: 0 }
-      };
-      ENRICHED_ORDERS.forEach(a => {
-        groups[a.channel].count += 1;
-        groups[a.channel].rev += a.total_price;
-      });
-
-      document.getElementById('channelKpis').innerHTML = Object.keys(groups).map(ch => `
-        <div class="kpi-card">
-          <div class="kpi-label">${ch}</div>
-          <div class="kpi-val">${groups[ch].count} Orders</div>
-          <div class="kpi-sub">Revenue: &#8377;${groups[ch].rev.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
-        </div>
-      `).join('');
+    function switchSrcTab(tab) {
+      ['viewCampaigns', 'viewAdSpend', 'viewOrders'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['tabCampaigns', 'tabAdSpend', 'tabOrders'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (tab === 'campaigns') { document.getElementById('viewCampaigns').classList.remove('hidden'); document.getElementById('tabCampaigns').classList.add('active'); }
+      if (tab === 'adspend') { document.getElementById('viewAdSpend').classList.remove('hidden'); document.getElementById('tabAdSpend').classList.add('active'); }
+      if (tab === 'orders') { document.getElementById('viewOrders').classList.remove('hidden'); document.getElementById('tabOrders').classList.add('active'); }
     }
 
-    function getFilteredSources() {
+    function recomputeAll() {
       const q = document.getElementById('srcSearch').value.trim().toLowerCase();
       const ch = document.getElementById('channelFilter').value;
       const m = document.getElementById('srcMonth').value;
+      const from = document.getElementById('srcFrom').value;
+      const to = document.getElementById('srcTo').value;
 
-      return ENRICHED_ORDERS.filter(a => {
+      FILTERED_ORDERS = ENRICHED_ORDERS.filter(a => {
         if (ch !== 'all' && a.channel !== ch) return false;
         if (m && !a.ist_date.startsWith(m)) return false;
+        if (from && a.ist_date < from) return false;
+        if (to && a.ist_date > to) return false;
         if (q) {
           const notesTxt = a.note_attributes.map(n => (n.name || '') + ' ' + (n.value || '')).join(' ');
-          const hay = [
-            a.order_name, a.channel, a.utm_source, a.utm_medium,
-            a.utm_campaign, a.utm_content, a.referring_site, a.landing_site, notesTxt
-          ].join(' ').toLowerCase();
+          const hay = [a.order_name, a.channel, a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content, a.referring_site, a.landing_site, notesTxt].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+
+      FILTERED_SPEND = AD_SPEND.filter(s => {
+        const d = String(s.spend_date || '').slice(0, 10);
+        if (m && !d.startsWith(m)) return false;
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        if (q && !`${s.campaign_name || ''} ${s.platform || ''} ${s.notes || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      renderKpis();
+      renderCampaignTable();
+      renderAdSpendTable();
+      renderSources();
+    }
+
+    function fmtInr(n) {
+      return '\u20B9' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    }
+
+    function renderKpis() {
+      const totalSpend = FILTERED_SPEND.reduce((s, a) => s + Number(a.spend || 0), 0);
+      let grossRev = 0, delivRev = 0, metaCnt = 0, googleCnt = 0, directCnt = 0;
+      FILTERED_ORDERS.forEach(o => {
+        if (o.outcome !== 'Cancelled') grossRev += o.total_price;
+        if (o.outcome === 'Delivered') delivRev += o.total_price;
+        if (o.channel === 'Meta (FB / IG)') metaCnt++;
+        else if (o.channel === 'Google') googleCnt++;
+        else if (o.channel === 'Direct / Organic') directCnt++;
+      });
+
+      const grossRoas = totalSpend > 0 ? (grossRev / totalSpend).toFixed(2) + 'x' : '—';
+      const netRoas = totalSpend > 0 ? (delivRev / totalSpend).toFixed(2) + 'x' : '—';
+
+      document.getElementById('channelKpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Ad Spend</div><div class="kpi-val">${fmtInr(totalSpend)}</div><div class="kpi-sub">${FILTERED_SPEND.length} logged entries</div></div>
+        <div class="kpi-card"><div class="kpi-label">Gross Revenue / ROAS</div><div class="kpi-val">${fmtInr(grossRev)}</div><div class="kpi-sub">Gross ROAS: <strong>${grossRoas}</strong></div></div>
+        <div class="kpi-card"><div class="kpi-label">Delivered Rev / Net ROAS</div><div class="kpi-val" style="color:var(--success);">${fmtInr(delivRev)}</div><div class="kpi-sub">Net ROAS: <strong>${netRoas}</strong></div></div>
+        <div class="kpi-card"><div class="kpi-label">Meta (FB / IG)</div><div class="kpi-val">${metaCnt} Orders</div><div class="kpi-sub">From UTM / fbclid</div></div>
+        <div class="kpi-card"><div class="kpi-label">Google</div><div class="kpi-val">${googleCnt} Orders</div><div class="kpi-sub">Search / gclid / YT</div></div>
+        <div class="kpi-card"><div class="kpi-label">Direct / Organic</div><div class="kpi-val">${directCnt} Orders</div><div class="kpi-sub">No ad attribution</div></div>
+      `;
+    }
+
+    function getCampaignRows() {
+      const map = {};
+      FILTERED_ORDERS.forEach(o => {
+        const key = (o.utm_campaign || '(Untagged / Direct)').trim();
+        if (!map[key]) map[key] = { campaign: key, spend: 0, orders: 0, delivered: 0, rto: 0, cancelled: 0, grossRev: 0, delivRev: 0 };
+        const r = map[key];
+        r.orders += 1;
+        if (o.outcome === 'Cancelled') r.cancelled += 1;
+        else r.grossRev += o.total_price;
+        if (o.outcome === 'Delivered') { r.delivered += 1; r.delivRev += o.total_price; }
+        if (o.outcome === 'RTO') r.rto += 1;
+      });
+      FILTERED_SPEND.forEach(s => {
+        const key = (s.campaign_name || 'All').trim();
+        if (!map[key]) map[key] = { campaign: key, spend: 0, orders: 0, delivered: 0, rto: 0, cancelled: 0, grossRev: 0, delivRev: 0 };
+        map[key].spend += Number(s.spend || 0);
+      });
+      return Object.values(map).sort((a, b) => (b.grossRev + b.spend) - (a.grossRev + a.spend));
+    }
+
+    function renderCampaignTable() {
+      const rows = getCampaignRows();
+      document.getElementById('campaignBody').innerHTML = rows.map(r => {
+        const closed = r.delivered + r.rto;
+        const rtoPct = closed > 0 ? ((r.rto / closed) * 100).toFixed(1) + '%' : '—';
+        const cancPct = r.orders > 0 ? ((r.cancelled / r.orders) * 100).toFixed(1) + '%' : '—';
+        const gRoas = r.spend > 0 ? (r.grossRev / r.spend).toFixed(2) + 'x' : '—';
+        const nRoas = r.spend > 0 ? (r.delivRev / r.spend).toFixed(2) + 'x' : '—';
+        return `
+          <tr>
+            <td><strong>${esc(r.campaign)}</strong></td>
+            <td class="num">${r.spend.toFixed(0)}</td>
+            <td class="num">${r.orders}</td>
+            <td class="num" style="color:var(--success);">${r.delivered}</td>
+            <td class="num" style="color:var(--danger);">${rtoPct}</td>
+            <td class="num">${cancPct}</td>
+            <td class="num">${r.grossRev.toFixed(0)}</td>
+            <td class="num"><strong>${r.delivRev.toFixed(0)}</strong></td>
+            <td class="num"><strong>${gRoas}</strong></td>
+            <td class="num"><span class="badge ${r.spend > 0 && r.delivRev / r.spend >= 2 ? 'badge-green' : ''}">${nRoas}</span></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--text-secondary);padding:24px;">No campaign data found for selected filters.</td></tr>';
+    }
+
+    function renderAdSpendTable() {
+      document.getElementById('adSpendBody').innerHTML = FILTERED_SPEND.map(s => `
+        <tr>
+          <td><strong>${esc(String(s.spend_date || '').slice(0, 10))}</strong></td>
+          <td><span class="badge">${esc(s.platform || 'Meta')}</span></td>
+          <td>${esc(s.campaign_name || 'All')}</td>
+          <td class="num"><strong>${Number(s.spend || 0).toFixed(2)}</strong></td>
+          <td class="num">${Number(s.impressions || 0)}</td>
+          <td class="num">${Number(s.clicks || 0)}</td>
+          <td>${esc(s.notes || '—')}</td>
+          <td><button type="button" class="btn-secondary btn-xs" onclick="confirmDeleteAdSpend('${esc(s.id)}', '${esc(s.campaign_name || 'All')}', '${esc(String(s.spend_date || '').slice(0, 10))}')">Delete</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--text-secondary);padding:24px;">No ad spend entries yet. Add your first daily spend above.</td></tr>';
+    }
+
+    async function saveAdSpend() {
+      const spend_date = document.getElementById('adDate').value;
+      const platform = document.getElementById('adPlatform').value;
+      const campaign_name = document.getElementById('adCampaign').value.trim() || 'All';
+      const spend = parseFloat(document.getElementById('adSpendAmt').value);
+      const impressions = parseInt(document.getElementById('adImpr').value || '0', 10);
+      const clicks = parseInt(document.getElementById('adClicks').value || '0', 10);
+      const notes = document.getElementById('adNotes').value.trim();
+
+      if (!spend_date || isNaN(spend) || spend < 0) return showToast('Enter a valid date and spend amount.');
+
+      showLoader('Saving ad spend...');
+      try {
+        const res = await apiCall({ action: 'save_ad_spend', spend_date, platform, campaign_name, spend, impressions, clicks, notes });
+        hideLoader();
+        if (!res.success) return showToast(res.message || 'Save failed');
+        document.getElementById('adSpendAmt').value = '';
+        document.getElementById('adImpr').value = '';
+        document.getElementById('adClicks').value = '';
+        document.getElementById('adNotes').value = '';
+        showToast('Ad spend saved!');
+        initSources(true);
+      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+    }
+
+    function confirmDeleteAdSpend(id, campaign, dateStr) {
+      openConfirmModal(
+        'Delete Ad Spend Entry?',
+        `Campaign <strong>${esc(campaign)}</strong> (${esc(dateStr)}) ka ad spend entry delete ho jayega aur ROAS recalculate hoga.`,
+        async () => {
+          showLoader('Deleting ad spend...');
+          try {
+            const res = await apiCall({ action: 'delete_ad_spend', id });
+            hideLoader();
+            if (!res.success) return showToast(res.message || 'Delete failed');
+            showToast('Ad spend deleted.');
+            initSources(true);
+          } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+        }
+      );
     }
 
     function renderSources() {
-      const list = getFilteredSources();
-      document.getElementById('sourcesBody').innerHTML = list.map(a => {
+      document.getElementById('sourcesBody').innerHTML = FILTERED_ORDERS.map(a => {
         const dt = a.order_created_at
           ? new Date(a.order_created_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' })
           : '';
+        const outCls = a.outcome === 'Delivered' ? 'badge-green' : (a.outcome === 'RTO' || a.outcome === 'Cancelled' ? 'badge-red' : 'badge-amber');
         const utms = [
           a.utm_source ? `<strong>Source:</strong> ${esc(a.utm_source)}` : '',
           a.utm_medium ? `<strong>Medium:</strong> ${esc(a.utm_medium)}` : '',
@@ -489,50 +923,86 @@
         return `
           <tr>
             <td><strong>${esc(a.order_name)}</strong><div class="mono">${esc(dt)} &bull; ${esc(a.source_name)}</div></td>
-            <td><span class="badge">${esc(a.channel)}</span></td>
+            <td><span class="badge">${esc(a.channel)}</span><div style="margin-top:4px;"><span class="badge ${outCls}">${esc(a.outcome)}</span></div></td>
             <td style="font-size:12px;line-height:1.5;">${utms}</td>
             <td class="mono">
               ${a.referring_site ? `<div><strong>Ref:</strong> ${esc(a.referring_site)}</div>` : ''}
               ${a.landing_site ? `<div><strong>Landing:</strong> ${esc(a.landing_site.slice(0, 110))}${a.landing_site.length > 110 ? '...' : ''}</div>` : '—'}
             </td>
             <td>${notesHtml}</td>
-            <td><strong>&#8377;${a.total_price.toFixed(2)}</strong></td>
+            <td class="num"><strong>&#8377;${a.total_price.toFixed(2)}</strong></td>
           </tr>
         `;
       }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:24px;">No orders found for selected source filters.</td></tr>';
     }
 
-    function exportSourcesCsv() {
-      const list = getFilteredSources();
-      const rows = [['Order #', 'Date (IST)', 'Channel', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'UTM Content', 'Referring Site', 'Landing Site', 'Additional Details', 'Order Value']];
-      list.forEach(a => {
-        const notes = a.note_attributes.map(n => `${n.name}: ${n.value}`).join(' | ');
-        rows.push([
-          a.order_name,
-          a.ist_date,
-          a.channel,
-          a.utm_source,
-          a.utm_medium,
-          a.utm_campaign,
-          a.utm_content,
-          a.referring_site,
-          a.landing_site,
-          notes,
-          a.total_price.toFixed(2)
-        ]);
-      });
-      const csv = rows.map(r => r.map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+    // CSV & PDF Helpers
+    function downloadCsv(name, rows) {
+      const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      link.download = `order_sources_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = name;
       link.click();
+    }
+
+    function downloadPdf(title, filename, head, body) {
+      if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading.');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+      doc.setFontSize(13);
+      doc.text(`${clientSession.brand_name || 'ERP'} — ${title}`, 30, 32);
+      doc.setFontSize(9);
+      doc.text(`Store: ${clientSession.store_domain} | Generated: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 30, 46);
+      doc.autoTable({ head: [head], body, startY: 58, styles: { fontSize: 7.5 } });
+      doc.save(filename);
+    }
+
+    function exportCampaignCsv() {
+      const rows = [['Campaign', 'Ad Spend', 'Orders', 'Delivered', 'RTO', 'Cancelled', 'Gross Rev', 'Delivered Rev', 'Gross ROAS', 'Net ROAS']];
+      getCampaignRows().forEach(r => {
+        const gRoas = r.spend > 0 ? (r.grossRev / r.spend).toFixed(2) + 'x' : '';
+        const nRoas = r.spend > 0 ? (r.delivRev / r.spend).toFixed(2) + 'x' : '';
+        rows.push([r.campaign, r.spend.toFixed(2), r.orders, r.delivered, r.rto, r.cancelled, r.grossRev.toFixed(2), r.delivRev.toFixed(2), gRoas, nRoas]);
+      });
+      downloadCsv(`campaign_roas_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+    function exportCampaignPdf() {
+      const head = ['Campaign', 'Spend', 'Orders', 'Deliv', 'RTO', 'Canc', 'Gross Rev', 'Deliv Rev', 'Gross ROAS', 'Net ROAS'];
+      const body = getCampaignRows().map(r => [
+        r.campaign, r.spend.toFixed(0), r.orders, r.delivered, r.rto, r.cancelled, r.grossRev.toFixed(0), r.delivRev.toFixed(0),
+        r.spend > 0 ? (r.grossRev / r.spend).toFixed(2) + 'x' : '-',
+        r.spend > 0 ? (r.delivRev / r.spend).toFixed(2) + 'x' : '-'
+      ]);
+      downloadPdf('Campaign ROAS & RTO %', `campaign_roas_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
+    }
+
+    function exportAdSpendCsv() {
+      const rows = [['Date', 'Platform', 'Campaign', 'Spend', 'Impressions', 'Clicks', 'Notes']];
+      FILTERED_SPEND.forEach(s => rows.push([String(s.spend_date || '').slice(0, 10), s.platform, s.campaign_name, s.spend, s.impressions || 0, s.clicks || 0, s.notes || '']));
+      downloadCsv(`ad_spend_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+    function exportAdSpendPdf() {
+      const head = ['Date', 'Platform', 'Campaign', 'Spend', 'Impressions', 'Clicks', 'Notes'];
+      const body = FILTERED_SPEND.map(s => [String(s.spend_date || '').slice(0, 10), s.platform, s.campaign_name, Number(s.spend || 0).toFixed(2), s.impressions || 0, s.clicks || 0, s.notes || '']);
+      downloadPdf('Meta / Google Ads Daily Spend', `ad_spend_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
+    }
+
+    function exportSourcesCsv() {
+      const rows = [['Order #', 'Date (IST)', 'Channel', 'Outcome', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'UTM Content', 'Referring Site', 'Landing Site', 'Order Value']];
+      FILTERED_ORDERS.forEach(a => rows.push([a.order_name, a.ist_date, a.channel, a.outcome, a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content, a.referring_site, a.landing_site, a.total_price.toFixed(2)]));
+      downloadCsv(`order_sources_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+    function exportSourcesPdf() {
+      const head = ['Order #', 'Date', 'Channel', 'Outcome', 'UTM Source', 'UTM Campaign', 'Value'];
+      const body = FILTERED_ORDERS.map(a => [a.order_name, a.ist_date, a.channel, a.outcome, a.utm_source || '-', a.utm_campaign || '-', a.total_price.toFixed(2)]);
+      downloadPdf('Order Sources & Attribution', `order_sources_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
     }
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    initSources();
+    initSources(false);
   </script>
 </body>
 </html>
