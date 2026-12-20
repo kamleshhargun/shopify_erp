@@ -538,9 +538,11 @@
             <button type="button" class="size-chip" data-size="M" onclick="toggleSizeChip(this)">M</button>
             <button type="button" class="size-chip" data-size="L" onclick="toggleSizeChip(this)">L</button>
             <button type="button" class="size-chip" data-size="XL" onclick="toggleSizeChip(this)">XL</button>
-            <button type="button" class="size-chip" data-size="XXL" onclick="toggleSizeChip(this)">XXL</button>
+            <button type="button" class="size-chip" data-size="2XL" onclick="toggleSizeChip(this)">2XL</button>
             <button type="button" class="size-chip" data-size="3XL" onclick="toggleSizeChip(this)">3XL</button>
-            <button type="button" class="size-chip" data-size="FREE" onclick="toggleSizeChip(this)">Free Size</button>
+            <button type="button" class="size-chip" data-size="4XL" onclick="toggleSizeChip(this)">4XL</button>
+            <button type="button" class="size-chip" data-size="5XL" onclick="toggleSizeChip(this)">5XL</button>
+            <button type="button" class="size-chip" data-size="6XL" onclick="toggleSizeChip(this)">6XL</button>
           </div>
         </div>
 
@@ -583,9 +585,11 @@
                 <th class="num">M</th>
                 <th class="num">L</th>
                 <th class="num">XL</th>
-                <th class="num">XXL</th>
+                <th class="num">2XL</th>
                 <th class="num">3XL</th>
-                <th class="num">Other</th>
+                <th class="num">4XL</th>
+                <th class="num">5XL</th>
+                <th class="num">6XL</th>
                 <th class="num">Total Pcs</th>
                 <th class="num">Shelf Ready</th>
                 <th class="num">Cut Needed</th>
@@ -1126,7 +1130,7 @@
     // =========================================================================
     // SKU, SIZE, SHELF STOCK & STAGE HELPERS
     // =========================================================================
-    const SIZE_TOKENS = ['3XL', 'XXL', '2XL', 'XL', 'XS', 'S', 'M', 'L', 'FREE'];
+    const SIZE_TOKENS = ['3XL', '2XL', '2XL', 'XL', 'XS', 'S', 'M', 'L', '4XL', '5XL', '6XL'];
 
     function extractSizeFromItem(it) {
       const vt = String(it.variant_title || '').toUpperCase();
@@ -1142,7 +1146,7 @@
     function getBaseSku(rawSku) {
       const clean = String(rawSku || '').trim().toUpperCase();
       if (!clean) return 'NO-SKU';
-      return clean.replace(/[-_\s](3XL|XXL|2XL|XL|XS|S|M|L|FREE)$/i, '');
+      return clean.replace(/[-_\s](6XL|5XL|3XL|4XL|2XL|XL|XS|S|M|L)$/i, '');
     }
 
     function suggestMasterSku(rawSku) {
@@ -1427,7 +1431,7 @@
           map[base] = {
             base,
             fabric: boms.length ? boms.map(b => b.fabric_name).join(', ') : 'Unmapped',
-            XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0, '3XL': 0, OTHER: 0,
+            XS: 0, S: 0, M: 0, L: 0, XL: 0, 2XL: 0, 3XL: 0, 4XL: 0,5XL: 0,6XL: 0,
             total: 0, shelfReady: 0, cutNeeded: 0
           };
         }
@@ -1453,8 +1457,10 @@
           <td><strong>${escapeHtml(r.base)}</strong></td>
           <td>${r.fabric === 'Unmapped' ? '<span class="badge badge-danger">Unmapped</span>' : escapeHtml(r.fabric)}</td>
           <td class="num">${r.XS || '—'}</td><td class="num">${r.S || '—'}</td><td class="num">${r.M || '—'}</td>
-          <td class="num">${r.L || '—'}</td><td class="num">${r.XL || '—'}</td><td class="num">${r.XXL || '—'}</td>
-          <td class="num">${r['3XL'] || '—'}</td><td class="num">${r.OTHER || '—'}</td>
+          <td class="num">${r.L || '—'}</td><td class="num">${r.XL || '—'}</td><td class="num">${r.2XL || '—'}</td>
+          <td class="num">${r['3XL'] || '—'}</td>
+          <td class="num">${r['4XL'] || '—'}</td><td class="num">${r['5XL'] || '—'}</td>
+          <td class="num">${r['6XL'] || '—'}</td><td class="num">${r.OTHER || '—'}</td>
           <td class="num"><strong>${r.total}</strong></td>
           <td class="num" style="color:var(--success);font-weight:600;">${r.shelfReady}</td>
           <td class="num" style="color:var(--danger);font-weight:700;">${r.cutNeeded}</td>
@@ -1745,7 +1751,7 @@
       doc.text(`Generated: ${formatIST(new Date().toISOString())}`, 30, 46);
 
       if (orderDisplayMode === 'matrix') {
-        const headers = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
+        const headers = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL','4XL','5XL','6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
         const body = Array.from(document.querySelectorAll('#skuMatrixBody tr')).map(tr =>
           Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim())
         );
@@ -1780,7 +1786,7 @@
 
     function exportActiveViewCsv() {
       if (orderDisplayMode === 'matrix') {
-        const rows = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
+        const rows = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL','4XL','5XL','6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
         document.querySelectorAll('#skuMatrixBody tr').forEach(tr => rows.push(Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim())));
         return downloadCsvFile(`sku_size_matrix_${new Date().toISOString().slice(0, 10)}.csv`, rows);
       }
