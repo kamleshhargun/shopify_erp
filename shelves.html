@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shelf-Wise Ready Inventory — Kone Soft Tech</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- jsPDF + AutoTable for one-click PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f7f8fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f3f6;
+      --border-light: #e2e6ed;
+      --border-focus: #111827;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent-dark: #111827;
+      --accent-hover: #1e293b;
+      --accent-sky: #99d5f6;
+      --accent-sky-soft: #eef8fe;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-card: 0 8px 24px -4px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 20px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 12px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .brand-logo-box {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--accent-dark); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .brand-logo-dot {
+      display: inline-block; width: 5px; height: 5px;
+      border-radius: 50%; background: var(--accent-sky); margin-left: 1px;
+    }
+    .store-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .domain-pill {
+      font-size: 12px; font-weight: 600; padding: 3px 9px;
+      border-radius: 6px; background: var(--accent-sky-soft);
+      border: 1px solid #cbe8f9;
+    }
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 999px; text-transform: uppercase;
+      background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0;
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .main-nav {
+      display: flex; background: var(--bg-subtle); padding: 3px;
+      border-radius: 8px; border: 1px solid var(--border-light);
+      flex-wrap: wrap;
+    }
+    .main-tab {
+      border: none; background: transparent; padding: 6px 11px;
+      font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+      border-radius: 6px; cursor: pointer; transition: 0.15s;
+      text-decoration: none; display: inline-flex; align-items: center;
+      font-family: inherit;
+    }
+    .main-tab:hover { color: var(--text-primary); }
+    .main-tab.active {
+      background: var(--bg-card); color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary {
+      height: 34px; padding: 0 13px; background: var(--accent-dark);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      height: 34px; padding: 0 12px; background: #fff;
+      color: var(--text-primary); border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      font-family: inherit; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-sky {
+      height: 34px; padding: 0 13px; background: var(--accent-sky);
+      color: var(--text-primary); border: 1px solid #7ec6ee;
+      border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-sky:hover:not(:disabled) { background: #83caf3; }
+
+    .btn-danger {
+      height: 34px; padding: 0 13px; background: var(--danger);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-danger:hover { opacity: 0.92; }
+
+    .btn-xs { height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 6px; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px 18px 50px; }
+
+    /* Full-Screen Blur Loader */
+    .fullscreen-loader {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(247, 248, 250, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+    }
+    .loader-spinner {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 3.5px solid var(--border-light);
+      border-top-color: var(--accent-dark);
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--text-primary); }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-light);
+      border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; }
+    .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sub-tab {
+      border: 1px solid var(--border-light); background: #fff;
+      padding: 7px 13px; border-radius: 8px; font-size: 12.5px;
+      font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      font-family: inherit;
+    }
+    .sub-tab.active {
+      background: var(--accent-dark); color: #fff; border-color: var(--accent-dark);
+    }
+
+    .forms-split {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; align-items: end;
+    }
+    .field-block label {
+      display: block; font-size: 11.5px; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 4px;
+    }
+    .field-block input, .field-block select {
+      width: 100%; height: 35px; padding: 0 10px;
+      border: 1px solid var(--border-light); border-radius: 8px;
+      font-size: 12.5px; font-family: inherit; background: #fff; outline: none;
+    }
+    .field-block input:focus, .field-block select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+    }
+
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .input-sm, .select-sm {
+      height: 34px; padding: 0 10px; border: 1px solid var(--border-light);
+      border-radius: 8px; font-size: 12.5px; font-family: inherit;
+      background: #fff; color: var(--text-primary); outline: none;
+    }
+    .input-sm:focus, .select-sm:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th {
+      background: var(--bg-subtle); color: var(--text-secondary);
+      font-weight: 600; padding: 9px 11px; border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+    td { padding: 10px 11px; border-bottom: 1px solid var(--border-light); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbfc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 5px;
+      font-size: 11px; font-weight: 600; background: var(--bg-subtle); color: var(--text-secondary);
+    }
+    .badge-info { background: var(--accent-sky-soft); color: #0369a1; border: 1px solid #bae6fd; }
+    .badge-green { background: var(--success-bg); color: var(--success); }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .badge-red { background: var(--danger-bg); color: var(--danger); }
+
+    /* Confirmation Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 90;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 430px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+    }
+    .confirm-impact {
+      background: var(--warning-bg); border: 1px solid #fde68a;
+      color: #78350f; padding: 11px 13px; border-radius: 9px;
+      font-size: 12.5px; line-height: 1.5; margin: 12px 0 18px;
+    }
+
+    .toast-bar {
+      position: fixed; bottom: 20px; right: 20px; z-index: 120;
+      background: var(--accent-dark); color: #fff;
+      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 390px;
+    }
+    .empty-state { text-align: center; padding: 28px 16px; color: var(--text-secondary); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="fullScreenLoader" class="fullscreen-loader hidden">
+    <div class="loader-spinner"></div>
+    <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Processing...</div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+      <div class="store-title-group">
+        <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
+        <span class="domain-pill" id="navStoreDomain">loading...</span>
+        <span class="status-pill">Active</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <nav class="main-nav">
+        <a class="main-tab" href="dashboard.html">Orders &amp; Production</a>
+        <a class="main-tab active" href="shelves.html">Shelves</a>
+        <a class="main-tab" href="sources.html">Order Sources</a>
+        <a class="main-tab" href="accounts.html">Accounts</a>
+        <a class="main-tab" href="help.html">Help</a>
+      </nav>
+      <button type="button" class="btn-secondary" id="syncBtn" onclick="initShelves(true)">Sync</button>
+      <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI CARDS -->
+    <div class="kpi-grid" id="shelfKpis"></div>
+
+    <!-- QUICK ACTION FORMS -->
+    <div class="forms-split">
+      <!-- 1. Create / Update Shelf -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title">1. Create / Update Shelf</h2>
+            <p class="card-subtitle">Define warehouse racks or bins (e.g. A1, R1-B2).</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-block">
+            <label>Shelf Code *</label>
+            <input type="text" id="newShelfCode" placeholder="e.g. A1" />
+          </div>
+          <div class="field-block">
+            <label>Zone</label>
+            <input type="text" id="newShelfZone" placeholder="e.g. Main / Rack-1" value="Main" />
+          </div>
+          <div class="field-block">
+            <label>Status</label>
+            <select id="newShelfStatus">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="field-block">
+            <button type="button" class="btn-primary" style="width:100%;" onclick="saveShelf()">Save Shelf</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Add / Less Stock on Shelf -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title">2. Add / Less Ready Stock</h2>
+            <p class="card-subtitle">Use positive (+) to add stock or negative (-) to deduct.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-block">
+            <label>Shelf *</label>
+            <select id="adjShelfSelect"></select>
+          </div>
+          <div class="field-block">
+            <label>Master SKU *</label>
+            <input type="text" id="adjMasterSku" placeholder="KURTA-PINK-L" list="skuDatalist" />
+            <datalist id="skuDatalist"></datalist>
+          </div>
+          <div class="field-block">
+            <label>Qty (+ / -) *</label>
+            <input type="number" id="adjQty" placeholder="+10 or -2" step="1" />
+          </div>
+          <div class="field-block">
+            <label>Note</label>
+            <input type="text" id="adjNote" placeholder="Production / Audit" />
+          </div>
+          <div class="field-block">
+            <button type="button" class="btn-sky" style="width:100%;" onclick="adjustShelfStock()">Update Stock</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Transfer Between Shelves -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title">3. Transfer Stock Between Shelves</h2>
+            <p class="card-subtitle">Move ready pieces safely from one shelf to another.</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field-block">
+            <label>From Shelf *</label>
+            <select id="trFromShelf"></select>
+          </div>
+          <div class="field-block">
+            <label>To Shelf *</label>
+            <select id="trToShelf"></select>
+          </div>
+          <div class="field-block">
+            <label>Master SKU *</label>
+            <input type="text" id="trMasterSku" placeholder="KURTA-PINK-L" list="skuDatalist" />
+          </div>
+          <div class="field-block">
+            <label>Transfer Qty *</label>
+            <input type="number" id="trQty" min="1" step="1" placeholder="5" />
+          </div>
+          <div class="field-block">
+            <button type="button" class="btn-primary" style="width:100%;" onclick="transferShelfStock()">Transfer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB TABS -->
+    <div class="sub-tabs" style="margin-top:18px;">
+      <button type="button" class="sub-tab active" id="tabStock" onclick="switchShelfTab('stock')">Shelf-Wise Ready Stock</button>
+      <button type="button" class="sub-tab" id="tabShelves" onclick="switchShelfTab('shelves')">All Shelves Directory</button>
+      <button type="button" class="sub-tab" id="tabLedger" onclick="switchShelfTab('ledger')">Ready Stock Ledger (Audit Log)</button>
+    </div>
+
+    <!-- VIEW 1: SHELF-WISE STOCK -->
+    <div class="card" id="viewStock">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Shelf-Wise Ready Stock Inventory</h2>
+          <p class="card-subtitle">Shopify fulfillment automatically deducts from these shelves (FIFO order).</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="exportStockPdf()">Export PDF</button>
+          <button type="button" class="btn-primary" onclick="exportStockCsv()">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" class="input-sm" id="stockSearch" style="min-width:220px;flex:1;" placeholder="Search Shelf Code, Master SKU, Title..." oninput="renderStockTable()" />
+        <select class="select-sm" id="stockShelfFilter" onchange="renderStockTable()">
+          <option value="all">All Shelves</option>
+        </select>
+        <select class="select-sm" id="stockQtyFilter" onchange="renderStockTable()">
+          <option value="all">All Quantities</option>
+          <option value="in_stock">In Stock (&gt; 0)</option>
+          <option value="low">Low Stock (1–5)</option>
+          <option value="zero">Zero Stock (0)</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Shelf Code</th>
+              <th>Zone</th>
+              <th>Master SKU</th>
+              <th>Linked Title</th>
+              <th class="num">Ready Qty</th>
+              <th>Last Updated (IST)</th>
+              <th>Quick Action</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: ALL SHELVES DIRECTORY -->
+    <div class="card hidden" id="viewShelves">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">All Warehouse Shelves</h2>
+          <p class="card-subtitle">Summary of SKU count and total ready pieces per shelf.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Shelf Code</th>
+              <th>Zone</th>
+              <th>Status</th>
+              <th class="num">SKUs Stored</th>
+              <th class="num">Total Ready Pcs</th>
+              <th>Created (IST)</th>
+            </tr>
+          </thead>
+          <tbody id="shelvesDirBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 3: READY STOCK LEDGER -->
+    <div class="card hidden" id="viewLedger">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Ready Stock Ledger (IST)</h2>
+          <p class="card-subtitle">Audit-safe log: reversing creates an opposite REVERSAL entry without deleting history.</p>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-secondary" onclick="exportLedgerPdf()">Export PDF</button>
+          <button type="button" class="btn-primary" onclick="exportLedgerCsv()">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" class="input-sm" id="ledgerSearch" style="min-width:220px;flex:1;" placeholder="Search SKU, Shelf, Note..." oninput="renderLedgerTable()" />
+        <select class="select-sm" id="ledgerTypeFilter" onchange="renderLedgerTable()">
+          <option value="all">All Types</option>
+          <option value="INWARD">INWARD</option>
+          <option value="MANUAL_ADJ">MANUAL_ADJ</option>
+          <option value="ORDER_FULFILLED">ORDER_FULFILLED</option>
+          <option value="RTO_RESTOCK">RTO_RESTOCK</option>
+          <option value="TRANSFER_IN">TRANSFER_IN</option>
+          <option value="TRANSFER_OUT">TRANSFER_OUT</option>
+          <option value="REVERSAL">REVERSAL</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date &amp; Time (IST)</th>
+              <th>Shelf</th>
+              <th>Master SKU</th>
+              <th>Type</th>
+              <th class="num">Qty Change</th>
+              <th class="num">Balance After</th>
+              <th>Reference Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- YES/NO CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="font-size:15.5px;font-weight:700;" id="confirmModalTitle">Confirm Reverse Action</h3>
+      <div class="confirm-impact" id="confirmModalImpact"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeConfirmModal()">No, Cancel</button>
+        <button type="button" class="btn-danger" id="confirmModalYesBtn">Yes, Reverse It</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBar" class="toast-bar"></div>
+
+  <script>
+    // =========================================================================
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
+    // =========================================================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
+    const CACHE_KEY = "kst_workspace_cache_v2";
+
+    let clientSession = null;
+    let state = {
+      shelves: [],
+      shelf_stock: [],
+      ready_stock_ledger: [],
+      master_skus: [],
+      listings: []
+    };
+    let confirmCallback = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
+
+    function showLoader(text = 'Processing...') {
+      document.getElementById('loaderText').textContent = text;
+      document.getElementById('fullScreenLoader').classList.remove('hidden');
+    }
+    function hideLoader() {
+      document.getElementById('fullScreenLoader').classList.add('hidden');
+    }
+
+    function openConfirmModal(title, impactHtml, onYes) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalImpact').innerHTML = impactHtml;
+      confirmCallback = onYes;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    document.getElementById('confirmModalYesBtn').addEventListener('click', async () => {
+      const fn = confirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') await fn();
+    });
+
+    function logoutClient() {
+      sessionStorage.removeItem(CACHE_KEY);
+      if (clientSession) {
+        fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'signout', client_id: clientSession.client_id, session_token: clientSession.session_token })
+        }).catch(() => {});
+      }
+      localStorage.removeItem('kst_client_session');
+      window.location.href = 'index.html';
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({
+          client_id: clientSession.client_id,
+          session_token: clientSession.session_token
+        }, payload))
+      });
+      const json = await res.json();
+      if (!json.success && json.message && json.message.toLowerCase().includes('session')) {
+        logoutClient();
+        throw new Error(json.message);
+      }
+      return json;
+    }
+
+    function applyBundle(data) {
+      state.shelves = data.shelves || [];
+      state.shelf_stock = data.shelf_stock || [];
+      state.ready_stock_ledger = data.ready_stock_ledger || [];
+      state.master_skus = data.master_skus || [];
+      state.listings = data.listings || [];
+
+      populateDropdowns();
+      renderKpis();
+      renderStockTable();
+      renderShelvesDir();
+      renderLedgerTable();
+    }
+
+    async function initShelves(forceSync = false) {
+      try {
+        const raw = localStorage.getItem('kst_client_session');
+        if (!raw) { window.location.replace('index.html'); return; }
+        clientSession = JSON.parse(raw);
+        if (!clientSession || !clientSession.client_id || !clientSession.session_token) {
+          localStorage.removeItem('kst_client_session');
+          window.location.replace('index.html');
+          return;
+        }
+
+        document.title = `${clientSession.brand_name} — Shelves — Kone Soft Tech`;
+        document.getElementById('navBrandName').textContent = clientSession.brand_name;
+        document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
+
+        if (!forceSync) {
+          const cached = sessionStorage.getItem(CACHE_KEY);
+          if (cached) {
+            try {
+              const parsed = JSON.parse(cached);
+              if (parsed && parsed.client_id === clientSession.client_id && parsed.data) {
+                applyBundle(parsed.data);
+                return;
+              }
+            } catch (e) {}
+          }
+        }
+
+        const btn = document.getElementById('syncBtn');
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
+        showLoader('Syncing shelf inventory...');
+
+        const data = await apiCall({ action: 'get_workspace_data' });
+        btn.disabled = false;
+        btn.textContent = 'Sync';
+        hideLoader();
+
+        if (!data.success) return showToast(data.message || 'Failed to sync shelves.');
+        if (data.locked || String(data.status || '').toLowerCase() !== 'active') {
+          window.location.replace('dashboard.html');
+          return;
+        }
+
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ client_id: clientSession.client_id, ts: Date.now(), data }));
+        applyBundle(data);
+      } catch (err) {
+        const btn = document.getElementById('syncBtn');
+        if (btn) { btn.disabled = false; btn.textContent = 'Sync'; }
+        hideLoader();
+        showToast('Error: ' + err.message);
+      }
+    }
+
+    function populateDropdowns() {
+      const shelfOptions = state.shelves.map(s => `<option value="${esc(s.shelf_code)}">${esc(s.shelf_code)} (${esc(s.zone || 'Main')})</option>`).join('');
+      const emptyOpt = '<option value="">-- Create shelf first --</option>';
+
+      ['adjShelfSelect', 'trFromShelf', 'trToShelf'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = shelfOptions || emptyOpt;
+        if (prev && state.shelves.some(s => s.shelf_code === prev)) el.value = prev;
+      });
+
+      const filterEl = document.getElementById('stockShelfFilter');
+      const prevF = filterEl.value;
+      filterEl.innerHTML = '<option value="all">All Shelves</option>' + shelfOptions;
+      if (prevF && state.shelves.some(s => s.shelf_code === prevF)) filterEl.value = prevF;
+
+      const allSkus = Array.from(new Set([
+        ...state.master_skus.map(m => String(m.master_sku || '').toUpperCase()),
+        ...state.listings.map(l => String(l.master_sku || l.sku || '').toUpperCase()),
+        ...state.shelf_stock.map(s => String(s.master_sku || '').toUpperCase())
+      ].filter(Boolean))).sort();
+      document.getElementById('skuDatalist').innerHTML = allSkus.map(s => `<option value="${esc(s)}">`).join('');
+    }
+
+    function getShelfZone(shelfCode) {
+      const found = state.shelves.find(s => s.shelf_code === shelfCode);
+      return found ? (found.zone || 'Main') : 'Main';
+    }
+
+    function getSkuTitle(masterSku) {
+      const target = String(masterSku || '').toUpperCase();
+      const ms = state.master_skus.find(m => String(m.master_sku || '').toUpperCase() === target);
+      if (ms && ms.title) return ms.title;
+      const lst = state.listings.find(l => String(l.master_sku || l.sku || '').toUpperCase() === target);
+      return lst ? `${lst.product_title || ''} (${lst.variant_title || ''})`.trim() : '—';
+    }
+
+    function renderKpis() {
+      const totalShelves = state.shelves.length;
+      const totalPcs = state.shelf_stock.reduce((sum, s) => sum + (parseInt(s.qty || 0, 10) || 0), 0);
+      const activeSkus = new Set(state.shelf_stock.filter(s => parseInt(s.qty || 0, 10) > 0).map(s => s.master_sku)).size;
+      const zeroRows = state.shelf_stock.filter(s => parseInt(s.qty || 0, 10) === 0).length;
+
+      document.getElementById('shelfKpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Total Shelves</div><div class="kpi-val">${totalShelves}</div><div class="kpi-sub">Warehouse racks / bins</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Ready Pieces</div><div class="kpi-val" style="color:var(--success);">${totalPcs}</div><div class="kpi-sub">Across all shelves</div></div>
+        <div class="kpi-card"><div class="kpi-label">Unique SKUs in Stock</div><div class="kpi-val">${activeSkus}</div><div class="kpi-sub">Qty &gt; 0</div></div>
+        <div class="kpi-card"><div class="kpi-label">Zero-Stock Slots</div><div class="kpi-val" style="color:var(--warning);">${zeroRows}</div><div class="kpi-sub">Need restock / cleanup</div></div>
+      `;
+    }
+
+    function switchShelfTab(tab) {
+      ['viewStock', 'viewShelves', 'viewLedger'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['tabStock', 'tabShelves', 'tabLedger'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (tab === 'stock') { document.getElementById('viewStock').classList.remove('hidden'); document.getElementById('tabStock').classList.add('active'); }
+      if (tab === 'shelves') { document.getElementById('viewShelves').classList.remove('hidden'); document.getElementById('tabShelves').classList.add('active'); }
+      if (tab === 'ledger') { document.getElementById('viewLedger').classList.remove('hidden'); document.getElementById('tabLedger').classList.add('active'); }
+    }
+
+    function getFilteredStockRows() {
+      const q = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
+      const sf = document.getElementById('stockShelfFilter').value;
+      const qf = document.getElementById('stockQtyFilter').value;
+
+      return state.shelf_stock.filter(s => {
+        const qty = parseInt(s.qty || 0, 10) || 0;
+        if (sf !== 'all' && s.shelf_code !== sf) return false;
+        if (qf === 'in_stock' && qty <= 0) return false;
+        if (qf === 'low' && (qty < 1 || qty > 5)) return false;
+        if (qf === 'zero' && qty !== 0) return false;
+        if (!q) return true;
+        const title = getSkuTitle(s.master_sku);
+        return `${s.shelf_code} ${getShelfZone(s.shelf_code)} ${s.master_sku} ${title}`.toLowerCase().includes(q);
+      }).sort((a, b) => String(a.shelf_code).localeCompare(String(b.shelf_code)) || String(a.master_sku).localeCompare(String(b.master_sku)));
+    }
+
+    function renderStockTable() {
+      const rows = getFilteredStockRows();
+      const tbody = document.getElementById('stockTableBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No shelf stock records found. Add stock using the form above.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(s => {
+        const qty = parseInt(s.qty || 0, 10) || 0;
+        const cls = qty === 0 ? 'badge-red' : (qty <= 5 ? 'badge-amber' : 'badge-green');
+        return `
+          <tr>
+            <td><span class="badge badge-info">${esc(s.shelf_code)}</span></td>
+            <td>${esc(getShelfZone(s.shelf_code))}</td>
+            <td><strong>${esc(s.master_sku)}</strong></td>
+            <td>${esc(getSkuTitle(s.master_sku))}</td>
+            <td class="num"><span class="badge ${cls}">${qty} pcs</span></td>
+            <td>${formatIST(s.updated_at)}</td>
+            <td>
+              <button type="button" class="btn-secondary btn-xs" onclick="prefillAdjust('${esc(s.shelf_code)}', '${esc(s.master_sku)}')">Adjust</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function prefillAdjust(shelfCode, masterSku) {
+      document.getElementById('adjShelfSelect').value = shelfCode;
+      document.getElementById('adjMasterSku').value = masterSku;
+      document.getElementById('adjQty').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderShelvesDir() {
+      const tbody = document.getElementById('shelvesDirBody');
+      if (!state.shelves.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No shelves created yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.shelves.map(sh => {
+        const items = state.shelf_stock.filter(s => s.shelf_code === sh.shelf_code);
+        const skuCnt = items.filter(s => (parseInt(s.qty || 0, 10) || 0) > 0).length;
+        const totalPcs = items.reduce((sum, s) => sum + (parseInt(s.qty || 0, 10) || 0), 0);
+        const isActive = String(sh.status || 'Active').toLowerCase() === 'active';
+        return `
+          <tr>
+            <td><strong>${esc(sh.shelf_code)}</strong></td>
+            <td>${esc(sh.zone || 'Main')}</td>
+            <td><span class="badge ${isActive ? 'badge-green' : 'badge-amber'}">${esc(sh.status || 'Active')}</span></td>
+            <td class="num">${skuCnt}</td>
+            <td class="num"><strong>${totalPcs}</strong></td>
+            <td>${formatIST(sh.created_at)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function getFilteredLedgerRows() {
+      const q = (document.getElementById('ledgerSearch').value || '').trim().toLowerCase();
+      const tf = document.getElementById('ledgerTypeFilter').value;
+      return state.ready_stock_ledger.filter(l => {
+        if (tf !== 'all' && l.txn_type !== tf) return false;
+        if (!q) return true;
+        return `${l.shelf_code} ${l.master_sku} ${l.txn_type} ${l.reference_note || ''}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderLedgerTable() {
+      const rows = getFilteredLedgerRows();
+      const tbody = document.getElementById('ledgerTableBody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No ready stock transactions logged yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(l => {
+        const ch = parseInt(l.qty_change || 0, 10) || 0;
+        const sign = ch > 0 ? `+${ch}` : `${ch}`;
+        const canReverse = l.id && !l.is_reversed && (l.txn_type === 'INWARD' || l.txn_type === 'MANUAL_ADJ');
+        const actHtml = canReverse
+          ? `<button type="button" class="btn-secondary btn-xs" onclick="confirmReverseLedger('${esc(l.id)}', '${esc(l.shelf_code)}', '${esc(l.master_sku)}', '${sign}')">Reverse</button>`
+          : (l.is_reversed ? '<span class="badge">Reversed</span>' : '—');
+        return `
+          <tr>
+            <td>${formatIST(l.created_at)}</td>
+            <td><span class="badge badge-info">${esc(l.shelf_code)}</span></td>
+            <td><strong>${esc(l.master_sku)}</strong></td>
+            <td><span class="badge">${esc(l.txn_type)}</span></td>
+            <td class="num"><strong>${sign}</strong></td>
+            <td class="num">${l.balance_after}</td>
+            <td>${esc(l.reference_note || '—')}</td>
+            <td>${actHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ACTIONS
+    // =========================================================================
+    async function saveShelf() {
+      const shelf_code = document.getElementById('newShelfCode').value.trim().toUpperCase();
+      const zone = document.getElementById('newShelfZone').value.trim() || 'Main';
+      const status = document.getElementById('newShelfStatus').value;
+      if (!shelf_code) return showToast('Enter Shelf Code (e.g. A1).');
+
+      showLoader('Saving shelf...');
+      try {
+        const res = await apiCall({ action: 'save_shelf', shelf_code, zone, status });
+        hideLoader();
+        if (!res.success) return showToast(res.message || 'Save failed');
+        document.getElementById('newShelfCode').value = '';
+        showToast(res.message || `Shelf ${shelf_code} saved!`);
+        initShelves(true);
+      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+    }
+
+    async function adjustShelfStock() {
+      const shelf_code = document.getElementById('adjShelfSelect').value;
+      const master_sku = document.getElementById('adjMasterSku').value.trim().toUpperCase();
+      const qty = parseInt(document.getElementById('adjQty').value, 10);
+      const note = document.getElementById('adjNote').value.trim();
+
+      if (!shelf_code) return showToast('Please create/select a shelf first.');
+      if (!master_sku || isNaN(qty) || qty === 0) return showToast('Enter Master SKU and non-zero quantity.');
+
+      showLoader('Updating shelf stock...');
+      try {
+        const res = await apiCall({ action: 'adjust_shelf_stock', shelf_code, master_sku, qty, note });
+        hideLoader();
+        if (!res.success) return showToast(res.message || 'Update failed');
+        document.getElementById('adjQty').value = '';
+        document.getElementById('adjNote').value = '';
+        showToast(`Updated ${master_sku} on ${shelf_code} (New Balance: ${res.new_balance}).`);
+        initShelves(true);
+      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+    }
+
+    async function transferShelfStock() {
+      const from_shelf = document.getElementById('trFromShelf').value;
+      const to_shelf = document.getElementById('trToShelf').value;
+      const master_sku = document.getElementById('trMasterSku').value.trim().toUpperCase();
+      const qty = parseInt(document.getElementById('trQty').value, 10);
+
+      if (!from_shelf || !to_shelf || from_shelf === to_shelf) return showToast('Select two different shelves.');
+      if (!master_sku || isNaN(qty) || qty <= 0) return showToast('Enter Master SKU and positive transfer qty.');
+
+      showLoader('Transferring stock...');
+      try {
+        const res = await apiCall({ action: 'transfer_shelf_stock', from_shelf, to_shelf, master_sku, qty });
+        hideLoader();
+        if (!res.success) return showToast(res.message || 'Transfer failed');
+        document.getElementById('trQty').value = '';
+        showToast(res.message);
+        initShelves(true);
+      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+    }
+
+    function confirmReverseLedger(ledgerId, shelfCode, masterSku, sign) {
+      openConfirmModal(
+        'Reverse Ready Stock Entry?',
+        `Shelf <strong>${esc(shelfCode)}</strong> par SKU <strong>${esc(masterSku)}</strong> ki <strong>${esc(sign)}</strong> entry reverse hogi.<br><br>Purani entry delete nahi hogi—ek nayi opposite <strong>REVERSAL</strong> entry banegi.`,
+        async () => {
+          showLoader('Reversing ready stock entry...');
+          try {
+            const res = await apiCall({ action: 'reverse_ready_ledger', ledger_id: ledgerId });
+            hideLoader();
+            if (!res.success) return showToast(res.message || 'Reverse failed');
+            showToast(res.message);
+            initShelves(true);
+          } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+        }
+      );
+    }
+
+    // CSV & PDF Helpers
+    function downloadCsv(name, rows) {
+      const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      link.download = name;
+      link.click();
+    }
+
+    function downloadPdf(title, filename, head, body) {
+      if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading.');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+      doc.setFontSize(13);
+      doc.text(`${clientSession.brand_name || 'ERP'} — ${title}`, 30, 32);
+      doc.setFontSize(9);
+      doc.text(`Store: ${clientSession.store_domain} | Generated: ${formatIST(new Date().toISOString())}`, 30, 46);
+      doc.autoTable({ head: [head], body, startY: 58, styles: { fontSize: 8 } });
+      doc.save(filename);
+    }
+
+    function exportStockCsv() {
+      const rows = [['Shelf Code', 'Zone', 'Master SKU', 'Linked Title', 'Ready Qty', 'Updated (IST)']];
+      getFilteredStockRows().forEach(s => rows.push([s.shelf_code, getShelfZone(s.shelf_code), s.master_sku, getSkuTitle(s.master_sku), s.qty, formatIST(s.updated_at)]));
+      downloadCsv(`shelf_ready_stock_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+    function exportStockPdf() {
+      const head = ['Shelf', 'Zone', 'Master SKU', 'Title', 'Ready Qty', 'Updated'];
+      const body = getFilteredStockRows().map(s => [s.shelf_code, getShelfZone(s.shelf_code), s.master_sku, getSkuTitle(s.master_sku), String(s.qty || 0), formatIST(s.updated_at)]);
+      downloadPdf('Shelf-Wise Ready Stock', `shelf_stock_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
+    }
+
+    function exportLedgerCsv() {
+      const rows = [['Date (IST)', 'Shelf', 'Master SKU', 'Type', 'Qty Change', 'Balance After', 'Note']];
+      getFilteredLedgerRows().forEach(l => rows.push([formatIST(l.created_at), l.shelf_code, l.master_sku, l.txn_type, l.qty_change, l.balance_after, l.reference_note || '']));
+      downloadCsv(`ready_stock_ledger_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    }
+    function exportLedgerPdf() {
+      const head = ['Date', 'Shelf', 'Master SKU', 'Type', 'Change', 'Balance', 'Note'];
+      const body = getFilteredLedgerRows().map(l => [formatIST(l.created_at), l.shelf_code, l.master_sku, l.txn_type, String(l.qty_change), String(l.balance_after), l.reference_note || '-']);
+      downloadPdf('Ready Stock Ledger', `ready_ledger_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
+    }
+
+    function formatIST(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      });
+    }
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    initShelves(false);
+  </script>
+</body>
+</html>
