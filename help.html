@@ -39,7 +39,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Topbar (Identical to dashboard.html, sources.html & accounts.html) */
+    /* Topbar */
     .topbar {
       background: var(--bg-card);
       border-bottom: 1px solid var(--border-light);
@@ -107,7 +107,7 @@
     }
     .btn-secondary:hover { background: var(--bg-subtle); }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 20px 18px 50px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 18px 50px; }
 
     .card {
       background: var(--bg-card); border: 1px solid var(--border-light);
@@ -128,8 +128,19 @@
       background: var(--accent-dark); color: #fff;
     }
 
+    .safety-banner {
+      background: var(--warning-bg);
+      border: 1px solid #fde68a;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+
     .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 760px) { .guide-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 780px) { .guide-grid { grid-template-columns: 1fr; } }
 
     .guide-item {
       background: var(--bg-card); border: 1px solid var(--border-light);
@@ -203,7 +214,7 @@
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
       <div>
         <h1 style="margin:0 0 4px;font-size:18px;font-weight:700;">How to Use This Portal</h1>
-        <p style="margin:0;font-size:12.5px;color:var(--text-secondary);">Choose your preferred language below to read step-by-step instructions.</p>
+        <p style="margin:0;font-size:12.5px;color:var(--text-secondary);">Choose your preferred language below for step-by-step ERP instructions.</p>
       </div>
       <div class="lang-toggle">
         <button type="button" class="lang-btn active" id="btnEn" onclick="setLang('en')">English Guide</button>
@@ -211,39 +222,67 @@
       </div>
     </div>
 
+    <!-- GOLDEN RULE BANNER -->
+    <div class="safety-banner" id="bannerEn">
+      <strong>Golden Rule for Undo / Reverse:</strong> Only actions performed <em>inside this ERP software</em> (Cutting Issue, Ready Good, RTO Received, BOM Map, Master SKU Link, and Stock Ledger entries) can be reversed—always with a <strong>Yes / No warning confirmation</strong>. Statuses coming from <strong>Shopify webhooks</strong> (AWB, Fulfilled, Delivered, Cancelled) are never modified by the software.
+    </div>
+    <div class="safety-banner hidden" id="bannerHi">
+      <strong>Undo / Reverse का नियम:</strong> सिर्फ़ वही एक्शन रिवर्स (Undo) होंगे जो आपने <em>इस ERP सॉफ्टवेयर के अंदर</em> किए हैं (Cutting Issue, Ready Good, RTO Received, BOM Map, Master SKU Link और Stock Ledger एंट्री)—हर बार <strong>Yes / No वॉर्निंग पॉपअप</strong> के साथ। <strong>Shopify Webhook</strong> से आने वाले स्टेटस (AWB, Fulfilled, Delivered, Cancelled) को सॉफ्टवेयर कभी नहीं बदलता।
+    </div>
+
     <!-- ENGLISH GUIDE -->
     <div id="guideEn" class="guide-grid">
       <div class="guide-item">
-        <h3><span class="step-badge">1</span> Orders &amp; Production Workflow</h3>
+        <h3><span class="step-badge">1</span> Orders, Advanced Filters &amp; Size Matrix</h3>
         <ul>
-          <li><strong>Unfulfilled:</strong> New orders synced automatically from Shopify appear here with product title, SKU, and required fabric.</li>
-          <li><strong>Create Picklist (Cutting Issue):</strong> Click this button to issue a cutting slip (<strong>CUT-0001</strong>, <strong>CUT-0002</strong>...). For multi-qty orders, you can split <em>Ready Stock Qty</em> vs. <em>Cutting Issue Qty</em> so fabric is held only for pieces that need cutting.</li>
-          <li><strong>Mark Ready Good:</strong> Once cutting &amp; stitching finish, click <em>Mark Ready Good</em>. Hold is released and fabric deducts automatically from your physical stock.</li>
+          <li><strong>SKU Search Modes:</strong> Switch between <em>Exact / Any SKU</em> and <em>Base Style (No Size)</em> to group all sizes of a design together.</li>
+          <li><strong>Multi-Select Filters:</strong> Filter by <strong>Fabric</strong>, <strong>Size Chips</strong> (XS–3XL, Free Size), <strong>Payment</strong> (COD/Prepaid), <strong>Order Type</strong> (Single vs Multi-Item), and <strong>Stock Status</strong> (Ready on Shelf / Cut Needed / Unmapped BOM).</li>
+          <li><strong>SKU Size Matrix:</strong> Toggle to <em>SKU Size Matrix</em> view to see total pending pcs per size along with Shelf Ready vs Cut Needed quantities—ideal for issuing cutting slips.</li>
         </ul>
       </div>
 
       <div class="guide-item">
-        <h3><span class="step-badge">2</span> Fabric Stock &amp; Listings (BOM)</h3>
+        <h3><span class="step-badge">2</span> Cutting Issue (CUT-0001) &amp; Ready Flow</h3>
         <ul>
-          <li><strong>Fabric Stock:</strong> Create your fabric master and add incoming stock quantities. You can clearly see <em>Total Physical Stock</em>, <em>Hold (Cutting Issue)</em>, and <em>Available Net Stock</em>.</li>
-          <li><strong>Listings &amp; BOM:</strong> Shopify Product IDs and Variant IDs appear automatically when orders arrive. Map each variant to its fabric and per-piece average consumption (e.g. 2.50 meters).</li>
+          <li><strong>Create Picklist:</strong> Select Unfulfilled orders and click <em>+ Create Picklist (Cutting Issue)</em>. Shelf stock auto-fills <em>Ready Stock Qty</em> so fabric is held only for the remaining <em>Cutting Issue Qty</em>.</li>
+          <li><strong>Mark Ready Good:</strong> Once stitched, click <em>Mark Ready Good &rarr; Ready</em>. Held fabric automatically releases and deducts from physical stock.</li>
+          <li><strong>Safe Undo:</strong> Use <em>Undo Cutting Issue</em> or <em>Undo Ready &rarr; Cutting</em> (only for orders without a Shopify AWB).</li>
         </ul>
       </div>
 
       <div class="guide-item">
-        <h3><span class="step-badge">3</span> Fulfilled, Delivered &amp; Return (RTO)</h3>
+        <h3><span class="step-badge">3</span> Duplicate Listings &amp; Master SKU</h3>
         <ul>
-          <li><strong>Fulfilled &amp; Delivered:</strong> Displays the exact original Shopify <code>shipment_status</code> (like <code>confirmed</code>, <code>in_transit</code>, <code>out_for_delivery</code>). Delivered orders automatically move to the <em>Delivered</em> tab.</li>
-          <li><strong>Return Tab:</strong> Any RTO status from Shopify appears under <em>Return</em>. When the parcel physically reaches your warehouse, tick the checkbox and click <strong>Mark Return Received</strong> to move it to <em>Return Received</em>.</li>
+          <li><strong>Shared Stock Pool:</strong> If the same product is listed multiple times on Shopify (e.g. <code>kurta-pink-l</code> and <code>pkurta-pink-l</code>), link them to one <strong>Master SKU</strong> inside <em>Listings &amp; BOM</em>.</li>
+          <li><strong>Suggest &rarr; Review &rarr; Approve:</strong> The system suggests a likely match when you click <em>Link SKU</em>, but never auto-links blindly. Verify and click <em>Approve &amp; Link</em>, or click <em>Unlink</em> anytime.</li>
+          <li><strong>Auto Fulfillment Deduction:</strong> When Shopify fulfills an order, ready stock deducts from the linked Master SKU's shelf stock automatically (FIFO).</li>
         </ul>
       </div>
 
       <div class="guide-item">
-        <h3><span class="step-badge">4</span> Order Sources, Accounts &amp; CSV Export</h3>
+        <h3><span class="step-badge">4</span> Fabric Stock, BOM Map &amp; Ledger</h3>
         <ul>
-          <li><strong>Order Sources:</strong> View Meta (Facebook/Instagram), Google, UTM parameters, referring sites, and Shopify <em>Additional details</em> for every order.</li>
-          <li><strong>Accounts:</strong> Reconcile order-wise financials, State-wise GST summary, SKU-wise net sales vs. returns, and Prepaid vs. COD totals.</li>
-          <li><strong>Export CSV:</strong> Every filter view has an <em>Export CSV</em> button that downloads the exact rows visible on your screen.</li>
+          <li><strong>Fabric Master:</strong> Track <em>Physical Stock</em>, <em>Hold (Cutting Issue)</em>, and <em>Available Net Stock</em> with low-stock alerts.</li>
+          <li><strong>BOM Map / Unmap:</strong> Map each variant to its fabric &amp; per-piece average. Click <em>Edit BOM &rarr; Unmap BOM</em> anytime to remove a mapping.</li>
+          <li><strong>Audit-Safe Ledger:</strong> Reversing a manual <code>INWARD</code> or <code>MANUAL_ADJ</code> entry never deletes history—it records a new opposite <code>REVERSAL</code> entry.</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3><span class="step-badge">5</span> Fulfilled, Delivered &amp; Return (RTO)</h3>
+        <ul>
+          <li><strong>Exact Shopify Status:</strong> <em>Fulfilled</em> and <em>Delivered</em> display the exact original Shopify <code>shipment_status</code> and AWB number.</li>
+          <li><strong>Mark Return Received:</strong> In the <em>Return</em> tab, tick pending RTO orders and click <em>Mark Return Received</em>—you can optionally select a shelf to restock returned pieces immediately.</li>
+          <li><strong>Undo RTO Received:</strong> If marked by mistake, use <em>Undo RTO Received</em> to move it back to <em>RTO Pending Receive</em> (and reverse shelf restock if added).</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3><span class="step-badge">6</span> Accounts, Meta Ads, PDF &amp; Sync Tip</h3>
+        <ul>
+          <li><strong>Accounts &amp; GST:</strong> Automatically splits tax into <strong>CGST + SGST</strong> (Home State) and <strong>IGST</strong> (Other States), plus calculates Net Realization after RTO, estimated shipping loss, and Meta Ad Spend.</li>
+          <li><strong>PDF &amp; CSV Export:</strong> Every tab includes one-click <strong>Export PDF</strong> (for printing/cutting slips) and <strong>Export CSV</strong> for the exact filtered view.</li>
+          <li><strong>Fast Tab Switching (Quota Saver):</strong> Data is cached in your browser session while switching pages. Click the top-right <strong>Sync</strong> button whenever you want fresh orders from Shopify.</li>
         </ul>
       </div>
     </div>
@@ -251,36 +290,56 @@
     <!-- HINDI GUIDE -->
     <div id="guideHi" class="guide-grid hidden">
       <div class="guide-item">
-        <h3><span class="step-badge">1</span> Orders &amp; Production कैसे काम करता है</h3>
+        <h3><span class="step-badge">1</span> Orders, Advanced Filters और Size Matrix</h3>
         <ul>
-          <li><strong>Unfulfilled:</strong> Shopify से आने वाले नए ऑर्डर यहाँ प्रोडक्ट नाम, SKU और लगने वाले कपड़े (Fabric) के साथ दिखते हैं।</li>
-          <li><strong>Create Picklist (Cutting Issue):</strong> कटिंग स्लिप (<strong>CUT-0001</strong>, <strong>CUT-0002</strong>...) बनाने के लिए इस पर क्लिक करें। अगर ऑर्डर में ज़्यादा पीस हैं, तो आप <em>Ready Stock Qty</em> और <em>Cutting Issue Qty</em> अलग-अलग डाल सकते हैं—कपड़ा सिर्फ़ कटिंग वाले पीस पर ही Hold होगा।</li>
-          <li><strong>Mark Ready Good:</strong> कटिंग और सिलाई पूरी होने पर <em>Mark Ready Good</em> दबाएँ। कपड़ा Hold से हटकर फिजिकल स्टॉक से अपने-आप कम हो जाएगा।</li>
+          <li><strong>SKU सर्च मोड:</strong> <em>Exact / Any SKU</em> या <em>Base Style (No Size)</em> चुनें ताकि एक डिज़ाइन के सभी साइज़ एक साथ दिखें।</li>
+          <li><strong>मल्टी-फ़िल्टर:</strong> <strong>Fabric</strong>, <strong>Size Chips</strong> (XS–3XL, Free Size), <strong>Payment</strong> (COD/Prepaid), <strong>Single/Multi-Item</strong> और <strong>Stock Status</strong> (Ready on Shelf / Cut Needed / Unmapped BOM) से फ़िल्टर करें।</li>
+          <li><strong>SKU Size Matrix:</strong> <em>SKU Size Matrix</em> बटन से हर साइज़ के कुल पीस, Shelf Ready और Cut Needed एक ही टेबल में देखें।</li>
         </ul>
       </div>
 
       <div class="guide-item">
-        <h3><span class="step-badge">2</span> Fabric Stock और Listings &amp; BOM</h3>
+        <h3><span class="step-badge">2</span> Cutting Issue (CUT-0001) और Ready</h3>
         <ul>
-          <li><strong>Fabric Stock:</strong> अपने कपड़े का नाम जोड़ें और नए स्टॉक की एंट्री करें। यहाँ <em>Physical Stock</em>, <em>Hold (Cutting Issue)</em>, और <em>Available Stock</em> साफ़ दिखता है।</li>
-          <li><strong>Listings &amp; BOM:</strong> Shopify के Product ID और Variant ID ऑर्डर आने पर अपने-आप जुड़ जाते हैं। हर वेरिएंट के सामने लगने वाला कपड़ा और प्रति पीस मीटर सेट करें।</li>
+          <li><strong>Create Picklist:</strong> Unfulfilled ऑर्डर चुनकर <em>+ Create Picklist (Cutting Issue)</em> दबाएँ। शेल्फ़ में मौजूद पीस अपने-आप <em>Ready Stock Qty</em> में भर जाएँगे और कपड़ा सिर्फ़ <em>Cutting Issue Qty</em> पर Hold होगा।</li>
+          <li><strong>Mark Ready Good:</strong> सिलाई पूरी होने पर <em>Mark Ready Good &rarr; Ready</em> दबाएँ। Hold कपड़ा अपने-आप फिजिकल स्टॉक से कम हो जाएगा।</li>
+          <li><strong>Safe Undo:</strong> ज़रूरत पड़ने पर <em>Undo Cutting Issue</em> या <em>Undo Ready &rarr; Cutting</em> करें (सिर्फ़ बिना AWB वाले ऑर्डर पर)।</li>
         </ul>
       </div>
 
       <div class="guide-item">
-        <h3><span class="step-badge">3</span> Fulfilled, Delivered और Return (RTO)</h3>
+        <h3><span class="step-badge">3</span> Duplicate Listings और Master SKU</h3>
         <ul>
-          <li><strong>Fulfilled &amp; Delivered:</strong> यहाँ Shopify का असली <code>shipment_status</code> (जैसे <code>confirmed</code>, <code>in_transit</code>) दिखता है। डिलीवर होते ही ऑर्डर <em>Delivered</em> टैब में चला जाता है।</li>
-          <li><strong>Return टैब:</strong> Shopify से मिलने वाले सभी RTO ऑर्डर <em>Return</em> टैब में दिखते हैं। जब पार्सल गोदाम में वापस आ जाए, तो टिक लगाकर <strong>Mark Return Received</strong> दबाएँ—वह <em>Return Received</em> में चला जाएगा।</li>
+          <li><strong>एक ही स्टॉक पूल:</strong> अगर Shopify पर एक ही प्रोडक्ट अलग-अलग SKU (जैसे <code>kurta-pink-l</code> व <code>pkurta-pink-l</code>) से लिस्ट है, तो उन्हें <em>Listings &amp; BOM</em> में एक ही <strong>Master SKU</strong> से जोड़ें।</li>
+          <li><strong>Suggest &rarr; Review &rarr; Approve:</strong> सिस्टम सिर्फ़ सुझाव देगा, अपने-आप लिंक नहीं करेगा। जांचकर <em>Approve &amp; Link</em> करें—बाद में कभी भी <em>Unlink</em> कर सकते हैं।</li>
+          <li><strong>ऑटो स्टॉक कटौती:</strong> Shopify पर ऑर्डर fulfill होते ही जुड़े हुए Master SKU की शेल्फ़ से स्टॉक अपने-आप कम (FIFO) हो जाएगा।</li>
         </ul>
       </div>
 
       <div class="guide-item">
-        <h3><span class="step-badge">4</span> Order Sources, Accounts और CSV Export</h3>
+        <h3><span class="step-badge">4</span> Fabric Stock, BOM Map और Ledger</h3>
         <ul>
-          <li><strong>Order Sources:</strong> हर ऑर्डर के साथ Meta (FB/IG), Google, UTM कैंपेन और Shopify के <em>Additional details</em> देखें।</li>
-          <li><strong>Accounts:</strong> स्टेट के हिसाब से GST समरी, SKU के हिसाब से नेट सेल व रिटर्न, और Prepaid vs. COD का पूरा हिसाब देखें।</li>
-          <li><strong>Export CSV:</strong> स्क्रीन पर जो भी फ़िल्टर या सर्च लगा है, <em>Export CSV</em> दबाते ही वही डेटा Excel/CSV में डाउनलोड हो जाएगा।</li>
+          <li><strong>Fabric Master:</strong> <em>Physical Stock</em>, <em>Hold (Cutting Issue)</em> और <em>Available Stock</em> के साथ Low Stock अलर्ट देखें।</li>
+          <li><strong>BOM Map / Unmap:</strong> हर वेरिएंट को कपड़े और प्रति पीस मीटर से मैप करें। हटाने के लिए <em>Edit BOM &rarr; Unmap BOM</em> का उपयोग करें।</li>
+          <li><strong>सुरक्षित लेज़र:</strong> कोई भी <code>INWARD</code> या <code>MANUAL_ADJ</code> एंट्री रिवर्स करने पर पुरानी एंट्री डिलीट नहीं होती—नई उलटी <code>REVERSAL</code> एंट्री जुड़ती है।</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3><span class="step-badge">5</span> Fulfilled, Delivered और Return (RTO)</h3>
+        <ul>
+          <li><strong>असली Shopify स्टेटस:</strong> <em>Fulfilled</em> और <em>Delivered</em> टैब में Shopify का वही असली <code>shipment_status</code> और AWB नंबर दिखता है।</li>
+          <li><strong>Mark Return Received:</strong> <em>Return</em> टैब में पार्सल आने पर टिक लगाकर <em>Mark Return Received</em> दबाएँ—आप तुरंत शेल्फ़ चुनकर स्टॉक वापस जोड़ सकते हैं।</li>
+          <li><strong>Undo RTO Received:</strong> गलती से मार्क होने पर <em>Undo RTO Received</em> से ऑर्डर को वापस <em>RTO Pending Receive</em> में भेज सकते हैं।</li>
+        </ul>
+      </div>
+
+      <div class="guide-item">
+        <h3><span class="step-badge">6</span> Accounts, Meta Ads, PDF और Sync टिप</h3>
+        <ul>
+          <li><strong>Accounts &amp; GST:</strong> होम स्टेट के लिए <strong>CGST + SGST</strong> और अन्य राज्यों के लिए <strong>IGST</strong> अपने-आप अलग होता है, साथ ही RTO, शिपिंग लॉस और Meta Ad Spend के बाद नेट रियलाइज़ेशन दिखता है।</li>
+          <li><strong>PDF और CSV Export:</strong> हर टैब पर फ़िल्टर किए गए डेटा के लिए एक-क्लिक <strong>Export PDF</strong> और <strong>Export CSV</strong> उपलब्ध है।</li>
+          <li><strong>फ़ास्ट पेज स्विच:</strong> बार-बार डेटा लोड न हो, इसके लिए डेटा ब्राउज़र में कैश रहता है। Shopify के ताज़ा ऑर्डर देखने के लिए ऊपर दाईं ओर <strong>Sync</strong> बटन दबाएँ।</li>
         </ul>
       </div>
     </div>
@@ -289,7 +348,7 @@
     <div class="card" style="margin-top:18px;">
       <h2 style="margin:0 0 4px;font-size:16px;font-weight:700;">Still Need Help? Send Issue Directly on WhatsApp</h2>
       <p style="margin:0 0 14px;font-size:12.5px;color:var(--text-secondary);">
-        If you face any problem in setup, cutting, fabric stock, or sync, select the topic and send a direct WhatsApp message to our support team.
+        Select the topic and send a direct WhatsApp message to our support team.
       </p>
 
       <div class="support-grid">
@@ -298,15 +357,18 @@
           <select class="select" id="waTopic">
             <option value="Shopify Order Sync / Webhook">Shopify Order Sync / Webhook</option>
             <option value="Cutting Issue / Picklist (CUT-0001)">Cutting Issue / Picklist (CUT-0001)</option>
+            <option value="SKU Size Matrix / Advanced Filters">SKU Size Matrix / Advanced Filters</option>
+            <option value="Master SKU Duplicate Linking">Master SKU Duplicate Linking</option>
+            <option value="Shelf Inventory / RTO Restock">Shelf Inventory / RTO Restock</option>
+            <option value="Undo / Reverse Action Issue">Undo / Reverse Action Issue</option>
             <option value="Fabric Stock & BOM Mapping">Fabric Stock &amp; BOM Mapping</option>
-            <option value="Return / RTO Mark Received">Return / RTO Mark Received</option>
-            <option value="Order Sources / Accounts GST">Order Sources / Accounts GST</option>
+            <option value="Accounts GST / Meta Ads / PDF Export">Accounts GST / Meta Ads / PDF Export</option>
             <option value="Account Activation / Login">Account Activation / Login</option>
           </select>
         </div>
         <div>
           <label class="field-label" for="waIssueText">Describe Your Issue (English or Hindi)</label>
-          <input class="input" id="waIssueText" placeholder="e.g. Order #1045 fabric mapping is not showing..." />
+          <input class="input" id="waIssueText" placeholder="e.g. Order #1045 fabric mapping or Master SKU link issue..." />
         </div>
       </div>
 
@@ -351,22 +413,19 @@
     })();
 
     function logoutClient() {
+      sessionStorage.removeItem("kst_workspace_cache_v2");
       localStorage.removeItem("kst_client_session");
       window.location.href = "index.html";
     }
 
     function setLang(lang) {
-      if (lang === "hi") {
-        document.getElementById("btnHi").classList.add("active");
-        document.getElementById("btnEn").classList.remove("active");
-        document.getElementById("guideHi").classList.remove("hidden");
-        document.getElementById("guideEn").classList.add("hidden");
-      } else {
-        document.getElementById("btnEn").classList.add("active");
-        document.getElementById("btnHi").classList.remove("active");
-        document.getElementById("guideEn").classList.remove("hidden");
-        document.getElementById("guideHi").classList.add("hidden");
-      }
+      const isHi = lang === "hi";
+      document.getElementById("btnHi").classList.toggle("active", isHi);
+      document.getElementById("btnEn").classList.toggle("active", !isHi);
+      document.getElementById("guideHi").classList.toggle("hidden", !isHi);
+      document.getElementById("guideEn").classList.toggle("hidden", isHi);
+      document.getElementById("bannerHi").classList.toggle("hidden", !isHi);
+      document.getElementById("bannerEn").classList.toggle("hidden", isHi);
     }
 
     function sendSupportWhatsApp() {
