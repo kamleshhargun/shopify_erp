@@ -7,226 +7,506 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- jsPDF + AutoTable for one-click PDF export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
-      --bg-page: #f7f8fa;
+      /* Amazon Seller Central Light Theme Palette (Matched with dashboard.html) */
+      --bg-page: #eaeded;
       --bg-card: #ffffff;
-      --bg-subtle: #f1f3f6;
-      --border-light: #e2e6ed;
-      --border-focus: #111827;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #94a3b8;
-      --accent-dark: #111827;
-      --accent-hover: #1e293b;
-      --accent-sky: #99d5f6;
-      --accent-sky-soft: #eef8fe;
-      --success: #059669;
-      --success-bg: #ecfdf5;
+      --bg-subtle: #f7fafa;
+      --bg-hover: #f2f7f8;
+      --border-light: #d5d9d9;
+      --border-strong: #adb1b8;
+      --border-focus: #007185;
+      --text-primary: #0f1111;
+      --text-secondary: #565959;
+      --text-muted: #767676;
+
+      --sc-teal: #007185;
+      --sc-teal-dark: #005f73;
+      --sc-teal-soft: #e6f4f7;
+      --sc-navy: #232f3e;
+      --sc-amber: #ff9900;
+      --sc-amber-btn: #ffd814;
+      --sc-amber-btn-hover: #f7ca00;
+      --sc-amber-border: #fcd200;
+
+      --success: #067d62;
+      --success-bg: #e7f6f2;
+      --success-border: #b3e2d5;
       --warning: #b45309;
-      --warning-bg: #fffbeb;
-      --danger: #dc2626;
-      --danger-bg: #fef2f2;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
-      --shadow-card: 0 8px 24px -4px rgba(15, 23, 42, 0.05);
+      --warning-bg: #fef7e6;
+      --warning-border: #f5d896;
+      --danger: #b12704;
+      --danger-bg: #fdf0ed;
+      --danger-border: #f1c4b8;
+
+      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
+      --shadow-card: 0 1px 4px rgba(15, 17, 17, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: var(--bg-page);
       color: var(--text-primary);
       min-height: 100vh;
+      font-size: 13px;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Topbar */
-    .topbar {
+    /* Two-Row Seller Central Header */
+    .sc-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
       background: var(--bg-card);
-      border-bottom: 1px solid var(--border-light);
-      padding: 0 20px;
-      height: 60px;
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      gap: 16px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border-light);
+      min-height: 54px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
       gap: 12px;
-    }
-
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .brand-logo-box {
-      width: 30px; height: 30px; border-radius: 8px;
-      background: var(--accent-dark); color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 14px; flex-shrink: 0;
-    }
-    .brand-logo-dot {
-      display: inline-block; width: 5px; height: 5px;
-      border-radius: 50%; background: var(--accent-sky); margin-left: 1px;
-    }
-    .store-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .brand-title { font-size: 15px; font-weight: 700; }
-    .domain-pill {
-      font-size: 12px; font-weight: 600; padding: 3px 9px;
-      border-radius: 6px; background: var(--accent-sky-soft);
-      border: 1px solid #cbe8f9;
-    }
-    .status-pill {
-      font-size: 11px; font-weight: 600; padding: 3px 8px;
-      border-radius: 999px; text-transform: uppercase;
-      background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0;
-    }
-
-    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .main-nav {
-      display: flex; background: var(--bg-subtle); padding: 3px;
-      border-radius: 8px; border: 1px solid var(--border-light);
+      min-width: 0;
       flex-wrap: wrap;
     }
-    .main-tab {
-      border: none; background: transparent; padding: 6px 11px;
-      font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
-      border-radius: 6px; cursor: pointer; transition: 0.15s;
-      text-decoration: none; display: inline-flex; align-items: center;
-      font-family: inherit;
+    .brand-logo-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--sc-navy);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
     }
-    .main-tab:hover { color: var(--text-primary); }
-    .main-tab.active {
-      background: var(--bg-card); color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
+    .brand-logo-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sc-amber);
+      margin-left: 1px;
     }
-
-    .btn-primary {
-      height: 34px; padding: 0 13px; background: var(--accent-dark);
-      color: #fff; border: none; border-radius: 8px;
-      font-size: 12.5px; font-weight: 600; font-family: inherit;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    .store-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .header-divider { width: 1px; height: 18px; background: var(--border-light); }
+    .domain-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 4px;
+      background: var(--sc-teal-soft);
+      color: var(--sc-teal-dark);
+      border: 1px solid #b8dce4;
       white-space: nowrap;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .status-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+      white-space: nowrap;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
 
+    .subnav-bar {
+      background: #fafafa;
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 24px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subnav-bar::-webkit-scrollbar { height: 4px; }
+    .subnav-bar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .main-nav {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+      min-height: 42px;
+      white-space: nowrap;
+    }
+    .main-tab {
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 10px 14px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+      flex-shrink: 0;
+    }
+    .main-tab:hover { color: var(--sc-teal); background: rgba(0, 113, 133, 0.04); }
+    .main-tab.active {
+      color: var(--sc-teal-dark);
+      border-bottom-color: var(--sc-teal);
+      background: #ffffff;
+    }
+
+    /* Buttons */
+    .btn-primary, .btn-secondary {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn-primary {
+      background: var(--sc-teal);
+      color: #fff;
+      border: 1px solid var(--sc-teal-dark);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--sc-teal-dark); }
     .btn-secondary {
-      height: 34px; padding: 0 12px; background: #fff;
-      color: var(--text-primary); border: 1px solid var(--border-light);
-      border-radius: 8px; font-size: 12.5px; font-weight: 600;
-      font-family: inherit; cursor: pointer; display: inline-flex;
-      align-items: center; gap: 6px; white-space: nowrap;
+      background: #fff;
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+      box-shadow: 0 1px 1px rgba(15, 17, 17, 0.04);
     }
-    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
-    .btn-secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-xs { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 5px; }
+    .btn-group { display: flex; gap: 7px; flex-wrap: wrap; }
 
-    .container { max-width: 1400px; margin: 0 auto; padding: 20px 18px 50px; }
-
-    /* Full-Screen Blur Loader */
-    .fullscreen-loader {
-      position: fixed; inset: 0; z-index: 200;
-      background: rgba(247, 248, 250, 0.72);
-      backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center;
-      flex-direction: column; gap: 12px;
+    /* Layout & Cards */
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 20px 44px;
     }
-    .loader-spinner {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 3.5px solid var(--border-light);
-      border-top-color: var(--accent-dark);
-      animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px; margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: var(--bg-card); border: 1px solid var(--border-light);
-      border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-sm);
-    }
-    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
-    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--text-primary); }
-    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
-
     .card {
-      background: var(--bg-card); border: 1px solid var(--border-light);
-      border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-card);
-      margin-bottom: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
     }
     .card-header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
-    .card-title { font-size: 15.5px; font-weight: 700; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
     .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 
-    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-    .sub-tab {
-      border: 1px solid var(--border-light); background: #fff;
-      padding: 7px 13px; border-radius: 8px; font-size: 12.5px;
-      font-weight: 600; color: var(--text-secondary); cursor: pointer;
-      font-family: inherit;
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
     }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-left: 3px solid var(--sc-teal);
+      border-radius: 6px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+    .kpi-val { font-size: 19px; font-weight: 700; margin-top: 3px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Underline Sub-Tabs */
+    .sub-tabs {
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 0 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sub-tab {
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 11px 14px 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .sub-tab:hover { color: var(--sc-teal); }
     .sub-tab.active {
-      background: var(--accent-dark); color: #fff; border-color: var(--accent-dark);
+      color: var(--text-primary);
+      border-bottom-color: var(--sc-amber);
     }
 
-    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .cost-strip {
-      display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
-      margin-top: 12px; padding-top: 12px;
-      border-top: 1px dashed var(--border-light);
-      font-size: 12px; color: var(--text-secondary);
+    /* Filter Bar & Cost Strip */
+    .filter-bar {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
     }
-    .cost-field { display: inline-flex; align-items: center; gap: 6px; }
+    .cost-strip {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 11px;
+      padding: 9px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .cost-field { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
     .cost-field input, .cost-field select {
-      height: 30px; padding: 0 8px; border: 1px solid var(--border-light);
-      border-radius: 6px; font-size: 12px; font-family: inherit; background: #fff;
+      height: 29px;
+      padding: 0 8px;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      font-size: 12px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .cost-field input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
 
     .input-sm, .select-sm {
-      height: 34px; padding: 0 10px; border: 1px solid var(--border-light);
-      border-radius: 8px; font-size: 12.5px; font-family: inherit;
-      background: #fff; color: var(--text-primary); outline: none;
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-primary);
+      outline: none;
     }
     .input-sm:focus, .select-sm:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
 
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px; }
+    /* Results Meta Bar & Active Filter Chips */
+    .results-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: #f9fbfb;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      margin-top: 11px;
+      font-size: 12px;
+    }
+    .results-count-text { color: var(--text-secondary); font-weight: 500; }
+    .results-count-text strong { color: var(--text-primary); font-weight: 700; }
+    .active-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--sc-teal-soft);
+      border: 1px solid #b8dce4;
+      color: var(--sc-teal-dark);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .filter-chip button {
+      border: none;
+      background: transparent;
+      color: var(--sc-teal-dark);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 1px;
+      font-weight: 700;
+    }
+    .filter-chip button:hover { color: var(--danger); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 6px 6px 0 0;
+      background: #fff;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-    th {
-      background: var(--bg-subtle); color: var(--text-secondary);
-      font-weight: 600; padding: 9px 11px; border-bottom: 1px solid var(--border-light);
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #f0f2f2;
+      color: #333c3d;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border-light);
       white-space: nowrap;
     }
-    td { padding: 10px 11px; border-bottom: 1px solid var(--border-light); vertical-align: top; }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #fafbfc; }
+    tbody td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #e7e9ec;
+      vertical-align: top;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--bg-hover); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-    .badge {
-      display: inline-block; padding: 2px 7px; border-radius: 5px;
-      font-size: 11px; font-weight: 600; background: var(--bg-subtle); color: var(--text-secondary);
+    /* Pagination Bar */
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: #f7fafa;
+      border: 1px solid var(--border-light);
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
     }
-    .badge-green { background: var(--success-bg); color: var(--success); }
-    .badge-red { background: var(--danger-bg); color: var(--danger); }
-    .badge-info { background: var(--accent-sky-soft); color: #0369a1; border: 1px solid #bae6fd; }
-    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .page-indicator { font-weight: 600; color: var(--text-primary); padding: 0 6px; white-space: nowrap; }
 
-    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f0f2f2;
+      color: var(--text-secondary);
+      border: 1px solid #d5d9d9;
+      line-height: 1.35;
+    }
+    .badge-green { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge-red { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+    .badge-info { background: var(--sc-teal-soft); color: var(--sc-teal-dark); border-color: #b8dce4; }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+
+    /* Full-Screen Loader & Toast */
+    .fullscreen-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(234, 237, 237, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .loader-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--border-light);
+      border-top-color: var(--sc-teal);
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .toast-bar {
-      position: fixed; bottom: 20px; right: 20px; z-index: 120;
-      background: var(--accent-dark); color: #fff;
-      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 390px;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      background: var(--sc-navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-left: 4px solid var(--sc-amber);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      display: none;
+      max-width: 400px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-secondary);
+      padding: 28px 16px;
+      font-size: 13px;
     }
     .hidden { display: none !important; }
+
+    @media (max-width: 768px) {
+      .topbar { padding: 10px 14px; flex-wrap: wrap; }
+      .subnav-bar { padding: 0 10px; }
+      .container { padding: 12px 10px 40px; }
+      .header-divider { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -235,26 +515,33 @@
     <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Syncing accounts data...</div>
   </div>
 
-  <header class="topbar">
-    <div class="topbar-left">
-      <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
-      <div class="store-title-group">
-        <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
-        <span class="domain-pill" id="navStoreDomain">loading...</span>
-        <span class="status-pill">Active</span>
+  <!-- Consistent Amazon Seller Central Two-Row Header -->
+  <header class="sc-header">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+        <div class="store-title-group">
+          <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
+          <span class="header-divider"></span>
+          <span class="domain-pill" id="navStoreDomain">loading...</span>
+          <span class="status-pill">Active</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn-secondary" id="syncBtn" onclick="initAccounts(true)">Sync Data</button>
+        <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
       </div>
     </div>
 
-    <div class="topbar-right">
-      <nav class="main-nav">
+    <div class="subnav-bar">
+      <nav class="main-nav" aria-label="Workspace Navigation">
         <a class="main-tab" href="dashboard.html">Orders &amp; Production</a>
         <a class="main-tab" href="sources.html">Order Sources</a>
         <a class="main-tab" href="shelves.html">Shelves</a>
         <a class="main-tab active" href="accounts.html">Accounts</a>
         <a class="main-tab" href="help.html">Help</a>
       </nav>
-      <button type="button" class="btn-secondary" id="syncBtn" onclick="initAccounts(true)">Sync</button>
-      <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
     </div>
   </header>
 
@@ -265,28 +552,28 @@
         <input type="month" class="input-sm" id="accMonth" onchange="onMonthChange()" title="Filter by Month (IST)" />
         <input type="date" class="input-sm" id="accFrom" onchange="onDateRangeChange()" title="From Date (IST)" />
         <input type="date" class="input-sm" id="accTo" onchange="onDateRangeChange()" title="To Date (IST)" />
-        <select class="select-sm" id="accStateFilter" onchange="recomputeAll()">
+        <select class="select-sm" id="accStateFilter" onchange="onAccFilterChange()">
           <option value="all">All States</option>
         </select>
-        <select class="select-sm" id="accPayFilter" onchange="recomputeAll()">
+        <select class="select-sm" id="accPayFilter" onchange="onAccFilterChange()">
           <option value="all">All Payment Modes</option>
           <option value="Prepaid">Prepaid</option>
           <option value="COD">COD</option>
         </select>
-        <select class="select-sm" id="accOutcomeFilter" onchange="recomputeAll()">
+        <select class="select-sm" id="accOutcomeFilter" onchange="onAccFilterChange()">
           <option value="all">All Outcomes</option>
           <option value="Delivered">Delivered</option>
           <option value="Return / RTO">Return / RTO</option>
           <option value="Cancelled">Cancelled</option>
           <option value="In-Transit / Open">In-Transit / Open</option>
         </select>
-        <input class="input-sm" style="min-width:190px;flex:1;" id="accSearch" placeholder="Search Order # or SKU..." oninput="recomputeAll()" />
-        <button type="button" class="btn-secondary" onclick="resetAccFilters()">Reset</button>
+        <input class="input-sm" style="min-width:190px;flex:1;" id="accSearch" placeholder="Search Order #, Customer, or SKU..." oninput="onAccFilterChange()" />
+        <button type="button" class="btn-secondary" onclick="resetAccFilters()">Clear Filters</button>
       </div>
 
       <!-- GST Home State & Optional Shipping Cost Estimator Strip -->
       <div class="cost-strip">
-        <span style="font-weight:600;color:var(--text-primary);">GST &amp; Cost Assumptions:</span>
+        <span style="font-weight:700;color:var(--text-primary);">GST &amp; Cost Assumptions:</span>
         <label class="cost-field">
           Home State (CGST/SGST):
           <input type="text" id="homeStateInput" value="Rajasthan" style="width:120px;" oninput="recomputeAll()" />
@@ -300,13 +587,19 @@
           <input type="number" id="rtoShipCost" value="0" min="0" step="1" style="width:76px;" oninput="recomputeAll()" />
         </label>
       </div>
+
+      <!-- Live Filtered Count & Active Filter Chips -->
+      <div class="results-meta-bar">
+        <div class="results-count-text" id="accResultsCount">Showing 0 orders</div>
+        <div class="active-chips" id="accActiveChips"></div>
+      </div>
     </div>
 
     <!-- FINANCIAL SUMMARY KPIS -->
     <div class="kpi-grid" id="accKpis"></div>
 
     <!-- RECONCILIATION VIEW TABS -->
-    <div class="sub-tabs">
+    <div class="sub-tabs" role="tablist">
       <button type="button" class="sub-tab active" id="tabLedger" onclick="switchAccTab('ledger')">Order-Wise Financial Ledger</button>
       <button type="button" class="sub-tab" id="tabState" onclick="switchAccTab('state')">State-Wise GST (CGST/SGST/IGST)</button>
       <button type="button" class="sub-tab" id="tabSku" onclick="switchAccTab('sku')">SKU-Wise Sales &amp; Return Reconciliation</button>
@@ -347,6 +640,7 @@
           <tbody id="ledgerBody"></tbody>
         </table>
       </div>
+      <div class="pagination-bar" id="ledgerPagination"></div>
     </div>
 
     <!-- VIEW 2: STATE-WISE GST -->
@@ -380,6 +674,7 @@
           <tbody id="stateBody"></tbody>
         </table>
       </div>
+      <div class="pagination-bar" id="statePagination"></div>
     </div>
 
     <!-- VIEW 3: SKU-WISE RECONCILIATION -->
@@ -412,6 +707,7 @@
           <tbody id="skuBody"></tbody>
         </table>
       </div>
+      <div class="pagination-bar" id="skuPagination"></div>
     </div>
 
     <!-- VIEW 4: PAYMENT & OUTCOME -->
@@ -440,6 +736,7 @@
           <tbody id="paymentBody"></tbody>
         </table>
       </div>
+      <div class="pagination-bar" id="paymentPagination"></div>
     </div>
   </main>
 
@@ -451,12 +748,21 @@
     // =========================================================================
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
     const CACHE_KEY = "kst_workspace_cache_v2";
+    const PAGE_SIZE_OPTIONS = [25, 50, 100, 250, 500];
 
     let clientSession = null;
     let RAW_ORDERS = [];
     let ORDER_ITEMS = [];
     let AD_SPEND = [];
     let FILTERED = [];
+
+    // Independent pagination state for all 4 tables
+    const paging = {
+      ledger: { page: 1, pageSize: 50 },
+      state: { page: 1, pageSize: 50 },
+      sku: { page: 1, pageSize: 50 },
+      payment: { page: 1, pageSize: 50 }
+    };
 
     function showToast(msg) {
       const el = document.getElementById('toastBar');
@@ -470,31 +776,60 @@
       document.getElementById('fullScreenLoader').classList.toggle('hidden', !show);
     }
 
-    function logoutClient() {
-      sessionStorage.removeItem(CACHE_KEY);
-      if (clientSession) {
-        fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'signout', client_id: clientSession.client_id, session_token: clientSession.session_token })
-        }).catch(() => {});
+    async function logoutClient() {
+      try {
+        const raw = localStorage.getItem('kst_client_session');
+        const sess = clientSession || (raw ? JSON.parse(raw) : null);
+
+        localStorage.removeItem('kst_client_session');
+        sessionStorage.removeItem(CACHE_KEY);
+        sessionStorage.clear();
+
+        if (sess && sess.client_id && sess.session_token && GAS_API_URL.startsWith('http') && !GAS_API_URL.includes('/s/-/exec')) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1500);
+          try {
+            await fetch(GAS_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'signout',
+                client_id: sess.client_id,
+                session_token: sess.session_token
+              }),
+              keepalive: true,
+              signal: controller.signal
+            });
+          } catch (e) {}
+          clearTimeout(timer);
+        }
+      } catch (err) {
+        console.error('Logout error:', err);
+      } finally {
+        window.location.replace('index.html');
       }
-      localStorage.removeItem('kst_client_session');
-      window.location.href = 'index.html';
+    }
+
+    function getRawObj(o) {
+      if (!o || !o.rawjs) return {};
+      if (typeof o.rawjs === 'object') return o.rawjs;
+      try { return JSON.parse(o.rawjs) || {}; } catch (e) { return {}; }
     }
 
     function getISTDateString(isoStr) {
       if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).formatToParts(new Date(isoStr));
+      }).formatToParts(d);
       const m = {};
       parts.forEach(p => { m[p.type] = p.value; });
       return `${m.year}-${m.month}-${m.day}`;
     }
 
     function classifyOrder(o, itemsMap) {
-      const raw = o.rawjs || {};
+      const raw = getRawObj(o);
       const items = itemsMap[String(o.order_id)] || [];
       const ss = String(o.shipment_status || '').toLowerCase();
 
@@ -509,6 +844,7 @@
 
       const addr = raw.shipping_address || raw.billing_address || {};
       const state = String(o.shipping_state || addr.province || 'Unknown State').trim();
+      const custName = String(o.customer_name || (raw.shipping_address && raw.shipping_address.name) || (raw.billing_address && raw.billing_address.name) || (raw.customer ? `${raw.customer.first_name || ''} ${raw.customer.last_name || ''}`.trim() : '') || '').trim();
 
       const total = Number(o.total_price ?? raw.total_price ?? 0);
       const tax = Number(o.total_tax ?? raw.total_tax ?? 0);
@@ -520,6 +856,7 @@
       return {
         order_id: String(o.order_id),
         order_name: ordName,
+        customer_name: custName,
         date: getISTDateString(o.order_created_at),
         state,
         payMode,
@@ -559,6 +896,7 @@
     }
 
     async function initAccounts(forceSync = false) {
+      const btn = document.getElementById('syncBtn');
       try {
         const rawSes = localStorage.getItem('kst_client_session');
         if (!rawSes) { window.location.replace('index.html'); return; }
@@ -573,7 +911,6 @@
         document.getElementById('navBrandName').textContent = clientSession.brand_name;
         document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
 
-        // Read from sessionStorage cache first to save GAS quota
         if (!forceSync) {
           const cached = sessionStorage.getItem(CACHE_KEY);
           if (cached) {
@@ -587,20 +924,38 @@
           }
         }
 
-        const btn = document.getElementById('syncBtn');
+        if (!GAS_API_URL || GAS_API_URL.includes('/s/-/exec') || GAS_API_URL.includes('/s//exec')) {
+          showToast('Please paste your valid GAS_API_URL in accounts.html');
+          return;
+        }
+
         btn.disabled = true;
         btn.textContent = 'Syncing...';
         showLoader(true);
 
-        const res = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'get_workspace_data', client_id: clientSession.client_id, session_token: clientSession.session_token })
-        });
-        const data = await res.json();
-        btn.disabled = false;
-        btn.textContent = 'Sync';
-        showLoader(false);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        let data;
+        try {
+          const res = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'get_workspace_data',
+              client_id: clientSession.client_id,
+              session_token: clientSession.session_token
+            }),
+            signal: controller.signal
+          });
+          const text = await res.text();
+          try {
+            data = JSON.parse(text);
+          } catch (e) {
+            throw new Error('Server returned an unexpected response. Please retry.');
+          }
+        } finally {
+          clearTimeout(timeoutId);
+        }
 
         if (!data.success) {
           if (data.message && data.message.toLowerCase().includes('session')) { logoutClient(); return; }
@@ -615,30 +970,77 @@
         sessionStorage.setItem(CACHE_KEY, JSON.stringify({ client_id: clientSession.client_id, ts: Date.now(), data }));
         applyBundle(data);
       } catch (err) {
-        const btn = document.getElementById('syncBtn');
-        if (btn) { btn.disabled = false; btn.textContent = 'Sync'; }
+        if (err && err.name === 'AbortError') showToast('Request timed out. Please retry.');
+        else showToast('Error: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Sync Data'; }
         showLoader(false);
-        showToast('Error: ' + err.message);
       }
     }
 
+    function resetAllPages() {
+      Object.keys(paging).forEach(k => { paging[k].page = 1; });
+    }
+
+    function onAccFilterChange() {
+      resetAllPages();
+      recomputeAll();
+    }
     function onMonthChange() {
       if (document.getElementById('accMonth').value) {
         document.getElementById('accFrom').value = '';
         document.getElementById('accTo').value = '';
       }
-      recomputeAll();
+      onAccFilterChange();
     }
     function onDateRangeChange() {
       if (document.getElementById('accFrom').value || document.getElementById('accTo').value) {
         document.getElementById('accMonth').value = '';
       }
-      recomputeAll();
+      onAccFilterChange();
     }
     function resetAccFilters() {
       ['accMonth', 'accFrom', 'accTo', 'accSearch'].forEach(id => document.getElementById(id).value = '');
       ['accStateFilter', 'accPayFilter', 'accOutcomeFilter'].forEach(id => document.getElementById(id).value = 'all');
-      recomputeAll();
+      onAccFilterChange();
+    }
+    function clearSingleFilter(key) {
+      if (key === 'month') document.getElementById('accMonth').value = '';
+      else if (key === 'from') document.getElementById('accFrom').value = '';
+      else if (key === 'to') document.getElementById('accTo').value = '';
+      else if (key === 'state') document.getElementById('accStateFilter').value = 'all';
+      else if (key === 'pay') document.getElementById('accPayFilter').value = 'all';
+      else if (key === 'outcome') document.getElementById('accOutcomeFilter').value = 'all';
+      else if (key === 'search') document.getElementById('accSearch').value = '';
+      onAccFilterChange();
+    }
+
+    function renderFilterMeta() {
+      const m = document.getElementById('accMonth').value;
+      const from = document.getElementById('accFrom').value;
+      const to = document.getElementById('accTo').value;
+      const st = document.getElementById('accStateFilter').value;
+      const pm = document.getElementById('accPayFilter').value;
+      const oc = document.getElementById('accOutcomeFilter').value;
+      const q = document.getElementById('accSearch').value.trim();
+
+      const chips = [];
+      if (m) chips.push({ k: 'month', t: `Month: ${m}` });
+      if (from) chips.push({ k: 'from', t: `From: ${from}` });
+      if (to) chips.push({ k: 'to', t: `To: ${to}` });
+      if (st !== 'all') chips.push({ k: 'state', t: `State: ${st}` });
+      if (pm !== 'all') chips.push({ k: 'pay', t: `Pay: ${pm}` });
+      if (oc !== 'all') chips.push({ k: 'outcome', t: `Outcome: ${oc}` });
+      if (q) chips.push({ k: 'search', t: `Search: "${q}"` });
+
+      const isFiltered = chips.length > 0 || FILTERED.length !== RAW_ORDERS.length;
+      document.getElementById('accResultsCount').innerHTML = isFiltered
+        ? `<strong>${FILTERED.length}</strong> filtered order(s) <span style="color:var(--text-muted);">(out of ${RAW_ORDERS.length} total)</span>`
+        : `<strong>${FILTERED.length}</strong> order(s) loaded`;
+
+      document.getElementById('accActiveChips').innerHTML = chips.map(c =>
+        `<span class="filter-chip">${esc(c.t)} <button type="button" aria-label="Remove filter" onclick="clearSingleFilter('${c.k}')">&times;</button></span>`
+      ).join('');
     }
 
     function splitTax(stateName, taxAmt) {
@@ -679,11 +1081,12 @@
         if (oc !== 'all' && o.outcome !== oc) return false;
         if (q) {
           const skus = o.items.map(it => `${it.sku || ''} ${it.master_sku || ''}`).join(' ');
-          if (!`${o.order_name} ${skus}`.toLowerCase().includes(q)) return false;
+          if (!`${o.order_name} ${o.customer_name} ${skus}`.toLowerCase().includes(q)) return false;
         }
         return true;
       });
 
+      renderFilterMeta();
       renderKpis();
       renderLedger();
       renderStateGst();
@@ -722,7 +1125,7 @@
         <div class="kpi-card"><div class="kpi-label">Return / RTO Value</div><div class="kpi-val" style="color:var(--danger);">${fmtInr(rto)}</div><div class="kpi-sub">${rtoCnt} RTO | Ship Loss: ${fmtInr(estShipLoss)}</div></div>
         <div class="kpi-card"><div class="kpi-label">Net Expected Realization</div><div class="kpi-val">${fmtInr(netRealized)}</div><div class="kpi-sub">After RTO, Ship &amp; Ad Spend</div></div>
         <div class="kpi-card"><div class="kpi-label">Total GST Collected</div><div class="kpi-val">${fmtInr(gst)}</div><div class="kpi-sub">Ad Spend: ${fmtInr(adSpend)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Prepaid vs. COD</div><div class="kpi-val" style="font-size:15px;">${fmtInr(prepaid)}</div><div class="kpi-sub">COD: ${fmtInr(cod)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Prepaid vs. COD</div><div class="kpi-val" style="font-size:16px;">${fmtInr(prepaid)}</div><div class="kpi-sub">COD: ${fmtInr(cod)}</div></div>
       `;
     }
 
@@ -735,19 +1138,62 @@
       if (tab === 'payment') { document.getElementById('viewPayment').classList.remove('hidden'); document.getElementById('tabPayment').classList.add('active'); }
     }
 
+    // Reusable Pagination Controls
+    function renderPaginationBar(containerId, key, totalItems) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const p = paging[key];
+      const totalPages = Math.max(1, Math.ceil(totalItems / p.pageSize));
+      const safePage = Math.min(Math.max(1, p.page), totalPages);
+      p.page = safePage;
+      const start = totalItems === 0 ? 0 : (safePage - 1) * p.pageSize + 1;
+      const end = Math.min(totalItems, safePage * p.pageSize);
+      const opts = PAGE_SIZE_OPTIONS.map(n => `<option value="${n}" ${n === p.pageSize ? 'selected' : ''}>${n} / page</option>`).join('');
+
+      el.innerHTML = `
+        <div>Showing <strong>${start}–${end}</strong> of <strong>${totalItems}</strong></div>
+        <div class="pagination-controls">
+          <select class="select-sm" style="height:28px;font-size:12px;" onchange="changeTablePageSize('${key}', Number(this.value))">${opts}</select>
+          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', 1)">&laquo;</button>
+          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', ${safePage - 1})">Prev</button>
+          <span class="page-indicator">Page ${safePage} / ${totalPages}</span>
+          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${safePage + 1})">Next</button>
+          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${totalPages})">&raquo;</button>
+        </div>
+      `;
+    }
+
+    function changeTablePage(key, page) {
+      paging[key].page = page;
+      if (key === 'ledger') renderLedger();
+      else if (key === 'state') renderStateGst();
+      else if (key === 'sku') renderSkuRecon();
+      else if (key === 'payment') renderPaymentSummary();
+    }
+    function changeTablePageSize(key, sz) {
+      paging[key].pageSize = sz;
+      paging[key].page = 1;
+      changeTablePage(key, 1);
+    }
+
     function renderLedger() {
-      document.getElementById('ledgerBody').innerHTML = FILTERED.map(o => {
+      const p = paging.ledger;
+      const totalPages = Math.max(1, Math.ceil(FILTERED.length / p.pageSize));
+      if (p.page > totalPages) p.page = totalPages;
+      const slice = FILTERED.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+
+      document.getElementById('ledgerBody').innerHTML = slice.map(o => {
         let cls = 'badge';
         if (o.outcome === 'Delivered') cls = 'badge badge-green';
         if (o.outcome === 'Return / RTO' || o.outcome === 'Cancelled') cls = 'badge badge-red';
         const tx = splitTax(o.state, o.tax);
         return `
           <tr>
-            <td><strong>${esc(o.order_name)}</strong></td>
-            <td>${esc(o.date)}</td>
+            <td><strong>${esc(o.order_name)}</strong>${o.customer_name ? `<div style="font-size:11px;color:var(--text-secondary);">${esc(o.customer_name)}</div>` : ''}</td>
+            <td style="white-space:nowrap;">${esc(o.date || '—')}</td>
             <td>${esc(o.state)}</td>
             <td>${esc(o.payMode)}</td>
-            <td>${esc(o.financial_status)}</td>
+            <td>${esc(o.financial_status || '—')}</td>
             <td><span class="${cls}">${esc(o.outcome)}</span></td>
             <td class="num">${o.subtotal.toFixed(2)}</td>
             <td class="num">${o.discount.toFixed(2)}</td>
@@ -758,7 +1204,9 @@
             <td class="num"><strong>${o.total.toFixed(2)}</strong></td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="13" style="text-align:center;color:var(--text-secondary);padding:24px;">No records found.</td></tr>';
+      }).join('') || '<tr><td colspan="13" class="empty-state">No records found.</td></tr>';
+
+      renderPaginationBar('ledgerPagination', 'ledger', FILTERED.length);
     }
 
     function getStateRows() {
@@ -782,7 +1230,12 @@
 
     function renderStateGst() {
       const rows = getStateRows();
-      document.getElementById('stateBody').innerHTML = rows.map(r => `
+      const p = paging.state;
+      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
+      if (p.page > totalPages) p.page = totalPages;
+      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+
+      document.getElementById('stateBody').innerHTML = slice.map(r => `
         <tr>
           <td><strong>${esc(r.state)}</strong></td>
           <td><span class="badge ${r.type === 'IGST' ? 'badge-info' : 'badge-amber'}">${r.type}</span></td>
@@ -795,7 +1248,9 @@
           <td class="num">${r.igst.toFixed(2)}</td>
           <td class="num"><strong>${r.gross.toFixed(2)}</strong></td>
         </tr>
-      `).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--text-secondary);padding:24px;">No state data available.</td></tr>';
+      `).join('') || '<tr><td colspan="10" class="empty-state">No state data available.</td></tr>';
+
+      renderPaginationBar('statePagination', 'state', rows.length);
     }
 
     function getSkuRows() {
@@ -818,7 +1273,12 @@
 
     function renderSkuRecon() {
       const rows = getSkuRows();
-      document.getElementById('skuBody').innerHTML = rows.map(r => {
+      const p = paging.sku;
+      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
+      if (p.page > totalPages) p.page = totalPages;
+      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+
+      document.getElementById('skuBody').innerHTML = slice.map(r => {
         const netSold = Math.max(0, r.ordered - r.cancelled - r.rto);
         const rtoPct = (r.delivered + r.rto) > 0 ? ((r.rto / (r.delivered + r.rto)) * 100).toFixed(1) + '%' : '—';
         return `
@@ -826,15 +1286,17 @@
             <td><strong>${esc(r.sku)}</strong></td>
             <td>${esc(r.title)}</td>
             <td class="num">${r.ordered}</td>
-            <td class="num" style="color:var(--success);">${r.delivered}</td>
+            <td class="num" style="color:var(--success);font-weight:600;">${r.delivered}</td>
             <td class="num">${r.open}</td>
-            <td class="num" style="color:var(--danger);">${r.rto}</td>
+            <td class="num" style="color:var(--danger);font-weight:600;">${r.rto}</td>
             <td class="num">${r.cancelled}</td>
             <td class="num"><strong>${netSold}</strong></td>
             <td class="num">${rtoPct}</td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:24px;">No SKU data available.</td></tr>';
+      }).join('') || '<tr><td colspan="9" class="empty-state">No SKU data available.</td></tr>';
+
+      renderPaginationBar('skuPagination', 'sku', rows.length);
     }
 
     function getPaymentRows() {
@@ -851,7 +1313,12 @@
 
     function renderPaymentSummary() {
       const rows = getPaymentRows();
-      document.getElementById('paymentBody').innerHTML = rows.map(r => `
+      const p = paging.payment;
+      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
+      if (p.page > totalPages) p.page = totalPages;
+      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+
+      document.getElementById('paymentBody').innerHTML = slice.map(r => `
         <tr>
           <td><strong>${esc(r.gateway)}</strong></td>
           <td>${esc(r.outcome)}</td>
@@ -859,10 +1326,12 @@
           <td class="num"><strong>${r.total.toFixed(2)}</strong></td>
           <td class="num">${r.tax.toFixed(2)}</td>
         </tr>
-      `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:24px;">No payment records.</td></tr>';
+      `).join('') || '<tr><td colspan="5" class="empty-state">No payment records.</td></tr>';
+
+      renderPaginationBar('paymentPagination', 'payment', rows.length);
     }
 
-    // CSV & PDF Helpers
+    // CSV & PDF Exports (Full Filtered Dataset)
     function downloadCsv(name, rows) {
       const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
       const link = document.createElement('a');
@@ -873,21 +1342,23 @@
 
     function downloadPdf(title, filename, head, body) {
       if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading.');
+      if (!body || !body.length) return showToast('No data available to export.');
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
       doc.setFontSize(13);
-      doc.text(`${clientSession.brand_name || 'ERP'} — ${title}`, 30, 32);
-      doc.setFontSize(9);
-      doc.text(`Store: ${clientSession.store_domain} | Generated: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 30, 46);
-      doc.autoTable({ head: [head], body, startY: 58, styles: { fontSize: 7.5 } });
+      doc.text(`${clientSession.brand_name || 'ERP'} — ${title}`, 28, 30);
+      doc.setFontSize(8.5);
+      doc.text(`Store: ${clientSession.store_domain} | Generated: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 28, 44);
+      doc.autoTable({ head: [head], body, startY: 56, styles: { fontSize: 7.5 }, headStyles: { fillColor: [35, 47, 62] } });
       doc.save(filename);
     }
 
     function exportLedgerCsv() {
-      const rows = [['Order #', 'Date (IST)', 'State', 'Payment', 'Status', 'Outcome', 'Subtotal', 'Discount', 'Shipping', 'CGST', 'SGST', 'IGST', 'Total']];
+      if (!FILTERED.length) return showToast('No ledger records to export.');
+      const rows = [['Order #', 'Customer', 'Date (IST)', 'State', 'Payment', 'Status', 'Outcome', 'Subtotal', 'Discount', 'Shipping', 'CGST', 'SGST', 'IGST', 'Total']];
       FILTERED.forEach(o => {
         const tx = splitTax(o.state, o.tax);
-        rows.push([o.order_name, o.date, o.state, o.payMode, o.financial_status, o.outcome, o.subtotal.toFixed(2), o.discount.toFixed(2), o.shipping.toFixed(2), tx.cgst.toFixed(2), tx.sgst.toFixed(2), tx.igst.toFixed(2), o.total.toFixed(2)]);
+        rows.push([o.order_name, o.customer_name, o.date, o.state, o.payMode, o.financial_status, o.outcome, o.subtotal.toFixed(2), o.discount.toFixed(2), o.shipping.toFixed(2), tx.cgst.toFixed(2), tx.sgst.toFixed(2), tx.igst.toFixed(2), o.total.toFixed(2)]);
       });
       downloadCsv(`accounts_order_ledger_${new Date().toISOString().slice(0, 10)}.csv`, rows);
     }
@@ -901,8 +1372,10 @@
     }
 
     function exportStateCsv() {
+      const data = getStateRows();
+      if (!data.length) return showToast('No state records to export.');
       const rows = [['State', 'Tax Type', 'Active', 'Delivered', 'RTO', 'Taxable Value', 'CGST', 'SGST', 'IGST', 'Gross Value']];
-      getStateRows().forEach(r => rows.push([r.state, r.type, r.orders, r.delivered, r.rto, r.taxable.toFixed(2), r.cgst.toFixed(2), r.sgst.toFixed(2), r.igst.toFixed(2), r.gross.toFixed(2)]));
+      data.forEach(r => rows.push([r.state, r.type, r.orders, r.delivered, r.rto, r.taxable.toFixed(2), r.cgst.toFixed(2), r.sgst.toFixed(2), r.igst.toFixed(2), r.gross.toFixed(2)]));
       downloadCsv(`state_gst_summary_${new Date().toISOString().slice(0, 10)}.csv`, rows);
     }
     function exportStatePdf() {
@@ -912,8 +1385,10 @@
     }
 
     function exportSkuCsv() {
+      const data = getSkuRows();
+      if (!data.length) return showToast('No SKU records to export.');
       const rows = [['SKU', 'Title', 'Ordered', 'Delivered', 'Open', 'RTO', 'Cancelled', 'Net Sold', 'RTO %']];
-      getSkuRows().forEach(r => {
+      data.forEach(r => {
         const net = Math.max(0, r.ordered - r.cancelled - r.rto);
         const pct = (r.delivered + r.rto) > 0 ? ((r.rto / (r.delivered + r.rto)) * 100).toFixed(1) + '%' : '';
         rows.push([r.sku, r.title, r.ordered, r.delivered, r.open, r.rto, r.cancelled, net, pct]);
@@ -931,8 +1406,10 @@
     }
 
     function exportPaymentCsv() {
+      const data = getPaymentRows();
+      if (!data.length) return showToast('No payment records to export.');
       const rows = [['Gateway', 'Outcome', 'Order Count', 'Total Value', 'Total GST']];
-      getPaymentRows().forEach(r => rows.push([r.gateway, r.outcome, r.count, r.total.toFixed(2), r.tax.toFixed(2)]));
+      data.forEach(r => rows.push([r.gateway, r.outcome, r.count, r.total.toFixed(2), r.tax.toFixed(2)]));
       downloadCsv(`payment_summary_${new Date().toISOString().slice(0, 10)}.csv`, rows);
     }
     function exportPaymentPdf() {
