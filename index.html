@@ -9,39 +9,120 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-page: #f7f8fa;
+      /* Amazon Seller Central Light Theme Palette (Matched with dashboard.html) */
+      --bg-page: #eaeded;
       --bg-card: #ffffff;
-      --bg-subtle: #f1f3f6;
-      --border-light: #e2e6ed;
-      --border-focus: #111827;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #94a3b8;
-      --accent-dark: #111827;
-      --accent-hover: #1e293b;
-      --accent-sky: #99d5f6;
-      --accent-sky-soft: #eef8fe;
-      --danger: #dc2626;
-      --success: #059669;
-      --shadow-card: 0 12px 32px -4px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+      --bg-subtle: #f7fafa;
+      --border-light: #d5d9d9;
+      --border-strong: #adb1b8;
+      --border-focus: #007185;
+      --text-primary: #0f1111;
+      --text-secondary: #565959;
+      --text-muted: #767676;
+
+      --sc-teal: #007185;
+      --sc-teal-dark: #005f73;
+      --sc-teal-soft: #e6f4f7;
+      --sc-navy: #232f3e;
+      --sc-amber: #ff9900;
+      --sc-amber-btn: #ffd814;
+      --sc-amber-btn-hover: #f7ca00;
+      --sc-amber-border: #fcd200;
+
+      --success: #067d62;
+      --success-bg: #e7f6f2;
+      --success-border: #b3e2d5;
+      --danger: #b12704;
+      --danger-bg: #fdf0ed;
+      --danger-border: #f1c4b8;
+
+      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
+      --shadow-card: 0 2px 8px rgba(15, 17, 17, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: var(--bg-page);
-      background-image:
-        radial-gradient(at 15% 15%, rgba(153, 213, 246, 0.22) 0px, transparent 45%),
-        radial-gradient(at 85% 85%, rgba(226, 232, 240, 0.45) 0px, transparent 50%);
       color: var(--text-primary);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Clean Seller Central Top Strip */
+    .sc-topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      padding: 0 24px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+    .brand-logo-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--sc-navy);
+      color: #ffffff;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      -webkit-font-smoothing: antialiased;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .brand-logo-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--sc-amber);
+      margin-left: 1px;
+    }
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .topbar-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border-light);
+    }
+    .topbar-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .topbar-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--sc-teal);
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-light);
+      background: #fff;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .topbar-link:hover {
+      background: var(--bg-subtle);
+      border-color: var(--sc-teal);
+      color: var(--sc-teal-dark);
     }
 
     /* Full-Screen Blur Loader */
@@ -49,220 +130,420 @@
       position: fixed;
       inset: 0;
       z-index: 200;
-      background: rgba(247, 248, 250, 0.72);
-      backdrop-filter: blur(4px);
+      background: rgba(234, 237, 237, 0.78);
+      backdrop-filter: blur(3px);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .loader-spinner {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      border: 3.5px solid var(--border-light);
-      border-top-color: var(--accent-dark);
-      animation: spin 0.75s linear infinite;
+      border: 3px solid var(--border-light);
+      border-top-color: var(--sc-teal);
+      animation: spin 0.7s linear infinite;
     }
 
-    .auth-wrapper { width: 100%; max-width: 460px; }
-
-    .brand-header { text-align: center; margin-bottom: 22px; }
-    .brand-mark { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-    .brand-logo-box {
-      width: 34px; height: 34px; border-radius: 9px;
-      background: var(--accent-dark); color: #ffffff;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 16px; letter-spacing: -0.5px;
-      box-shadow: 0 2px 8px rgba(17, 24, 39, 0.18);
+    /* Main Centered Container */
+    .auth-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 36px;
     }
-    .brand-logo-dot {
-      display: inline-block; width: 6px; height: 6px;
-      border-radius: 50%; background-color: var(--accent-sky); margin-left: 1px;
+    .auth-wrapper {
+      width: 100%;
+      max-width: 452px;
     }
-    .brand-name { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
-    .brand-tagline { font-size: 13px; color: var(--text-secondary); font-weight: 400; }
 
     .auth-card {
-      background: var(--bg-card); border: 1px solid var(--border-light);
-      border-radius: 16px; padding: 28px; box-shadow: var(--shadow-card);
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow-card);
     }
 
+    /* Underline Tabs (Consistent with dashboard.html stage tabs) */
     .mode-tabs {
-      display: grid; grid-template-columns: 1fr 1fr;
-      background: var(--bg-subtle); padding: 4px;
-      border-radius: 10px; margin-bottom: 22px; border: 1px solid #e8ecf2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border-light);
+      margin: -6px -4px 18px;
     }
     .mode-tab {
-      border: none; background: transparent; padding: 9px 12px;
-      font-size: 13.5px; font-weight: 600; color: var(--text-secondary);
-      border-radius: 7px; cursor: pointer; transition: all 0.18s ease;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 10px 12px 9px;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
     }
+    .mode-tab:hover { color: var(--sc-teal); }
     .mode-tab.active {
-      background: var(--bg-card); color: var(--text-primary);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      color: var(--text-primary);
+      border-bottom-color: var(--sc-amber);
     }
 
-    .card-heading { margin-bottom: 18px; }
-    .card-heading h1 { font-size: 18px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
-    .card-heading p { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+    .card-heading { margin-bottom: 16px; }
+    .card-heading h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .card-heading p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
 
-    .form-group { margin-bottom: 16px; }
-    .label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-    .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
-    .field-badge { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+    .form-group { margin-bottom: 15px; }
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .field-badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
 
     .channel-pill {
-      display: inline-flex; background: var(--bg-subtle);
-      border-radius: 6px; padding: 2px; border: 1px solid var(--border-light);
+      display: inline-flex;
+      background: #f0f2f2;
+      border-radius: 5px;
+      padding: 2px;
+      border: 1px solid var(--border-light);
     }
     .channel-btn {
-      border: none; background: transparent; font-size: 11.5px;
-      font-weight: 600; color: var(--text-secondary);
-      padding: 3px 9px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease;
+      border: none;
+      background: transparent;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-secondary);
+      padding: 3px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
     }
     .channel-btn.active {
-      background: var(--bg-card); color: var(--text-primary);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      background: var(--bg-card);
+      color: var(--sc-teal-dark);
+      box-shadow: 0 1px 2px rgba(15, 17, 17, 0.08);
     }
 
     .text-input {
-      width: 100%; height: 40px; padding: 0 12px;
-      font-size: 13.5px; font-family: inherit; color: var(--text-primary);
-      background: #ffffff; border: 1px solid var(--border-light);
-      border-radius: 9px; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
     .text-input:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(153, 213, 246, 0.35);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
 
     .url-input-group { display: flex; align-items: center; }
     .url-prefix {
-      height: 40px; padding: 0 10px; background: var(--bg-subtle);
-      border: 1px solid var(--border-light); border-right: none;
-      border-radius: 9px 0 0 9px; font-size: 12.5px; font-weight: 600;
-      color: var(--text-secondary); display: flex; align-items: center;
-      user-select: none; flex-shrink: 0;
+      height: 38px;
+      padding: 0 10px;
+      background: #f0f2f2;
+      border: 1px solid var(--border-light);
+      border-right: none;
+      border-radius: 5px 0 0 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      user-select: none;
+      flex-shrink: 0;
     }
-    .url-input-group .text-input { border-radius: 0 9px 9px 0; }
+    .url-input-group .text-input { border-radius: 0 5px 5px 0; }
 
-    .email-split-group { display: grid; grid-template-columns: 1.15fr auto 1fr; align-items: center; gap: 6px; }
+    .email-split-group {
+      display: grid;
+      grid-template-columns: 1.15fr auto 1fr;
+      align-items: center;
+      gap: 6px;
+    }
     .email-at-badge {
-      height: 40px; padding: 0 10px; background: var(--bg-subtle);
-      border: 1px solid var(--border-light); border-radius: 9px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 14px; font-weight: 600; color: var(--text-secondary); user-select: none;
+      height: 38px;
+      padding: 0 10px;
+      background: #f0f2f2;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      user-select: none;
     }
 
     .mobile-box-wrapper { display: flex; align-items: center; gap: 5px; }
     .country-prefix {
-      height: 40px; padding: 0 8px; background: var(--bg-subtle);
-      border: 1px solid var(--border-light); border-radius: 8px;
-      font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; user-select: none;
+      height: 38px;
+      padding: 0 8px;
+      background: #f0f2f2;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      user-select: none;
     }
-    .mobile-digits-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; width: 100%; }
+    .mobile-digits-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      width: 100%;
+    }
     .digit-box {
-      width: 100%; height: 40px; text-align: center;
-      font-size: 14px; font-weight: 600; font-family: inherit;
-      color: var(--text-primary); background: #ffffff;
-      border: 1px solid var(--border-light); border-radius: 7px;
-      outline: none; padding: 0;
+      width: 100%;
+      height: 38px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      outline: none;
+      padding: 0;
       transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
     }
     .digit-box:focus {
-      border-color: var(--border-focus); background-color: var(--accent-sky-soft);
-      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.4);
+      border-color: var(--border-focus);
+      background-color: var(--sc-teal-soft);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
 
     .pin-row-wrapper { display: flex; align-items: center; gap: 8px; }
-    .pin-digits-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; flex: 1; }
+    .pin-digits-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 7px;
+      flex: 1;
+    }
     .pin-box {
-      width: 100%; height: 44px; text-align: center;
-      font-size: 16px; font-weight: 700; font-family: inherit;
-      color: var(--text-primary); background: #ffffff;
-      border: 1px solid var(--border-light); border-radius: 9px;
-      outline: none; transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+      width: 100%;
+      height: 42px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
     }
     .pin-box:focus {
-      border-color: var(--border-focus); background-color: var(--accent-sky-soft);
-      box-shadow: 0 0 0 3px rgba(153, 213, 246, 0.4);
+      border-color: var(--border-focus);
+      background-color: var(--sc-teal-soft);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
     .pin-toggle-btn {
-      height: 44px; padding: 0 12px; background: var(--bg-subtle);
-      border: 1px solid var(--border-light); border-radius: 9px;
-      font-size: 12px; font-weight: 600; color: var(--text-secondary);
-      cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+      height: 42px;
+      padding: 0 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s;
     }
-    .pin-toggle-btn:hover { background: #e6eaf0; color: var(--text-primary); }
+    .pin-toggle-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
 
     .helper-hint {
-      font-size: 11.5px; color: var(--text-muted); margin-top: 5px;
-      display: flex; justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
     }
 
+    /* Primary Seller Central Teal Button */
     .submit-btn {
-      width: 100%; height: 44px; margin-top: 6px;
-      background: var(--accent-dark); color: #ffffff;
-      border: none; border-radius: 10px; font-size: 14px; font-weight: 600;
-      font-family: inherit; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: background-color 0.18s ease, transform 0.08s ease, opacity 0.18s ease;
+      width: 100%;
+      height: 40px;
+      margin-top: 6px;
+      background: var(--sc-teal);
+      color: #ffffff;
+      border: 1px solid var(--sc-teal-dark);
+      border-radius: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s, opacity 0.15s;
     }
-    .submit-btn:hover:not(:disabled) { background: var(--accent-hover); }
-    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
-    .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-    .submit-btn .accent-bar { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-sky); }
+    .submit-btn:hover:not(:disabled) { background: var(--sc-teal-dark); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .submit-btn .accent-bar {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sc-amber);
+    }
 
     .spinner {
-      width: 15px; height: 15px; border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #ffffff; border-radius: 50%; animation: spin 0.7s linear infinite;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .status-banner {
-      display: none; margin-top: 14px; padding: 10px 12px;
-      border-radius: 8px; font-size: 12.5px; line-height: 1.45; font-weight: 500;
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      font-weight: 500;
     }
-    .status-banner.error { display: block; background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
-    .status-banner.success { display: block; background: #ecfdf5; color: var(--success); border: 1px solid #a7f3d0; }
+    .status-banner.error {
+      display: block;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+    .status-banner.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
 
     .switch-prompt {
-      margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-light);
-      text-align: center; font-size: 12.5px; color: var(--text-secondary);
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-secondary);
     }
     .switch-prompt button {
-      background: none; border: none; color: var(--text-primary);
-      font-weight: 600; text-decoration: underline;
-      text-decoration-color: var(--accent-sky); text-underline-offset: 3px;
-      text-decoration-thickness: 2px; cursor: pointer; margin-left: 4px;
-      font-family: inherit; font-size: 12.5px;
+      background: none;
+      border: none;
+      color: var(--sc-teal);
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 4px;
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+    .switch-prompt button:hover {
+      color: var(--sc-teal-dark);
+      text-decoration: underline;
+    }
+
+    .trust-note {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .trust-note span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .trust-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--sc-teal);
     }
 
     .footer-note {
-      text-align: center; margin-top: 16px; font-size: 11.5px; color: var(--text-muted);
+      text-align: center;
+      padding: 14px 16px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-light);
+      background: #fafafa;
     }
     .footer-note a {
-      color: var(--text-secondary); text-decoration: none; font-weight: 600;
+      color: var(--sc-teal);
+      text-decoration: none;
+      font-weight: 600;
     }
     .footer-note a:hover { text-decoration: underline; }
 
     .hidden { display: none !important; }
 
     .chrome-cred-mirror {
-      position: absolute; width: 1px; height: 1px;
-      opacity: 0.01; pointer-events: none; overflow: hidden;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0.01;
+      pointer-events: none;
+      overflow: hidden;
     }
 
-    @media (max-width: 440px) {
+    @media (max-width: 520px) {
+      .sc-topbar { padding: 0 14px; }
+      .topbar-divider, .topbar-sub { display: none; }
       .auth-card { padding: 20px 16px; }
       .mobile-digits-grid { gap: 2.5px; }
-      .digit-box { height: 36px; font-size: 13px; }
+      .digit-box { height: 35px; font-size: 12.5px; }
       .pin-digits-grid { gap: 5px; }
-      .pin-box { height: 40px; }
+      .pin-box { height: 38px; }
     }
   </style>
 </head>
@@ -273,125 +554,138 @@
     <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Connecting to workspace...</div>
   </div>
 
-  <div class="auth-wrapper">
-    <header class="brand-header">
-      <div class="brand-mark">
-        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+  <!-- Consistent Seller Central Header -->
+  <header class="sc-topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <a class="topbar-brand" href="index.html">
+        <span class="brand-logo-box">K<span class="brand-logo-dot"></span></span>
         <span class="brand-name">Kone Soft Tech</span>
-      </div>
-      <p class="brand-tagline">Multi-Channel Commerce &amp; Operations Suite</p>
-    </header>
+      </a>
+      <span class="topbar-divider"></span>
+      <span class="topbar-sub">Multi-Channel Commerce &amp; Operations Suite</span>
+    </div>
+    <a class="topbar-link" href="help.html">Help &amp; Guide</a>
+  </header>
 
-    <main class="auth-card">
-      <div class="mode-tabs" role="tablist" aria-label="Authentication Mode">
-        <button type="button" class="mode-tab active" id="tabSignIn" onclick="setAuthMode('signin')">Sign In</button>
-        <button type="button" class="mode-tab" id="tabSignUp" onclick="setAuthMode('signup')">Create Account</button>
-      </div>
+  <main class="auth-main">
+    <div class="auth-wrapper">
+      <section class="auth-card">
+        <div class="mode-tabs" role="tablist" aria-label="Authentication Mode">
+          <button type="button" class="mode-tab active" id="tabSignIn" onclick="setAuthMode('signin')">Sign In</button>
+          <button type="button" class="mode-tab" id="tabSignUp" onclick="setAuthMode('signup')">Create Account</button>
+        </div>
 
-      <div class="card-heading">
-        <h1 id="formTitle">Welcome back</h1>
-        <p id="formSubtitle">Enter your credentials to access your store dashboard.</p>
-      </div>
+        <div class="card-heading">
+          <h1 id="formTitle">Sign in to your store</h1>
+          <p id="formSubtitle">Enter your registered credentials to open your merchant workspace.</p>
+        </div>
 
-      <form id="authForm" autocomplete="on" onsubmit="handleFormSubmit(event)" novalidate>
-        <!-- Chrome Password Manager Sync Inputs -->
-        <input type="text" id="chromeUsernameMirror" name="username" autocomplete="username" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
-        <input type="password" id="chromePasswordMirror" name="password" autocomplete="current-password" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
+        <form id="authForm" autocomplete="on" onsubmit="handleFormSubmit(event)" novalidate>
+          <!-- Chrome Password Manager Sync Inputs -->
+          <input type="text" id="chromeUsernameMirror" name="username" autocomplete="username" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
+          <input type="password" id="chromePasswordMirror" name="password" autocomplete="current-password" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
 
-        <div id="signupBrandSection" class="hidden">
+          <div id="signupBrandSection" class="hidden">
+            <div class="form-group">
+              <div class="label-row">
+                <label class="field-label" for="brandOwnerName">Brand / Company Name</label>
+              </div>
+              <input type="text" id="brandOwnerName" class="text-input" placeholder="e.g. Gulabi Shehar" autocomplete="organization" />
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label class="field-label" for="storeWebsiteUrl">Store / Website URL</label>
+                <span class="field-badge">Used to identify store</span>
+              </div>
+              <div class="url-input-group">
+                <span class="url-prefix">https://</span>
+                <input type="text" id="storeWebsiteUrl" class="text-input" placeholder="yourbrand.com or store.myshopify.com" autocomplete="url" />
+              </div>
+            </div>
+          </div>
+
           <div class="form-group">
             <div class="label-row">
-              <label class="field-label" for="brandOwnerName">Brand / Company Name</label>
+              <span class="field-label" id="identityLabel">Email Address</span>
+              <div class="channel-pill" role="group" aria-label="Login Method">
+                <button type="button" class="channel-btn active" id="btnChannelEmail" onclick="setIdentityChannel('email')">Email</button>
+                <button type="button" class="channel-btn" id="btnChannelMobile" onclick="setIdentityChannel('mobile')">10-Digit Mobile</button>
+              </div>
             </div>
-            <input type="text" id="brandOwnerName" class="text-input" placeholder="e.g. Gulabi Shehar" autocomplete="organization" />
+
+            <div id="emailInputSection" class="email-split-group">
+              <input type="text" id="emailUser" class="text-input" placeholder="yourname" aria-label="Email username before @" oninput="syncChromeMirror()" />
+              <span class="email-at-badge">@</span>
+              <input type="text" id="emailDomain" class="text-input" placeholder="brand.com" aria-label="Email domain after @" oninput="syncChromeMirror()" />
+            </div>
+
+            <div id="mobileInputSection" class="mobile-box-wrapper hidden">
+              <span class="country-prefix">+91</span>
+              <div class="mobile-digits-grid" id="mobileDigitsContainer">
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 1" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 2" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 3" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 4" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 5" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 6" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 7" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 8" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 9" />
+                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 10" />
+              </div>
+            </div>
           </div>
 
           <div class="form-group">
             <div class="label-row">
-              <label class="field-label" for="storeWebsiteUrl">Store / Website URL</label>
-              <span class="field-badge">Used to identify store</span>
+              <span class="field-label">6-Digit Numeric PIN</span>
             </div>
-            <div class="url-input-group">
-              <span class="url-prefix">https://</span>
-              <input type="text" id="storeWebsiteUrl" class="text-input" placeholder="yourbrand.com or store.myshopify.com" autocomplete="url" />
+
+            <div class="pin-row-wrapper">
+              <div class="pin-digits-grid" id="pinDigitsContainer">
+                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 1" />
+                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 2" />
+                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 3" />
+                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 4" />
+                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 5" />
+                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 6" />
+              </div>
+              <button type="button" class="pin-toggle-btn" id="togglePinBtn" onclick="togglePinVisibility()">Show</button>
+            </div>
+
+            <div class="helper-hint">
+              <span>Numbers only (0–9)</span>
+              <span id="pinCounter">0 / 6 digits</span>
             </div>
           </div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">
+            <span class="accent-bar" id="btnDot"></span>
+            <span class="spinner hidden" id="btnSpinner"></span>
+            <span id="submitBtnText">Sign In to Workspace</span>
+          </button>
+
+          <div id="statusBanner" class="status-banner" role="alert"></div>
+        </form>
+
+        <div class="switch-prompt">
+          <span id="switchPromptText">New brand owner on Kone Soft Tech?</span>
+          <button type="button" id="switchPromptBtn" onclick="toggleAuthMode()">Create an account</button>
         </div>
+      </section>
 
-        <div class="form-group">
-          <div class="label-row">
-            <span class="field-label" id="identityLabel">Email Address</span>
-            <div class="channel-pill" role="group" aria-label="Login Method">
-              <button type="button" class="channel-btn active" id="btnChannelEmail" onclick="setIdentityChannel('email')">Email</button>
-              <button type="button" class="channel-btn" id="btnChannelMobile" onclick="setIdentityChannel('mobile')">10-Digit Mobile</button>
-            </div>
-          </div>
-
-          <div id="emailInputSection" class="email-split-group">
-            <input type="text" id="emailUser" class="text-input" placeholder="yourname" aria-label="Email username before @" oninput="syncChromeMirror()" />
-            <span class="email-at-badge">@</span>
-            <input type="text" id="emailDomain" class="text-input" placeholder="brand.com" aria-label="Email domain after @" oninput="syncChromeMirror()" />
-          </div>
-
-          <div id="mobileInputSection" class="mobile-box-wrapper hidden">
-            <span class="country-prefix">+91</span>
-            <div class="mobile-digits-grid" id="mobileDigitsContainer">
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 1" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 2" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 3" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 4" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 5" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 6" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 7" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 8" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 9" />
-              <input type="text" inputmode="numeric" maxlength="1" class="digit-box mobile-digit" aria-label="Mobile digit 10" />
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <div class="label-row">
-            <span class="field-label">6-Digit Numeric PIN</span>
-          </div>
-
-          <div class="pin-row-wrapper">
-            <div class="pin-digits-grid" id="pinDigitsContainer">
-              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 1" />
-              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 2" />
-              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 3" />
-              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 4" />
-              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 5" />
-              <input type="password" inputmode="numeric" maxlength="1" class="pin-box pin-digit" aria-label="PIN digit 6" />
-            </div>
-            <button type="button" class="pin-toggle-btn" id="togglePinBtn" onclick="togglePinVisibility()">Show</button>
-          </div>
-
-          <div class="helper-hint">
-            <span>Numbers only (0–9)</span>
-            <span id="pinCounter">0 / 6 digits</span>
-          </div>
-        </div>
-
-        <button type="submit" class="submit-btn" id="submitBtn">
-          <span class="accent-bar" id="btnDot"></span>
-          <span class="spinner hidden" id="btnSpinner"></span>
-          <span id="submitBtnText">Sign In to Workspace</span>
-        </button>
-
-        <div id="statusBanner" class="status-banner" role="alert"></div>
-      </form>
-
-      <div class="switch-prompt">
-        <span id="switchPromptText">New brand owner on Kone Soft Tech?</span>
-        <button type="button" id="switchPromptBtn" onclick="toggleAuthMode()">Create an account</button>
+      <div class="trust-note">
+        <span><span class="trust-dot"></span>Secure Session Token</span>
+        <span><span class="trust-dot"></span>Multi-Store ERP Ready</span>
+        <span><span class="trust-dot"></span>Paste Support for Mobile &amp; PIN</span>
       </div>
-    </main>
+    </div>
+  </main>
 
-    <footer class="footer-note">
-      &copy; 2026 Kone Soft Tech &bull; Enterprise Store Management &bull; <a href="help.html">Help &amp; Guide</a>
-    </footer>
-  </div>
+  <footer class="footer-note">
+    &copy; 2026 Kone Soft Tech &bull; Enterprise Store Management &bull; <a href="help.html">Help &amp; Guide</a>
+  </footer>
 
   <script>
     // =========================================================================
@@ -496,8 +790,10 @@
       document.getElementById('signupBrandSection').classList.toggle('hidden', !isSignup);
       document.getElementById('chromePasswordMirror').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
 
-      document.getElementById('formTitle').textContent = isSignup ? 'Create your brand account' : 'Welcome back';
-      document.getElementById('formSubtitle').textContent = isSignup ? 'Set up your merchant workspace to connect your stores.' : 'Enter your credentials to access your store dashboard.';
+      document.getElementById('formTitle').textContent = isSignup ? 'Create your brand account' : 'Sign in to your store';
+      document.getElementById('formSubtitle').textContent = isSignup
+        ? 'Set up your merchant workspace to connect your Shopify store.'
+        : 'Enter your registered credentials to open your merchant workspace.';
       document.getElementById('submitBtnText').textContent = isSignup ? 'Create Account' : 'Sign In to Workspace';
       document.getElementById('switchPromptText').textContent = isSignup ? 'Already have an account?' : 'New brand owner on Kone Soft Tech?';
       document.getElementById('switchPromptBtn').textContent = isSignup ? 'Sign in instead' : 'Create an account';
@@ -533,20 +829,32 @@
       if (e.target.value.trim()) e.target.value = normalizeDomain(e.target.value);
     });
 
+    // Smooth digit box setup: supports instant overwrite without backspace + paste + arrow keys
     function setupDigitBoxes(selector, onUpdateCallback) {
       const boxes = Array.from(document.querySelectorAll(selector));
       boxes.forEach((box, idx) => {
+        box.addEventListener('focus', (e) => {
+          setTimeout(() => { try { e.target.select(); } catch (err) {} }, 0);
+        });
         box.addEventListener('input', (e) => {
           const clean = e.target.value.replace(/\D/g, '');
-          e.target.value = clean.slice(0, 1);
+          // If box already had a digit and user typed another, keep the newest digit
+          e.target.value = clean ? clean.slice(-1) : '';
           syncChromeMirror();
           if (e.target.value && idx < boxes.length - 1) boxes[idx + 1].focus();
           if (onUpdateCallback) onUpdateCallback(boxes);
         });
         box.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !e.target.value && idx > 0) boxes[idx - 1].focus();
-          else if (e.key === 'ArrowLeft' && idx > 0) boxes[idx - 1].focus();
-          else if (e.key === 'ArrowRight' && idx < boxes.length - 1) boxes[idx + 1].focus();
+          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            boxes[idx - 1].focus();
+          } else if (e.key === 'ArrowLeft' && idx > 0) {
+            boxes[idx - 1].focus();
+          } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+            boxes[idx + 1].focus();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('authForm').requestSubmit();
+          }
         });
         box.addEventListener('paste', (e) => {
           e.preventDefault();
@@ -582,16 +890,34 @@
       else hideLoader();
     }
 
+    // Safe GAS API call with timeout & non-JSON protection
     async function callGasBackend(payload) {
-      if (!GAS_API_URL || GAS_API_URL === "-" || GAS_API_URL.includes("/s/-/exec") || GAS_API_URL.includes("PASTE_YOUR_GOOGLE_APPS_SCRIPT")) {
+      if (!GAS_API_URL || GAS_API_URL === "-" || GAS_API_URL.includes("/s/-/exec") || GAS_API_URL.includes("/s//exec") || GAS_API_URL.includes("PASTE_YOUR_GOOGLE_APPS_SCRIPT")) {
         throw new Error("GAS_API_URL is not configured in index.html yet.");
       }
-      const response = await fetch(GAS_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      return await response.json();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
+      try {
+        const response = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const text = await response.text();
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error("Server returned an unexpected response. Please verify the GAS Web App URL.");
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error("Request timed out. Please check your internet connection and retry.");
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     async function handleFormSubmit(event) {
@@ -647,8 +973,6 @@
             mobile: mobileDigits,
             pin: pinValue
           });
-          setLoadingState(false, 'Create Account');
-
           if (!res.success || !res.client) return showStatus(res.message || 'Signup failed. Please try again.', 'error');
 
           await promptChromeSavePassword(loginIdForChrome, pinValue, res.client.brand_name);
@@ -658,7 +982,7 @@
 
           setTimeout(() => {
             window.location.href = `dashboard.html?store=${encodeURIComponent(res.client.store_domain)}`;
-          }, 350);
+          }, 300);
         } else {
           setLoadingState(true, 'Signing In...');
           const res = await callGasBackend({
@@ -668,8 +992,6 @@
             mobile: mobileDigits,
             pin: pinValue
           });
-          setLoadingState(false, 'Sign In to Workspace');
-
           if (!res.success || !res.client) return showStatus(res.message || 'Invalid login credentials.', 'error');
 
           await promptChromeSavePassword(loginIdForChrome, pinValue, res.client.brand_name);
@@ -679,11 +1001,12 @@
 
           setTimeout(() => {
             window.location.href = `dashboard.html?store=${encodeURIComponent(res.client.store_domain)}`;
-          }, 350);
+          }, 300);
         }
       } catch (err) {
-        setLoadingState(false, currentAuthMode === 'signup' ? 'Create Account' : 'Sign In to Workspace');
         showStatus('Connection error: ' + err.message, 'error');
+      } finally {
+        setLoadingState(false, currentAuthMode === 'signup' ? 'Create Account' : 'Sign In to Workspace');
       }
     }
 
