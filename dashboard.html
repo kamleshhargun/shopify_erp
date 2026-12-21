@@ -7,388 +7,781 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- jsPDF + AutoTable for one-click PDF export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
-      --bg-page: #f7f8fa;
+      /* Amazon Seller Central Light Theme Palette */
+      --bg-page: #eaeded;
       --bg-card: #ffffff;
-      --bg-subtle: #f1f3f6;
-      --border-light: #e2e6ed;
-      --border-focus: #111827;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #94a3b8;
-      --accent-dark: #111827;
-      --accent-hover: #1e293b;
-      --accent-sky: #99d5f6;
-      --accent-sky-soft: #eef8fe;
-      --success: #059669;
-      --success-bg: #ecfdf5;
+      --bg-subtle: #f7fafa;
+      --bg-hover: #f2f7f8;
+      --border-light: #d5d9d9;
+      --border-strong: #adb1b8;
+      --border-focus: #007185;
+      --text-primary: #0f1111;
+      --text-secondary: #565959;
+      --text-muted: #767676;
+
+      --sc-teal: #007185;
+      --sc-teal-dark: #005f73;
+      --sc-teal-soft: #e6f4f7;
+      --sc-navy: #232f3e;
+      --sc-navy-hover: #131921;
+      --sc-amber: #ff9900;
+      --sc-amber-btn: #ffd814;
+      --sc-amber-btn-hover: #f7ca00;
+      --sc-amber-border: #fcd200;
+
+      --success: #067d62;
+      --success-bg: #e7f6f2;
+      --success-border: #b3e2d5;
       --warning: #b45309;
-      --warning-bg: #fffbeb;
-      --danger: #dc2626;
-      --danger-bg: #fef2f2;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
-      --shadow-card: 0 8px 24px -4px rgba(15, 23, 42, 0.05);
+      --warning-bg: #fef7e6;
+      --warning-border: #f5d896;
+      --danger: #b12704;
+      --danger-bg: #fdf0ed;
+      --danger-border: #f1c4b8;
+
+      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
+      --shadow-card: 0 1px 4px rgba(15, 17, 17, 0.08);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: var(--bg-page);
       color: var(--text-primary);
       min-height: 100vh;
+      font-size: 13px;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Topbar */
-    .topbar {
-      background: var(--bg-card);
-      border-bottom: 1px solid var(--border-light);
-      padding: 0 20px;
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    /* ===================================================================== */
+    /* AMAZON SELLER CENTRAL TWO-ROW HEADER (CLEAN, ALIGNED, NO OVERFLOW)    */
+    /* ===================================================================== */
+    .sc-header {
       position: sticky;
       top: 0;
-      z-index: 30;
-      gap: 12px;
-    }
-
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-    .brand-logo-box {
-      width: 30px; height: 30px; border-radius: 8px;
-      background: var(--accent-dark); color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 14px; flex-shrink: 0;
-    }
-    .brand-logo-dot {
-      display: inline-block; width: 5px; height: 5px;
-      border-radius: 50%; background: var(--accent-sky); margin-left: 1px;
-    }
-    .store-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .brand-title { font-size: 15px; font-weight: 700; }
-    .domain-pill {
-      font-size: 12px; font-weight: 600; padding: 3px 9px;
-      border-radius: 6px; background: var(--accent-sky-soft);
-      border: 1px solid #cbe8f9;
-    }
-    .status-pill {
-      font-size: 11px; font-weight: 600; padding: 3px 8px;
-      border-radius: 999px; text-transform: uppercase;
-    }
-    .status-pill.active { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
-    .status-pill.pending { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
-
-    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .main-nav {
-      display: flex; background: var(--bg-subtle); padding: 3px;
-      border-radius: 8px; border: 1px solid var(--border-light);
-      flex-wrap: wrap;
-    }
-    .main-tab {
-      border: none; background: transparent; padding: 6px 11px;
-      font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
-      border-radius: 6px; cursor: pointer; transition: 0.15s;
-      text-decoration: none; display: inline-flex; align-items: center;
-      font-family: inherit;
-    }
-    .main-tab:hover { color: var(--text-primary); }
-    .main-tab.active {
-      background: var(--bg-card); color: var(--text-primary);
+      z-index: 40;
+      background: var(--bg-card);
       box-shadow: var(--shadow-sm);
     }
 
-    .btn-primary {
-      height: 35px; padding: 0 13px; background: var(--accent-dark);
-      color: #fff; border: none; border-radius: 8px;
-      font-size: 12.5px; font-weight: 600; font-family: inherit;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      white-space: nowrap; text-decoration: none;
+    /* Row 1: Brand / Store / Actions */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border-light);
+      min-height: 54px;
+      max-width: 100%;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-logo-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--sc-navy);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .brand-logo-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sc-amber);
+      margin-left: 1px;
+    }
+
+    .store-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .header-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border-light);
+    }
+    .domain-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 4px;
+      background: var(--sc-teal-soft);
+      color: var(--sc-teal-dark);
+      border: 1px solid #b8dce4;
+      white-space: nowrap;
+    }
+    .status-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .status-pill.active {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+    }
+    .status-pill.pending {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Row 2: Consistent Full-Width Navigation Strip */
+    .subnav-bar {
+      background: #fafafa;
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 24px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subnav-bar::-webkit-scrollbar { height: 4px; }
+    .subnav-bar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    .main-nav {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+      min-height: 42px;
+      white-space: nowrap;
+    }
+    .main-tab {
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 10px 14px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+      flex-shrink: 0;
+    }
+    .main-tab:hover {
+      color: var(--sc-teal);
+      background: rgba(0, 113, 133, 0.04);
+    }
+    .main-tab.active {
+      color: var(--sc-teal-dark);
+      border-bottom-color: var(--sc-teal);
+      background: #ffffff;
+    }
+
+    /* ===================================================================== */
+    /* BUTTONS                                                               */
+    /* ===================================================================== */
+    .btn-primary, .btn-secondary, .btn-sky, .btn-success, .btn-danger, .btn-amber {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn-primary {
+      background: var(--sc-teal);
+      color: #fff;
+      border: 1px solid var(--sc-teal-dark);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--sc-teal-dark); }
+
+    .btn-amber {
+      background: var(--sc-amber-btn);
+      color: var(--text-primary);
+      border: 1px solid var(--sc-amber-border);
+    }
+    .btn-amber:hover:not(:disabled) { background: var(--sc-amber-btn-hover); }
 
     .btn-secondary {
-      height: 35px; padding: 0 12px; background: #fff;
-      color: var(--text-primary); border: 1px solid var(--border-light);
-      border-radius: 8px; font-size: 12.5px; font-weight: 600;
-      font-family: inherit; cursor: pointer; display: inline-flex;
-      align-items: center; gap: 6px; white-space: nowrap; text-decoration: none;
+      background: #fff;
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+      box-shadow: 0 1px 1px rgba(15, 17, 17, 0.04);
     }
-    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
-    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
 
     .btn-sky {
-      height: 35px; padding: 0 13px; background: var(--accent-sky);
-      color: var(--text-primary); border: 1px solid #7ec6ee;
-      border-radius: 8px; font-size: 12.5px; font-weight: 700;
-      font-family: inherit; cursor: pointer; display: inline-flex;
-      align-items: center; gap: 6px; white-space: nowrap;
+      background: var(--sc-teal-soft);
+      color: var(--sc-teal-dark);
+      border: 1px solid #9fd0db;
     }
-    .btn-sky:hover:not(:disabled) { background: #83caf3; }
-    .btn-sky:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sky:hover:not(:disabled) { background: #d4ecf2; }
 
     .btn-success {
-      height: 35px; padding: 0 13px; background: var(--success);
-      color: #fff; border: none; border-radius: 8px;
-      font-size: 12.5px; font-weight: 600; font-family: inherit;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      white-space: nowrap;
+      background: var(--success);
+      color: #fff;
+      border: 1px solid #05634e;
     }
     .btn-success:hover:not(:disabled) { opacity: 0.92; }
 
     .btn-danger {
-      height: 35px; padding: 0 13px; background: var(--danger);
-      color: #fff; border: none; border-radius: 8px;
-      font-size: 12.5px; font-weight: 600; font-family: inherit;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      white-space: nowrap;
+      background: var(--danger);
+      color: #fff;
+      border: 1px solid #8f1f03;
     }
     .btn-danger:hover:not(:disabled) { opacity: 0.92; }
 
-    .btn-xs {
-      height: 28px; padding: 0 9px; font-size: 11.5px; border-radius: 6px;
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-xs { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 5px; }
+
+    /* ===================================================================== */
+    /* LAYOUT & CARDS                                                        */
+    /* ===================================================================== */
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 20px 44px;
     }
 
-    .container { max-width: 1400px; margin: 0 auto; padding: 20px 18px 50px; }
-
-    .toast-bar {
-      position: fixed; bottom: 20px; right: 20px; z-index: 120;
-      background: var(--accent-dark); color: #fff;
-      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 500;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: none; max-width: 390px;
-    }
-
-    /* Full-Screen Blur Loader */
-    .fullscreen-loader {
-      position: fixed; inset: 0; z-index: 200;
-      background: rgba(247, 248, 250, 0.72);
-      backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center;
-      flex-direction: column; gap: 12px;
-    }
-    .loader-spinner {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 3.5px solid var(--border-light);
-      border-top-color: var(--accent-dark);
-      animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Card */
     .card {
-      background: var(--bg-card); border: 1px solid var(--border-light);
-      border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-card);
-      margin-bottom: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
     }
+
     .card-header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
-    .card-title { font-size: 15.5px; font-weight: 700; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
     .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 
-    /* Stage Sub-Tabs */
+    /* Stage Tabs (Amazon Seller Central Underline Tabs) */
     .stage-tabs {
-      display: flex; gap: 6px; flex-wrap: wrap;
-      margin-bottom: 14px; padding-bottom: 12px;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--border-light);
+      padding-bottom: 0;
     }
     .stage-tab {
-      border: 1px solid var(--border-light); background: #fff;
-      padding: 7px 11px; border-radius: 8px; font-size: 12.5px;
-      font-weight: 600; color: var(--text-secondary); cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 9px 12px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-family: inherit;
+      white-space: nowrap;
+      transition: 0.15s;
     }
+    .stage-tab:hover { color: var(--sc-teal); }
     .stage-tab.active {
-      background: var(--accent-dark); color: #fff; border-color: var(--accent-dark);
+      color: var(--text-primary);
+      border-bottom-color: var(--sc-amber);
     }
     .stage-count {
-      font-size: 11px; padding: 1px 6px; border-radius: 999px;
-      background: var(--bg-subtle); color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #f0f2f2;
+      color: var(--text-secondary);
+      border: 1px solid #e3e6e6;
     }
     .stage-tab.active .stage-count {
-      background: var(--accent-sky); color: var(--text-primary);
+      background: var(--sc-navy);
+      color: #fff;
+      border-color: var(--sc-navy);
     }
 
-    /* Filter Bar */
-    .filter-bar {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    /* Filter Bar & Advanced Filter Panel */
+    .filter-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
     .adv-filter-panel {
       background: var(--bg-subtle);
       border: 1px solid var(--border-light);
-      border-radius: 10px;
+      border-radius: 6px;
       padding: 10px 12px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 8px;
     }
+
     .size-chips-row {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
     }
     .size-chip {
       border: 1px solid var(--border-light);
       background: #fff;
       color: var(--text-secondary);
-      padding: 4px 10px;
-      border-radius: 6px;
+      padding: 3px 9px;
+      border-radius: 4px;
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
     }
+    .size-chip:hover { border-color: var(--sc-teal); color: var(--sc-teal); }
     .size-chip.active {
-      background: var(--accent-dark);
+      background: var(--sc-teal);
       color: #fff;
-      border-color: var(--accent-dark);
+      border-color: var(--sc-teal-dark);
     }
 
     .input-sm, .select-sm {
-      height: 34px; padding: 0 10px; border: 1px solid var(--border-light);
-      border-radius: 8px; font-size: 12.5px; font-family: inherit;
-      background: #fff; color: var(--text-primary); outline: none;
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text-primary);
+      outline: none;
     }
     .input-sm:focus, .select-sm:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 2.5px rgba(153, 213, 246, 0.35);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
+
+    /* Filtered Results Meta Strip */
+    .results-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: #f9fbfb;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .results-count-text {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .results-count-text strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    .active-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--sc-teal-soft);
+      border: 1px solid #b8dce4;
+      color: var(--sc-teal-dark);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .filter-chip button {
+      border: none;
+      background: transparent;
+      color: var(--sc-teal-dark);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 1px;
+      font-weight: 700;
+    }
+    .filter-chip button:hover { color: var(--danger); }
 
     /* Sub-Filter Pills */
     .sub-filter-row {
-      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
-      padding: 8px 10px; background: var(--bg-subtle); border-radius: 8px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #f7fafa;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
     }
     .pill-btn {
-      border: 1px solid var(--border-light); background: #fff;
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px;
-      font-weight: 600; color: var(--text-secondary); cursor: pointer;
+      border: 1px solid var(--border-light);
+      background: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
       font-family: inherit;
     }
+    .pill-btn:hover { border-color: var(--sc-teal); color: var(--sc-teal); }
     .pill-btn.active {
-      background: var(--accent-sky); color: var(--text-primary); border-color: #7ec6ee;
+      background: var(--sc-teal);
+      color: #fff;
+      border-color: var(--sc-teal-dark);
     }
 
-    /* Table */
+    /* Tables */
     .table-wrap {
-      overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px;
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      background: #fff;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-    th {
-      background: var(--bg-subtle); color: var(--text-secondary);
-      font-weight: 600; padding: 9px 11px; border-bottom: 1px solid var(--border-light);
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #f0f2f2;
+      color: #333c3d;
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border-light);
       white-space: nowrap;
     }
-    td {
-      padding: 10px 11px; border-bottom: 1px solid var(--border-light);
+    tbody td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #e7e9ec;
       vertical-align: top;
     }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #fafbfc; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--bg-hover); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
 
     .item-line {
-      padding-bottom: 6px; margin-bottom: 6px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
       border-bottom: 1px dashed var(--border-light);
     }
     .item-line:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
     .sku-tag {
-      font-size: 11px; color: var(--text-secondary);
+      font-size: 11px;
+      color: var(--text-secondary);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       margin-top: 2px;
     }
 
-    .badge {
-      display: inline-block; padding: 2px 7px; border-radius: 5px;
-      font-size: 11px; font-weight: 600;
+    /* Pagination Bar */
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: #f7fafa;
+      border: 1px solid var(--border-light);
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
     }
-    .badge-paid { background: var(--success-bg); color: var(--success); }
-    .badge-cod { background: var(--warning-bg); color: var(--warning); }
-    .badge-info { background: var(--accent-sky-soft); color: #0369a1; border: 1px solid #bae6fd; }
-    .badge-danger { background: var(--danger-bg); color: var(--danger); }
-    .badge-muted { background: var(--bg-subtle); color: var(--text-secondary); }
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .page-indicator {
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
 
-    /* Grid Layouts for Forms */
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .badge-paid { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+    .badge-cod { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+    .badge-info { background: var(--sc-teal-soft); color: var(--sc-teal-dark); border: 1px solid #b8dce4; }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .badge-muted { background: #f0f2f2; color: var(--text-secondary); border: 1px solid #d5d9d9; }
+
+    /* Forms & Stats */
     .form-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px; align-items: end;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      align-items: end;
     }
     .field-block label {
-      display: block; font-size: 11.5px; font-weight: 600;
-      color: var(--text-secondary); margin-bottom: 4px;
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
     }
     .field-block input, .field-block select {
-      width: 100%; height: 36px; padding: 0 10px;
-      border: 1px solid var(--border-light); border-radius: 8px;
-      font-size: 12.5px; font-family: inherit;
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    .field-block input:focus, .field-block select:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
     }
 
-    /* Stats Row */
     .stats-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
     }
     .stat-box {
-      background: var(--bg-card); border: 1px solid var(--border-light);
-      border-radius: 12px; padding: 13px 15px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-left: 3px solid var(--sc-teal);
+      border-radius: 6px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
     }
     .stat-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
-    .stat-val { font-size: 20px; font-weight: 700; margin-top: 3px; }
+    .stat-val { font-size: 20px; font-weight: 700; margin-top: 3px; color: var(--text-primary); }
 
     /* Webhook Setup */
     .webhook-box {
-      display: flex; align-items: center; gap: 8px;
-      background: var(--bg-subtle); border: 1px solid var(--border-light);
-      border-radius: 10px; padding: 8px 10px; margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
     }
     .webhook-input {
-      flex: 1; border: none; background: transparent;
-      font-family: ui-monospace, monospace; font-size: 12.5px; outline: none;
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: ui-monospace, monospace;
+      font-size: 12.5px;
+      outline: none;
     }
     .steps-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
     }
     .step-card {
-      border: 1px solid var(--border-light); border-radius: 10px;
-      padding: 13px; background: #fcfcfd;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 13px;
+      background: #fafafa;
     }
     .step-num {
-      display: inline-flex; width: 22px; height: 22px; border-radius: 6px;
-      background: var(--accent-sky); font-size: 11.5px; font-weight: 700;
-      align-items: center; justify-content: center; margin-bottom: 6px;
+      display: inline-flex;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      background: var(--sc-navy);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
     }
     .step-card h4 { font-size: 13px; margin-bottom: 4px; }
     .step-card p { font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
 
-    /* Modal */
+    /* Toast & Full-Screen Loader */
+    .toast-bar {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      background: var(--sc-navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-left: 4px solid var(--sc-amber);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      display: none;
+      max-width: 400px;
+    }
+    .fullscreen-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(234, 237, 237, 0.78);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .loader-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid var(--border-light);
+      border-top-color: var(--sc-teal);
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; z-index: 60;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 17, 17, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 70;
     }
     .modal-box {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 700px;
-      padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.18);
-      max-height: 90vh; overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      width: 100%;
+      max-width: 720px;
+      padding: 18px 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+      max-height: 90vh;
+      overflow-y: auto;
     }
-    .confirm-box { max-width: 440px; }
+    .confirm-box { max-width: 450px; }
     .confirm-impact {
-      background: var(--warning-bg); border: 1px solid #fde68a;
-      color: #78350f; padding: 11px 13px; border-radius: 9px;
-      font-size: 12.5px; line-height: 1.5; margin: 12px 0 18px;
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: #78350f;
+      padding: 11px 13px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin: 12px 0 16px;
     }
 
-    .empty-state { text-align: center; padding: 34px 16px; color: var(--text-secondary); }
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
     .hidden { display: none !important; }
+
+    @media (max-width: 768px) {
+      .topbar { padding: 10px 14px; flex-wrap: wrap; }
+      .subnav-bar { padding: 0 10px; }
+      .container { padding: 12px 10px 40px; }
+      .header-divider { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -398,19 +791,27 @@
     <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Processing...</div>
   </div>
 
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="topbar-left">
-      <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
-      <div class="store-title-group">
-        <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
-        <span class="domain-pill" id="navStoreDomain">loading...</span>
-        <span class="status-pill pending" id="navStatusBadge">Pending</span>
+  <!-- Amazon Seller Central Style Two-Row Header -->
+  <header class="sc-header">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
+        <div class="store-title-group">
+          <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
+          <span class="header-divider"></span>
+          <span class="domain-pill" id="navStoreDomain">loading...</span>
+          <span class="status-pill pending" id="navStatusBadge">Pending</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn-secondary" id="syncBtn" onclick="loadWorkspaceData(true)">Sync Data</button>
+        <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
       </div>
     </div>
 
-    <div class="topbar-right">
-      <nav class="main-nav">
+    <div class="subnav-bar">
+      <nav class="main-nav" aria-label="Workspace Navigation">
         <button type="button" class="main-tab active" id="navTabOrders" onclick="switchMainSection('orders')">Orders &amp; Production</button>
         <button type="button" class="main-tab" id="navTabListings" onclick="switchMainSection('listings')">Listings &amp; BOM</button>
         <button type="button" class="main-tab" id="navTabFabrics" onclick="switchMainSection('fabrics')">Fabric Stock</button>
@@ -420,8 +821,6 @@
         <button type="button" class="main-tab hidden" id="navTabSettings" onclick="switchMainSection('settings')">Webhook Setup</button>
         <a class="main-tab" id="navTabHelp" href="help.html">Help</a>
       </nav>
-      <button type="button" class="btn-secondary" id="syncBtn" onclick="loadWorkspaceData(true)">Sync</button>
-      <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
     </div>
   </header>
 
@@ -431,7 +830,7 @@
     <!-- =================================================================== -->
     <section id="sectionOrders">
       <div class="card">
-        <div class="stage-tabs">
+        <div class="stage-tabs" role="tablist">
           <button type="button" class="stage-tab active" data-stage="all" onclick="setOrderStageTab('all')">
             All Orders <span class="stage-count" id="cntAll">0</span>
           </button>
@@ -458,75 +857,65 @@
           </button>
         </div>
 
-        <!-- Primary Search, Date & Action Bar -->
-        <div class="filter-bar">
-          <input type="text" id="orderSearchInput" class="input-sm" style="width:220px;" placeholder="Search order #, CUT-0001, SKU, AWB..." oninput="renderActiveOrderView()" />
+        <!-- Primary Search, Date & Context Actions -->
+        <div class="filter-toolbar">
+          <div class="filter-bar" style="margin-bottom:0;">
+            <input type="text" id="orderSearchInput" class="input-sm" style="width:230px;" placeholder="Search order #, name, SKU, AWB..." oninput="onOrderFilterInput()" />
 
-          <select id="skuMatchMode" class="select-sm" title="SKU Search Mode" onchange="renderActiveOrderView()">
-            <option value="exact">SKU: Exact / Any</option>
-            <option value="base">SKU: Base Style (No Size)</option>
-          </select>
+            <select id="skuMatchMode" class="select-sm" title="SKU Search Mode" onchange="onOrderFilterInput()">
+              <option value="exact">SKU: Exact / Any</option>
+              <option value="base">SKU: Base Style (No Size)</option>
+            </select>
 
-          <select id="dateFilterField" class="select-sm" onchange="renderActiveOrderView()">
-            <option value="order_created_at">Order Date (IST)</option>
-            <option value="shopify_updated_at">Shopify Update (IST)</option>
-          </select>
+            <select id="dateFilterField" class="select-sm" onchange="onOrderFilterInput()">
+              <option value="order_created_at">Order Date (IST)</option>
+              <option value="shopify_updated_at">Shopify Update (IST)</option>
+            </select>
 
-          <input type="month" id="monthFilterInput" class="input-sm" title="Filter by Month (IST)" onchange="onMonthFilterChange()" />
-          <input type="date" id="exactDateFilterInput" class="input-sm" title="Filter by Date (IST)" onchange="onExactDateFilterChange()" />
-          <button type="button" class="btn-secondary" onclick="clearAllOrderFilters()">Clear Filters</button>
+            <input type="month" id="monthFilterInput" class="input-sm" title="Filter by Month (IST)" onchange="onMonthFilterChange()" />
+            <input type="date" id="exactDateFilterInput" class="input-sm" title="Filter by Date (IST)" onchange="onExactDateFilterChange()" />
+            <button type="button" class="btn-secondary" onclick="clearCurrentTabFilters()">Clear Tab Filters</button>
+          </div>
 
-          <!-- Context Action Buttons -->
-          <button type="button" id="btnCreatePicklist" class="btn-sky hidden" onclick="openCuttingIssueModal()">
-            + Create Picklist (Cutting Issue)
-          </button>
-          <button type="button" id="btnMarkReadyGood" class="btn-sky hidden" onclick="markSelectedItemsReadyGood()">
-            Mark Ready Good &rarr; Ready
-          </button>
-          <button type="button" id="btnUndoPicklist" class="btn-secondary hidden" onclick="confirmUndoPicklistOrders()">
-            Undo Cutting Issue
-          </button>
-          <button type="button" id="btnUndoReady" class="btn-secondary hidden" onclick="confirmUndoReadyOrders()">
-            Undo Ready &rarr; Cutting
-          </button>
-          <button type="button" id="btnMarkRtoReceived" class="btn-success hidden" onclick="openRtoReceiveModal()">
-            Mark Return Received
-          </button>
-          <button type="button" id="btnUndoRto" class="btn-secondary hidden" onclick="confirmUndoRtoOrders()">
-            Undo RTO Received
-          </button>
+          <div class="action-bar">
+            <button type="button" id="btnCreatePicklist" class="btn-amber hidden" onclick="openCuttingIssueModal()">+ Create Picklist (Cutting Issue)</button>
+            <button type="button" id="btnMarkReadyGood" class="btn-amber hidden" onclick="markSelectedItemsReadyGood()">Mark Ready Good &rarr; Ready</button>
+            <button type="button" id="btnUndoPicklist" class="btn-secondary hidden" onclick="confirmUndoPicklistOrders()">Undo Cutting Issue</button>
+            <button type="button" id="btnUndoReady" class="btn-secondary hidden" onclick="confirmUndoReadyOrders()">Undo Ready &rarr; Cutting</button>
+            <button type="button" id="btnMarkRtoReceived" class="btn-success hidden" onclick="openRtoReceiveModal()">Mark Return Received</button>
+            <button type="button" id="btnUndoRto" class="btn-secondary hidden" onclick="confirmUndoRtoOrders()">Undo RTO Received</button>
 
-          <!-- Exports -->
-          <button type="button" class="btn-secondary" onclick="exportActiveViewPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportActiveViewCsv()">Export CSV</button>
+            <button type="button" class="btn-secondary" onclick="exportActiveViewPdf()">Export PDF</button>
+            <button type="button" class="btn-primary" onclick="exportActiveViewCsv()">Export CSV</button>
+          </div>
         </div>
 
-        <!-- Advanced Filters (Fabric, Payment, Order Type, Multi-Select Size & View Toggle) -->
+        <!-- Advanced Filters (Per-Tab Isolated) -->
         <div class="adv-filter-panel">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <select id="advFabricFilter" class="select-sm" onchange="renderActiveOrderView()">
+          <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+            <select id="advFabricFilter" class="select-sm" onchange="onOrderFilterInput()">
               <option value="all">All Fabrics</option>
             </select>
-            <select id="advPayFilter" class="select-sm" onchange="renderActiveOrderView()">
+            <select id="advPayFilter" class="select-sm" onchange="onOrderFilterInput()">
               <option value="all">All Payments (COD/Prepaid)</option>
               <option value="Prepaid">Prepaid Only</option>
               <option value="COD">COD Only</option>
             </select>
-            <select id="advOrderTypeFilter" class="select-sm" onchange="renderActiveOrderView()">
+            <select id="advOrderTypeFilter" class="select-sm" onchange="onOrderFilterInput()">
               <option value="all">All Order Types</option>
               <option value="single">Single Item Orders</option>
               <option value="multi">Multi-Item Orders</option>
             </select>
-            <select id="advCutNeedFilter" class="select-sm" onchange="renderActiveOrderView()">
+            <select id="advCutNeedFilter" class="select-sm" onchange="onOrderFilterInput()">
               <option value="all">All Stock Status</option>
               <option value="ready">Ready on Shelf</option>
               <option value="cut_needed">Cut Needed</option>
               <option value="unmapped">Unmapped BOM</option>
             </select>
-            <select id="advPicklistFilter" class="select-sm hidden" onchange="renderActiveOrderView()">
+            <select id="advPicklistFilter" class="select-sm hidden" onchange="onOrderFilterInput()">
               <option value="all">All Cutting Slips</option>
             </select>
-            <div style="margin-left:auto; display:flex; gap:6px;">
+            <div style="margin-left:auto; display:flex; gap:5px;">
               <button type="button" class="pill-btn active" id="viewBtnOrders" onclick="setOrderDisplayMode('orders')">Order View</button>
               <button type="button" class="pill-btn" id="viewBtnMatrix" onclick="setOrderDisplayMode('matrix')">SKU Size Matrix</button>
             </div>
@@ -551,72 +940,87 @@
         <div id="subFiltersBar" class="sub-filter-row hidden"></div>
 
         <!-- Picklist Fabric Requirement Summary Box -->
-        <div id="picklistFabricSummary" class="hidden" style="margin-bottom:14px; padding:12px; background:#eef8fe; border:1px solid #bae6fd; border-radius:10px; font-size:12.5px;"></div>
+        <div id="picklistFabricSummary" class="hidden" style="margin-bottom:10px; padding:10px 12px; background:var(--sc-teal-soft); border:1px solid #b8dce4; border-radius:6px; font-size:12.5px;"></div>
 
-        <!-- Standard Orders Table -->
-        <div id="standardOrdersTableWrap" class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:34px;"><input type="checkbox" id="selectAllOrdersChk" onchange="toggleSelectAllOrders(this.checked)" /></th>
-                <th>Order # &amp; Stage</th>
-                <th>Order Date (IST)</th>
-                <th>Last Update (IST)</th>
-                <th>Customer &amp; City</th>
-                <th>Items, SKU, Shelf &amp; Fabric</th>
-                <th>Payment &amp; Total</th>
-                <th>AWB / Shipment Status</th>
-              </tr>
-            </thead>
-            <tbody id="ordersTableBody">
-              <tr><td colspan="8" class="empty-state">Loading orders...</td></tr>
-            </tbody>
-          </table>
+        <!-- Live Filtered Count & Active Filter Chips -->
+        <div class="results-meta-bar">
+          <div class="results-count-text" id="orderResultsCount">Showing 0 orders</div>
+          <div class="active-chips" id="activeFilterChips"></div>
         </div>
 
-        <!-- SKU Size Matrix View (Cutting / Fabric Summary) -->
-        <div id="skuMatrixTableWrap" class="table-wrap hidden">
-          <table>
-            <thead>
-              <tr>
-                <th>Base Style / SKU</th>
-                <th>Mapped Fabric</th>
-                <th class="num">XS</th>
-                <th class="num">S</th>
-                <th class="num">M</th>
-                <th class="num">L</th>
-                <th class="num">XL</th>
-                <th class="num">2XL</th>
-                <th class="num">3XL</th>
-                <th class="num">4XL</th>
-                <th class="num">5XL</th>
-                <th class="num">6XL</th>
-                <th class="num">Other</th>
-                <th class="num">Total Pcs</th>
-                <th class="num">Shelf Ready</th>
-                <th class="num">Cut Needed</th>
-              </tr>
-            </thead>
-            <tbody id="skuMatrixBody"></tbody>
-          </table>
+        <!-- Standard Orders Table -->
+        <div id="standardOrdersTableWrap">
+          <div class="table-wrap" style="border-radius:6px 6px 0 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:34px;"><input type="checkbox" id="selectAllOrdersChk" onchange="toggleSelectAllOrders(this.checked)" /></th>
+                  <th>Order # &amp; Stage</th>
+                  <th>Order Date (IST)</th>
+                  <th>Last Update (IST)</th>
+                  <th>Customer &amp; City</th>
+                  <th>Items, SKU, Shelf &amp; Fabric</th>
+                  <th>Payment &amp; Total</th>
+                  <th>AWB / Shipment Status</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+                <tr><td colspan="8" class="empty-state">Loading orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" id="ordersPagination"></div>
+        </div>
+
+        <!-- SKU Size Matrix View -->
+        <div id="skuMatrixTableWrap" class="hidden">
+          <div class="table-wrap" style="border-radius:6px 6px 0 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Base Style / SKU</th>
+                  <th>Mapped Fabric</th>
+                  <th class="num">XS</th>
+                  <th class="num">S</th>
+                  <th class="num">M</th>
+                  <th class="num">L</th>
+                  <th class="num">XL</th>
+                  <th class="num">2XL</th>
+                  <th class="num">3XL</th>
+                  <th class="num">4XL</th>
+                  <th class="num">5XL</th>
+                  <th class="num">6XL</th>
+                  <th class="num">Other</th>
+                  <th class="num">Total Pcs</th>
+                  <th class="num">Shelf Ready</th>
+                  <th class="num">Cut Needed</th>
+                </tr>
+              </thead>
+              <tbody id="skuMatrixBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" id="matrixPagination"></div>
         </div>
 
         <!-- Item-Level Table (Picklist / Cutting Issue Tab) -->
-        <div id="picklistItemsTableWrap" class="table-wrap hidden">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:34px;"><input type="checkbox" id="selectAllItemsChk" onchange="toggleSelectAllPicklistItems(this.checked)" /></th>
-                <th>Cutting Slip</th>
-                <th>Order #</th>
-                <th>Product, Variant &amp; SKU</th>
-                <th>Qty Breakdown</th>
-                <th>Fabric Hold (Avg &times; Cut Qty)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="picklistItemsBody"></tbody>
-          </table>
+        <div id="picklistItemsTableWrap" class="hidden">
+          <div class="table-wrap" style="border-radius:6px 6px 0 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:34px;"><input type="checkbox" id="selectAllItemsChk" onchange="toggleSelectAllPicklistItems(this.checked)" /></th>
+                  <th>Cutting Slip</th>
+                  <th>Order #</th>
+                  <th>Product, Variant &amp; SKU</th>
+                  <th>Qty Breakdown</th>
+                  <th>Fabric Hold (Avg &times; Cut Qty)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="picklistItemsBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar" id="picklistPagination"></div>
         </div>
       </div>
     </section>
@@ -638,7 +1042,7 @@
           <div class="field-block"><label>Product Title *</label><input type="text" id="lstTitle" placeholder="e.g. Jaipuri Cotton Kurti Set" /></div>
           <div class="field-block"><label>Variant (Size/Color)</label><input type="text" id="lstVarTitle" placeholder="e.g. M / Pink" /></div>
           <div class="field-block"><label>SKU</label><input type="text" id="lstSku" placeholder="e.g. GS-KRT-M" /></div>
-          <div class="field-block"><button type="button" class="btn-primary" style="width:100%;" onclick="saveSingleListing()">Save Listing</button></div>
+          <div class="field-block"><button type="button" class="btn-primary" style="width:100%;height:34px;" onclick="saveSingleListing()">Save Listing</button></div>
         </div>
       </div>
 
@@ -649,18 +1053,22 @@
             <p class="card-subtitle">Link duplicate Shopify listings to one Master SKU (shared stock pool) and map/unmap fabric BOM.</p>
           </div>
           <div class="filter-bar" style="margin-bottom:0;">
-            <select id="listingMapFilter" class="select-sm" onchange="renderListingsTable()">
+            <select id="listingMapFilter" class="select-sm" onchange="listingPage=1; renderListingsTable();">
               <option value="all">All Listings</option>
               <option value="Unmapped">Unmapped BOM Only</option>
               <option value="Mapped">Mapped BOM Only</option>
               <option value="unlinked_sku">Unlinked Master SKU</option>
             </select>
-            <input type="text" id="listingSearchInput" class="input-sm" placeholder="Search product, SKU, ID..." oninput="renderListingsTable()" />
+            <input type="text" id="listingSearchInput" class="input-sm" placeholder="Search product, SKU, ID..." oninput="listingPage=1; renderListingsTable();" />
             <button type="button" class="btn-primary" onclick="exportListingsCsv()">Export CSV</button>
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="results-meta-bar">
+          <div class="results-count-text" id="listingsResultsCount">Showing 0 listings</div>
+        </div>
+
+        <div class="table-wrap" style="border-radius:6px 6px 0 0;">
           <table>
             <thead>
               <tr>
@@ -676,6 +1084,7 @@
             <tbody id="listingsTableBody"></tbody>
           </table>
         </div>
+        <div class="pagination-bar" id="listingsPagination"></div>
       </div>
     </section>
 
@@ -707,7 +1116,7 @@
           </div>
           <div class="field-block"><label>Opening Stock</label><input type="number" step="0.01" id="fabStock" placeholder="0" /></div>
           <div class="field-block"><label>Min Alert Qty</label><input type="number" step="0.01" id="fabAlert" value="50" /></div>
-          <div class="field-block"><button type="button" class="btn-primary" style="width:100%;" onclick="createNewFabric()">Add Fabric</button></div>
+          <div class="field-block"><button type="button" class="btn-primary" style="width:100%;height:34px;" onclick="createNewFabric()">Add Fabric</button></div>
         </div>
       </div>
 
@@ -744,7 +1153,7 @@
             <p class="card-subtitle">Audit-safe log: reversing creates an opposite REVERSAL entry without deleting history.</p>
           </div>
           <div class="filter-bar" style="margin-bottom:0;">
-            <select id="ledgerTypeFilter" class="select-sm" onchange="renderFabricsSection()">
+            <select id="ledgerTypeFilter" class="select-sm" onchange="ledgerPage=1; renderFabricsSection();">
               <option value="all">All Types</option>
               <option value="INWARD">INWARD</option>
               <option value="MANUAL_ADJ">MANUAL_ADJ</option>
@@ -755,7 +1164,12 @@
             </select>
           </div>
         </div>
-        <div class="table-wrap">
+
+        <div class="results-meta-bar">
+          <div class="results-count-text" id="ledgerResultsCount">Showing 0 entries</div>
+        </div>
+
+        <div class="table-wrap" style="border-radius:6px 6px 0 0;">
           <table>
             <thead>
               <tr>
@@ -771,6 +1185,7 @@
             <tbody id="ledgerTableBody"></tbody>
           </table>
         </div>
+        <div class="pagination-bar" id="ledgerPagination"></div>
       </div>
     </section>
 
@@ -797,7 +1212,7 @@
           <div class="step-card"><span class="step-num">4</span><h4>Send Activation Confirmation</h4><p>Notify our admin team via WhatsApp for quick activation.</p></div>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn-primary" onclick="sendActivationConfirmation()">Send WhatsApp Activation Confirmation</button>
+          <button type="button" class="btn-amber" onclick="sendActivationConfirmation()">Send WhatsApp Activation Confirmation</button>
           <button type="button" class="btn-secondary" onclick="loadWorkspaceData(true)">Check Activation Status</button>
         </div>
       </div>
@@ -829,7 +1244,7 @@
     </div>
   </div>
 
-  <!-- RTO RECEIVE MODAL (Optional Shelf Restock) -->
+  <!-- RTO RECEIVE MODAL -->
   <div id="rtoModal" class="modal-backdrop hidden">
     <div class="modal-box confirm-box">
       <h3 class="card-title" style="margin-bottom:6px;">Mark Return / RTO Received</h3>
@@ -868,7 +1283,7 @@
     </div>
   </div>
 
-  <!-- MASTER SKU LINK MODAL (Suggest -> Review -> Approve) -->
+  <!-- MASTER SKU LINK MODAL -->
   <div id="skuLinkModal" class="modal-backdrop hidden">
     <div class="modal-box confirm-box">
       <div class="card-header" style="margin-bottom:8px;">
@@ -878,7 +1293,7 @@
         </div>
         <button type="button" class="btn-secondary" onclick="closeSkuLinkModal()">Close</button>
       </div>
-      <div id="skuSuggestionBanner" class="confirm-impact hidden" style="background:var(--accent-sky-soft);border-color:#bae6fd;color:#0369a1;margin:8px 0 12px;"></div>
+      <div id="skuSuggestionBanner" class="confirm-impact hidden" style="background:var(--sc-teal-soft);border-color:#b8dce4;color:var(--sc-teal-dark);margin:8px 0 12px;"></div>
       <div class="field-block" style="margin-bottom:16px;">
         <label>Master SKU (Exact Shared Code) *</label>
         <input type="text" id="skuLinkInput" placeholder="e.g. KURTA-PINK-L" list="masterSkuDatalist" />
@@ -894,7 +1309,7 @@
     </div>
   </div>
 
-  <!-- STYLED YES / NO CONFIRMATION WARNING MODAL (All Undo / Reverse Actions) -->
+  <!-- STYLED YES / NO CONFIRMATION MODAL -->
   <div id="confirmModal" class="modal-backdrop hidden">
     <div class="modal-box confirm-box">
       <h3 class="card-title" id="confirmModalTitle">Confirm Reverse Action</h3>
@@ -906,7 +1321,7 @@
     </div>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Toast -->
   <div id="toastBar" class="toast-bar"></div>
 
   <script>
@@ -921,6 +1336,8 @@
     const ADMIN_WHATSAPP_NUMBER = "919602332666";
 
     const CACHE_KEY = "kst_workspace_cache_v2";
+    const STAGE_KEYS = ['all', 'unfulfilled', 'picklist', 'ready_to_process', 'fulfilled', 'delivered', 'return', 'cancelled'];
+    const PAGE_SIZE_OPTIONS = [25, 50, 100, 250, 500];
 
     let clientSession = null;
     let state = {
@@ -929,25 +1346,51 @@
       ready_stock_ledger: [], ad_spend: []
     };
 
+    // Per-tab isolated filter & pagination state
+    function createDefaultTabFilter(stage) {
+      return {
+        search: '',
+        skuMode: 'exact',
+        dateField: 'order_created_at',
+        month: '',
+        exactDate: '',
+        fabric: 'all',
+        pay: 'all',
+        orderType: 'all',
+        cutNeed: 'all',
+        picklistCode: 'all',
+        sizes: [],
+        subFilter: stage === 'return' ? 'PENDING_RTO' : 'ALL',
+        displayMode: 'orders',
+        page: 1,
+        pageSize: 50
+      };
+    }
+
+    const tabFilters = {};
+    STAGE_KEYS.forEach(k => { tabFilters[k] = createDefaultTabFilter(k); });
+
     let activeOrderStage = 'all';
-    let activeSubFilter = 'ALL';
-    let orderDisplayMode = 'orders'; // 'orders' | 'matrix'
-    let selectedSizes = new Set();
+    let listingPage = 1, listingPageSize = 50;
+    let ledgerPage = 1, ledgerPageSize = 50;
+
     let activeBomListing = null;
     let activeSkuListing = null;
     let pendingCutOrderIds = [];
     let pendingRtoOrderIds = [];
     let confirmCallback = null;
 
-    // 1. Init Workspace
+    // =========================================================================
+    // INIT WORKSPACE
+    // =========================================================================
     (function initWorkspace() {
       try {
         const raw = localStorage.getItem('kst_client_session');
-        if (!raw) return (window.location.replace('index.html'));
+        if (!raw) return window.location.replace('index.html');
         clientSession = JSON.parse(raw);
         if (!clientSession || !clientSession.client_id || !clientSession.store_domain || !clientSession.session_token) {
           localStorage.removeItem('kst_client_session');
-          return (window.location.replace('index.html'));
+          return window.location.replace('index.html');
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -962,7 +1405,6 @@
 
         applyAccountLockState(clientSession.status);
 
-        // Try loading from browser sessionStorage first to save GAS UrlFetchApp quota
         const cached = sessionStorage.getItem(CACHE_KEY);
         if (cached && String(clientSession.status || '').toLowerCase() === 'active') {
           try {
@@ -980,6 +1422,9 @@
       }
     })();
 
+    // =========================================================================
+    // LOADER, TOAST & CONFIRM MODAL
+    // =========================================================================
     function showLoader(text = "Processing...") {
       document.getElementById('loaderText').textContent = text;
       document.getElementById('fullScreenLoader').classList.remove('hidden');
@@ -1040,8 +1485,9 @@
       });
     }
 
+    // Safe API Call with non-JSON / HTML error protection
     async function apiCall(payload) {
-      if (!GAS_API_URL || GAS_API_URL.includes('YOUR_DEPLOYMENT_ID') || GAS_API_URL.includes('/s//exec')) {
+      if (!GAS_API_URL || GAS_API_URL.includes('YOUR_DEPLOYMENT_ID') || GAS_API_URL.includes('/s/-/exec') || GAS_API_URL.includes('/s//exec')) {
         throw new Error('Please paste your valid GAS_API_URL in dashboard.html');
       }
       const res = await fetch(GAS_API_URL, {
@@ -1052,7 +1498,13 @@
           session_token: clientSession.session_token
         }, payload))
       });
-      const json = await res.json();
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Server returned an unexpected response. Please retry or check GAS deployment.');
+      }
       if (!json.success && json.message && json.message.toLowerCase().includes('session')) {
         logoutClient();
         throw new Error(json.message);
@@ -1068,10 +1520,6 @@
 
       try {
         const res = await apiCall({ action: 'get_workspace_data' });
-        btn.disabled = false;
-        btn.textContent = 'Sync';
-        hideLoader();
-
         if (!res.success) return showToast(res.message || 'Sync failed');
 
         if (res.webhook_url) {
@@ -1089,15 +1537,21 @@
         sessionStorage.setItem(CACHE_KEY, JSON.stringify({ client_id: clientSession.client_id, ts: Date.now(), data: res }));
         applyWorkspaceData(res);
       } catch (err) {
-        btn.disabled = false;
-        btn.textContent = 'Sync';
-        hideLoader();
         showToast('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sync Data';
+        hideLoader();
       }
     }
 
     function applyWorkspaceData(res) {
-      state.orders = res.orders || [];
+      state.orders = (res.orders || []).map(o => {
+        if (typeof o.rawjs === 'string') {
+          try { o.rawjs = JSON.parse(o.rawjs); } catch (e) { o.rawjs = {}; }
+        }
+        return o;
+      });
       state.order_items = res.order_items || [];
       state.listings = res.listings || [];
       state.fabrics = res.fabrics || [];
@@ -1112,6 +1566,7 @@
       state.ad_spend = res.ad_spend || [];
 
       populateDynamicFilterDropdowns();
+      syncControlsFromTabState();
       updateStageCounts();
       renderActiveOrderView();
       renderListingsTable();
@@ -1120,22 +1575,59 @@
 
     function populateDynamicFilterDropdowns() {
       const fabSel = document.getElementById('advFabricFilter');
-      const prevFab = fabSel.value;
       fabSel.innerHTML = '<option value="all">All Fabrics</option>' +
         state.fabrics.map(f => `<option value="${escapeHtml(f.fabric_name)}">${escapeHtml(f.fabric_name)}</option>`).join('');
-      if (state.fabrics.some(f => f.fabric_name === prevFab)) fabSel.value = prevFab;
 
       const pickSel = document.getElementById('advPicklistFilter');
-      const prevPick = pickSel.value;
       const codes = Array.from(new Set(state.orders.map(o => o.picklist_code).filter(Boolean))).sort().reverse();
       pickSel.innerHTML = '<option value="all">All Cutting Slips</option>' +
         codes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      if (codes.includes(prevPick)) pickSel.value = prevPick;
     }
 
     // =========================================================================
-    // SKU, SIZE, SHELF STOCK & STAGE HELPERS
+    // ROBUST HELPERS (CUSTOMER NAME, DATE, SKU, SIZE, SHELF, STAGE)
     // =========================================================================
+    function getRawObj(o) {
+      if (!o || !o.rawjs) return {};
+      if (typeof o.rawjs === 'object') return o.rawjs;
+      try { return JSON.parse(o.rawjs) || {}; } catch (e) { return {}; }
+    }
+
+    function getCustName(o) {
+      if (!o) return 'Customer';
+      const r = getRawObj(o);
+      const joinName = (a) => a ? `${a.first_name || ''} ${a.last_name || ''}`.trim() : '';
+
+      const candidates = [
+        o.customer_name,
+        o.shipping_name,
+        r.shipping_address && r.shipping_address.name,
+        joinName(r.shipping_address),
+        r.billing_address && r.billing_address.name,
+        joinName(r.billing_address),
+        r.customer && joinName(r.customer),
+        r.customer && r.customer.default_address && r.customer.default_address.name,
+        r.customer && r.customer.default_address && joinName(r.customer.default_address),
+        o.first_name || o.last_name ? joinName(o) : '',
+        o.customer_email,
+        r.email,
+        r.contact_email,
+        r.phone
+      ];
+      for (const c of candidates) {
+        const clean = String(c || '').trim();
+        if (clean && clean.toLowerCase() !== 'null' && clean.toLowerCase() !== 'undefined') return clean;
+      }
+      return 'Guest Customer';
+    }
+
+    function getCustCityState(o) {
+      const r = getRawObj(o);
+      const city = o.shipping_city || (r.shipping_address && r.shipping_address.city) || (r.billing_address && r.billing_address.city) || '';
+      const st = o.shipping_state || (r.shipping_address && r.shipping_address.province) || (r.billing_address && r.billing_address.province) || '';
+      return `${city} ${st}`.trim();
+    }
+
     const SIZE_TOKENS = ['6XL', '5XL', '4XL', '3XL', '2XL', 'XXL', 'XL', 'XS', 'S', 'M', 'L', 'FREE'];
 
     function extractSizeFromItem(it) {
@@ -1180,7 +1672,7 @@
 
     function getPaymentMode(o) {
       if (o.payment_mode) return o.payment_mode;
-      const r = o.rawjs || {};
+      const r = getRawObj(o);
       const fin = String(o.financial_status || r.financial_status || '').toLowerCase();
       const gw = String(o.payment_gateway || (Array.isArray(r.payment_gateway_names) ? r.payment_gateway_names.join(',') : '')).toLowerCase();
       if (gw.includes('cod') || gw.includes('cash') || fin === 'pending') return 'COD';
@@ -1197,7 +1689,7 @@
     }
 
     function getEffectiveStage(o) {
-      const r = o.rawjs || {};
+      const r = getRawObj(o);
       if (r.cancelled_at || o.erp_stage === 'cancelled') return 'cancelled';
       if (isRtoOrder(o)) return 'return';
       const ss = String(o.shipment_status || '').toLowerCase();
@@ -1210,7 +1702,9 @@
 
     function formatIST(isoStr) {
       if (!isoStr) return '—';
-      return new Date(isoStr).toLocaleString('en-IN', {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '—';
+      return d.toLocaleString('en-IN', {
         timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit', hour12: true
       });
@@ -1218,61 +1712,167 @@
 
     function getISTDateParts(isoStr) {
       if (!isoStr) return { yyyyMm: '', yyyyMmDd: '' };
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return { yyyyMm: '', yyyyMmDd: '' };
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).formatToParts(new Date(isoStr));
+      }).formatToParts(d);
       const map = {};
       parts.forEach(p => { map[p.type] = p.value; });
       return { yyyyMm: `${map.year}-${map.month}`, yyyyMmDd: `${map.year}-${map.month}-${map.day}` };
     }
 
     // =========================================================================
-    // FILTERS & VIEW SWITCHING
+    // PER-TAB ISOLATED FILTERS & PAGINATION
     // =========================================================================
+    function getCurFilter() { return tabFilters[activeOrderStage]; }
+
+    function saveControlsToTabState() {
+      const f = getCurFilter();
+      f.search = document.getElementById('orderSearchInput').value || '';
+      f.skuMode = document.getElementById('skuMatchMode').value || 'exact';
+      f.dateField = document.getElementById('dateFilterField').value || 'order_created_at';
+      f.month = document.getElementById('monthFilterInput').value || '';
+      f.exactDate = document.getElementById('exactDateFilterInput').value || '';
+      f.fabric = document.getElementById('advFabricFilter').value || 'all';
+      f.pay = document.getElementById('advPayFilter').value || 'all';
+      f.orderType = document.getElementById('advOrderTypeFilter').value || 'all';
+      f.cutNeed = document.getElementById('advCutNeedFilter').value || 'all';
+      f.picklistCode = document.getElementById('advPicklistFilter').value || 'all';
+    }
+
+    function syncControlsFromTabState() {
+      const f = getCurFilter();
+      document.getElementById('orderSearchInput').value = f.search;
+      document.getElementById('skuMatchMode').value = f.skuMode;
+      document.getElementById('dateFilterField').value = f.dateField;
+      document.getElementById('monthFilterInput').value = f.month;
+      document.getElementById('exactDateFilterInput').value = f.exactDate;
+
+      const fabSel = document.getElementById('advFabricFilter');
+      fabSel.value = Array.from(fabSel.options).some(opt => opt.value === f.fabric) ? f.fabric : 'all';
+      document.getElementById('advPayFilter').value = f.pay;
+      document.getElementById('advOrderTypeFilter').value = f.orderType;
+      document.getElementById('advCutNeedFilter').value = f.cutNeed;
+
+      const pickSel = document.getElementById('advPicklistFilter');
+      pickSel.value = Array.from(pickSel.options).some(opt => opt.value === f.picklistCode) ? f.picklistCode : 'all';
+
+      const sizeSet = new Set(f.sizes);
+      document.querySelectorAll('.size-chip').forEach(b => b.classList.toggle('active', sizeSet.has(b.dataset.size)));
+      document.getElementById('viewBtnOrders').classList.toggle('active', f.displayMode === 'orders');
+      document.getElementById('viewBtnMatrix').classList.toggle('active', f.displayMode === 'matrix');
+    }
+
+    function onOrderFilterInput() {
+      saveControlsToTabState();
+      getCurFilter().page = 1;
+      resetHeaderCheckboxes();
+      renderActiveOrderView();
+    }
+
     function onMonthFilterChange() {
       if (document.getElementById('monthFilterInput').value) document.getElementById('exactDateFilterInput').value = '';
-      renderActiveOrderView();
+      onOrderFilterInput();
     }
+
     function onExactDateFilterChange() {
       if (document.getElementById('exactDateFilterInput').value) document.getElementById('monthFilterInput').value = '';
-      renderActiveOrderView();
+      onOrderFilterInput();
     }
+
     function toggleSizeChip(btn) {
+      const f = getCurFilter();
       const sz = btn.dataset.size;
-      if (selectedSizes.has(sz)) { selectedSizes.delete(sz); btn.classList.remove('active'); }
-      else { selectedSizes.add(sz); btn.classList.add('active'); }
+      const idx = f.sizes.indexOf(sz);
+      if (idx >= 0) { f.sizes.splice(idx, 1); btn.classList.remove('active'); }
+      else { f.sizes.push(sz); btn.classList.add('active'); }
+      f.page = 1;
+      resetHeaderCheckboxes();
       renderActiveOrderView();
     }
-    function clearAllOrderFilters() {
-      document.getElementById('orderSearchInput').value = '';
-      document.getElementById('skuMatchMode').value = 'exact';
-      document.getElementById('monthFilterInput').value = '';
-      document.getElementById('exactDateFilterInput').value = '';
-      document.getElementById('advFabricFilter').value = 'all';
-      document.getElementById('advPayFilter').value = 'all';
-      document.getElementById('advOrderTypeFilter').value = 'all';
-      document.getElementById('advCutNeedFilter').value = 'all';
-      document.getElementById('advPicklistFilter').value = 'all';
-      selectedSizes.clear();
-      document.querySelectorAll('.size-chip').forEach(b => b.classList.remove('active'));
+
+    function clearCurrentTabFilters() {
+      const prevSize = getCurFilter().pageSize;
+      const prevMode = getCurFilter().displayMode;
+      tabFilters[activeOrderStage] = createDefaultTabFilter(activeOrderStage);
+      tabFilters[activeOrderStage].pageSize = prevSize;
+      tabFilters[activeOrderStage].displayMode = prevMode;
+      syncControlsFromTabState();
+      resetHeaderCheckboxes();
       renderActiveOrderView();
+    }
+
+    function removeFilterChip(key, val) {
+      const f = getCurFilter();
+      if (key === 'search') f.search = '';
+      else if (key === 'month') f.month = '';
+      else if (key === 'exactDate') f.exactDate = '';
+      else if (key === 'fabric') f.fabric = 'all';
+      else if (key === 'pay') f.pay = 'all';
+      else if (key === 'orderType') f.orderType = 'all';
+      else if (key === 'cutNeed') f.cutNeed = 'all';
+      else if (key === 'picklistCode') f.picklistCode = 'all';
+      else if (key === 'size') f.sizes = f.sizes.filter(s => s !== val);
+      else if (key === 'subFilter') f.subFilter = (activeOrderStage === 'return') ? 'PENDING_RTO' : 'ALL';
+      f.page = 1;
+      syncControlsFromTabState();
+      resetHeaderCheckboxes();
+      renderActiveOrderView();
+    }
+
+    function renderActiveFilterChips(shownCount, totalInTab, labelWord) {
+      const f = getCurFilter();
+      const countEl = document.getElementById('orderResultsCount');
+      const chipsEl = document.getElementById('activeFilterChips');
+
+      const chips = [];
+      if (f.search.trim()) chips.push({ k: 'search', t: `Search: "${f.search.trim()}"` });
+      if (f.month) chips.push({ k: 'month', t: `Month: ${f.month}` });
+      if (f.exactDate) chips.push({ k: 'exactDate', t: `Date: ${f.exactDate}` });
+      if (f.fabric !== 'all') chips.push({ k: 'fabric', t: `Fabric: ${f.fabric}` });
+      if (f.pay !== 'all') chips.push({ k: 'pay', t: `Pay: ${f.pay}` });
+      if (f.orderType !== 'all') chips.push({ k: 'orderType', t: f.orderType === 'single' ? 'Single Item' : 'Multi-Item' });
+      if (f.cutNeed !== 'all') chips.push({ k: 'cutNeed', t: `Stock: ${f.cutNeed}` });
+      if (f.picklistCode !== 'all') chips.push({ k: 'picklistCode', t: `Slip: ${f.picklistCode}` });
+      f.sizes.forEach(sz => chips.push({ k: 'size', v: sz, t: `Size: ${sz}` }));
+      if ((activeOrderStage === 'fulfilled' && f.subFilter !== 'ALL') || (activeOrderStage === 'return' && f.subFilter !== 'ALL')) {
+        chips.push({ k: 'subFilter', t: `Status: ${f.subFilter}` });
+      }
+
+      const isFiltered = shownCount !== totalInTab || chips.length > 0;
+      countEl.innerHTML = isFiltered
+        ? `<strong>${shownCount}</strong> filtered ${labelWord} <span style="color:var(--text-muted);">(out of ${totalInTab} in tab)</span>`
+        : `<strong>${shownCount}</strong> ${labelWord} in this tab`;
+
+      chipsEl.innerHTML = chips.map(c =>
+        `<span class="filter-chip">${escapeHtml(c.t)} <button type="button" aria-label="Remove filter" onclick="removeFilterChip('${c.k}','${escapeHtml(c.v || '')}')">&times;</button></span>`
+      ).join('');
     }
 
     function setOrderDisplayMode(mode) {
-      orderDisplayMode = mode;
+      const f = getCurFilter();
+      f.displayMode = mode;
+      f.page = 1;
       document.getElementById('viewBtnOrders').classList.toggle('active', mode === 'orders');
       document.getElementById('viewBtnMatrix').classList.toggle('active', mode === 'matrix');
+      resetHeaderCheckboxes();
       renderActiveOrderView();
     }
 
+    function resetHeaderCheckboxes() {
+      const c1 = document.getElementById('selectAllOrdersChk');
+      const c2 = document.getElementById('selectAllItemsChk');
+      if (c1) c1.checked = false;
+      if (c2) c2.checked = false;
+    }
+
     function matchesDateFilters(orderObj) {
-      const monthVal = document.getElementById('monthFilterInput').value;
-      const dateVal = document.getElementById('exactDateFilterInput').value;
-      if (!monthVal && !dateVal) return true;
-      const field = document.getElementById('dateFilterField').value;
-      const ist = getISTDateParts(orderObj[field] || orderObj.order_created_at);
-      if (dateVal) return ist.yyyyMmDd === dateVal;
-      if (monthVal) return ist.yyyyMm === monthVal;
+      const f = getCurFilter();
+      if (!f.month && !f.exactDate) return true;
+      const ist = getISTDateParts(orderObj[f.dateField] || orderObj.order_created_at);
+      if (f.exactDate) return ist.yyyyMmDd === f.exactDate;
+      if (f.month) return ist.yyyyMm === f.month;
       return true;
     }
 
@@ -1294,7 +1894,6 @@
 
     function setOrderStageTab(stage) {
       activeOrderStage = stage;
-      activeSubFilter = (stage === 'return') ? 'PENDING_RTO' : 'ALL';
       document.querySelectorAll('.stage-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.stage === stage));
 
       document.getElementById('btnCreatePicklist').classList.toggle('hidden', stage !== 'unfulfilled');
@@ -1307,12 +1906,56 @@
       document.getElementById('picklistFabricSummary').classList.toggle('hidden', stage !== 'picklist');
       document.getElementById('advPicklistFilter').classList.toggle('hidden', stage !== 'picklist' && stage !== 'ready_to_process');
 
+      syncControlsFromTabState();
+      resetHeaderCheckboxes();
       renderActiveOrderView();
     }
 
+    function setSubFilter(st) {
+      const f = getCurFilter();
+      f.subFilter = st;
+      f.page = 1;
+      resetHeaderCheckboxes();
+      renderActiveOrderView();
+    }
+
+    // Reusable Pagination Renderer
+    function renderPaginationBar(containerId, totalItems, curPage, pageSize, onPageFnName, onSizeFnName) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      const safePage = Math.min(Math.max(1, curPage), totalPages);
+      const start = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+      const end = Math.min(totalItems, safePage * pageSize);
+
+      const opts = PAGE_SIZE_OPTIONS.map(n => `<option value="${n}" ${n === pageSize ? 'selected' : ''}>${n} / page</option>`).join('');
+      el.innerHTML = `
+        <div>Showing <strong>${start}–${end}</strong> of <strong>${totalItems}</strong></div>
+        <div class="pagination-controls">
+          <select class="select-sm" style="height:28px;font-size:12px;" onchange="${onSizeFnName}(Number(this.value))">${opts}</select>
+          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="${onPageFnName}(1)">&laquo;</button>
+          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="${onPageFnName}(${safePage - 1})">Prev</button>
+          <span class="page-indicator">Page ${safePage} / ${totalPages}</span>
+          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="${onPageFnName}(${safePage + 1})">Next</button>
+          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="${onPageFnName}(${totalPages})">&raquo;</button>
+        </div>
+      `;
+    }
+
+    function changeOrderPage(p) { getCurFilter().page = p; resetHeaderCheckboxes(); renderActiveOrderView(); }
+    function changeOrderPageSize(sz) { getCurFilter().pageSize = sz; getCurFilter().page = 1; resetHeaderCheckboxes(); renderActiveOrderView(); }
+    function changeListingPage(p) { listingPage = p; renderListingsTable(); }
+    function changeListingPageSize(sz) { listingPageSize = sz; listingPage = 1; renderListingsTable(); }
+    function changeLedgerPage(p) { ledgerPage = p; renderFabricsSection(); }
+    function changeLedgerPageSize(sz) { ledgerPageSize = sz; ledgerPage = 1; renderFabricsSection(); }
+
+    // =========================================================================
+    // ORDER VIEWS (STANDARD, MATRIX, PICKLIST)
+    // =========================================================================
     function renderActiveOrderView() {
-      const isPicklist = activeOrderStage === 'picklist' && orderDisplayMode !== 'matrix';
-      const isMatrix = orderDisplayMode === 'matrix';
+      const f = getCurFilter();
+      const isPicklist = activeOrderStage === 'picklist' && f.displayMode !== 'matrix';
+      const isMatrix = f.displayMode === 'matrix';
 
       document.getElementById('standardOrdersTableWrap').classList.toggle('hidden', isPicklist || isMatrix);
       document.getElementById('picklistItemsTableWrap').classList.toggle('hidden', !isPicklist);
@@ -1323,59 +1966,59 @@
       else renderStandardOrdersTable();
     }
 
+    function getStageTotalOrdersCount() {
+      if (activeOrderStage === 'all') return state.orders.length;
+      return state.orders.filter(o => getEffectiveStage(o) === activeOrderStage).length;
+    }
+
     function getFilteredStandardOrders() {
-      const query = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
-      const skuMode = document.getElementById('skuMatchMode').value;
-      const fabFilter = document.getElementById('advFabricFilter').value;
-      const payFilter = document.getElementById('advPayFilter').value;
-      const typeFilter = document.getElementById('advOrderTypeFilter').value;
-      const cutFilter = document.getElementById('advCutNeedFilter').value;
-      const pickFilter = document.getElementById('advPicklistFilter').value;
+      const f = getCurFilter();
+      const query = f.search.trim().toLowerCase();
+      const sizeSet = new Set(f.sizes);
 
       let list = state.orders.filter(o => {
         const eff = getEffectiveStage(o);
         if (activeOrderStage !== 'all' && eff !== activeOrderStage) return false;
         if (!matchesDateFilters(o)) return false;
-        if (payFilter !== 'all' && getPaymentMode(o) !== payFilter) return false;
-        if ((activeOrderStage === 'picklist' || activeOrderStage === 'ready_to_process') && pickFilter !== 'all' && o.picklist_code !== pickFilter) return false;
+        if (f.pay !== 'all' && getPaymentMode(o) !== f.pay) return false;
+        if ((activeOrderStage === 'picklist' || activeOrderStage === 'ready_to_process') && f.picklistCode !== 'all' && o.picklist_code !== f.picklistCode) return false;
 
         const items = getOrderItemsForOrder(o.order_id);
-        if (typeFilter === 'single' && items.length !== 1) return false;
-        if (typeFilter === 'multi' && items.length < 2) return false;
+        if (f.orderType === 'single' && items.length !== 1) return false;
+        if (f.orderType === 'multi' && items.length < 2) return false;
 
-        if (selectedSizes.size > 0 && !items.some(it => selectedSizes.has(extractSizeFromItem(it)))) return false;
+        if (sizeSet.size > 0 && !items.some(it => sizeSet.has(extractSizeFromItem(it)))) return false;
 
-        if (fabFilter !== 'all') {
-          const hasFab = items.some(it => getMatchedBomsForItem(it).some(b => b.fabric_name === fabFilter));
-          if (!hasFab) return false;
+        if (f.fabric !== 'all') {
+          if (!items.some(it => getMatchedBomsForItem(it).some(b => b.fabric_name === f.fabric))) return false;
         }
 
-        if (cutFilter === 'unmapped' && !items.some(it => getMatchedBomsForItem(it).length === 0)) return false;
-        if (cutFilter === 'ready' && !items.every(it => getShelfQtyForMaster(it.master_sku || it.sku) >= Number(it.ordered_qty || 1))) return false;
-        if (cutFilter === 'cut_needed' && !items.some(it => getShelfQtyForMaster(it.master_sku || it.sku) < Number(it.ordered_qty || 1))) return false;
+        if (f.cutNeed === 'unmapped' && !items.some(it => getMatchedBomsForItem(it).length === 0)) return false;
+        if (f.cutNeed === 'ready' && !items.every(it => getShelfQtyForMaster(it.master_sku || it.sku) >= Number(it.ordered_qty || 1))) return false;
+        if (f.cutNeed === 'cut_needed' && !items.some(it => getShelfQtyForMaster(it.master_sku || it.sku) < Number(it.ordered_qty || 1))) return false;
 
         return true;
       });
 
       if (activeOrderStage === 'fulfilled') {
         renderFulfilledStatusPills(list);
-        if (activeSubFilter !== 'ALL') list = list.filter(o => (o.shipment_status || 'untracked').toLowerCase() === activeSubFilter);
+        if (f.subFilter !== 'ALL') list = list.filter(o => (o.shipment_status || 'untracked').toLowerCase() === f.subFilter);
       } else if (activeOrderStage === 'return') {
         renderReturnSubPills(list);
-        if (activeSubFilter === 'PENDING_RTO') list = list.filter(o => !isRtoReceived(o));
-        else if (activeSubFilter === 'RECEIVED_RTO') list = list.filter(o => isRtoReceived(o));
+        if (f.subFilter === 'PENDING_RTO') list = list.filter(o => !isRtoReceived(o));
+        else if (f.subFilter === 'RECEIVED_RTO') list = list.filter(o => isRtoReceived(o));
       }
 
       if (query) {
         list = list.filter(o => {
-          const r = o.rawjs || {};
+          const r = getRawObj(o);
           const items = getOrderItemsForOrder(o.order_id);
           const ordName = String(r.name || (items[0] && items[0].order_number) || o.order_id).toLowerCase();
           const cutCode = String(o.picklist_code || '').toLowerCase();
           const awb = String(o.awb_number || '').toLowerCase();
-          const cust = `${getCustName(o)} ${o.shipping_city || ''}`.toLowerCase();
+          const cust = `${getCustName(o)} ${getCustCityState(o)}`.toLowerCase();
           const itemHay = items.map(it => {
-            const skuTxt = skuMode === 'base' ? getBaseSku(it.sku) : (it.sku || '');
+            const skuTxt = f.skuMode === 'base' ? getBaseSku(it.sku) : (it.sku || '');
             return `${it.title || ''} ${skuTxt} ${it.master_sku || ''}`;
           }).join(' ').toLowerCase();
           return ordName.includes(query) || cutCode.includes(query) || awb.includes(query) || cust.includes(query) || itemHay.includes(query);
@@ -1385,42 +2028,52 @@
     }
 
     function renderStandardOrdersTable() {
+      const f = getCurFilter();
       const tbody = document.getElementById('ordersTableBody');
       const list = getFilteredStandardOrders();
-      if (list.length === 0) {
+      renderActiveFilterChips(list.length, getStageTotalOrdersCount(), 'order(s)');
+
+      const totalPages = Math.max(1, Math.ceil(list.length / f.pageSize));
+      if (f.page > totalPages) f.page = totalPages;
+      const pageRows = list.slice((f.page - 1) * f.pageSize, f.page * f.pageSize);
+
+      if (!pageRows.length) {
         tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No orders found matching current filters.</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = pageRows.map(o => {
+          const r = getRawObj(o);
+          const items = getOrderItemsForOrder(o.order_id);
+          const eff = getEffectiveStage(o);
+          const ordName = escapeHtml(r.name || (items[0] && items[0].order_number) || `#${o.order_id}`);
+          const stageBadge = getStageBadgeHtml(eff, o.picklist_code, isRtoReceived(o));
+          const payMode = getPaymentMode(o);
+          const isPaid = payMode === 'Prepaid';
+          const total = `INR ${Number(o.total_price || r.total_price || 0).toFixed(2)}`;
+          const origShip = String(o.shipment_status || '').trim();
+          const awbHtml = (o.awb_number || origShip)
+            ? `<div><strong>${escapeHtml(o.awb_number || '—')}</strong></div>${origShip ? `<span class="badge badge-info" style="margin-top:3px;">${escapeHtml(origShip)}</span>` : ''}`
+            : `<span style="color:var(--text-muted);">No AWB</span>`;
+
+          return `
+            <tr>
+              <td><input type="checkbox" class="order-select-chk" value="${escapeHtml(o.order_id)}" data-rto-rec="${isRtoReceived(o) ? '1' : '0'}" /></td>
+              <td><strong>${ordName}</strong><div style="margin-top:4px;">${stageBadge}</div></td>
+              <td style="white-space:nowrap;">${formatIST(o.order_created_at)}</td>
+              <td style="white-space:nowrap;">${formatIST(o.shopify_updated_at)}</td>
+              <td><strong>${escapeHtml(getCustName(o))}</strong><div style="color:var(--text-secondary);font-size:11.5px;">${escapeHtml(getCustCityState(o))}</div></td>
+              <td>${buildOrderItemsHtml(items)}</td>
+              <td style="white-space:nowrap;"><span class="badge ${isPaid ? 'badge-paid' : 'badge-cod'}">${escapeHtml(payMode.toUpperCase())}</span><div style="margin-top:4px;"><strong>${total}</strong></div></td>
+              <td>${awbHtml}</td>
+            </tr>
+          `;
+        }).join('');
       }
-
-      tbody.innerHTML = list.map(o => {
-        const items = getOrderItemsForOrder(o.order_id);
-        const eff = getEffectiveStage(o);
-        const ordName = escapeHtml((o.rawjs && o.rawjs.name) || (items[0] && items[0].order_number) || `#${o.order_id}`);
-        const stageBadge = getStageBadgeHtml(eff, o.picklist_code, isRtoReceived(o));
-        const payMode = getPaymentMode(o);
-        const isPaid = payMode === 'Prepaid';
-        const total = `INR ${Number(o.total_price || (o.rawjs && o.rawjs.total_price) || 0).toFixed(2)}`;
-        const origShip = String(o.shipment_status || '').trim();
-        const awbHtml = (o.awb_number || origShip)
-          ? `<div><strong>${escapeHtml(o.awb_number || '—')}</strong></div>${origShip ? `<span class="badge badge-info">${escapeHtml(origShip)}</span>` : ''}`
-          : `<span style="color:#94a3b8;">No AWB</span>`;
-
-        return `
-          <tr>
-            <td><input type="checkbox" class="order-select-chk" value="${escapeHtml(o.order_id)}" data-rto-rec="${isRtoReceived(o) ? '1' : '0'}" /></td>
-            <td><strong>${ordName}</strong><div style="margin-top:4px;">${stageBadge}</div></td>
-            <td>${formatIST(o.order_created_at)}</td>
-            <td>${formatIST(o.shopify_updated_at)}</td>
-            <td><strong>${escapeHtml(getCustName(o))}</strong><div style="color:#64748b;font-size:11.5px;">${escapeHtml(o.shipping_city || '')} ${escapeHtml(o.shipping_state || '')}</div></td>
-            <td>${buildOrderItemsHtml(items)}</td>
-            <td><span class="badge ${isPaid ? 'badge-paid' : 'badge-cod'}">${escapeHtml(payMode.toUpperCase())}</span><div style="margin-top:4px;"><strong>${total}</strong></div></td>
-            <td>${awbHtml}</td>
-          </tr>
-        `;
-      }).join('');
+      renderPaginationBar('ordersPagination', list.length, f.page, f.pageSize, 'changeOrderPage', 'changeOrderPageSize');
     }
 
-    function renderSkuMatrixView() {
+    function getMatrixRowsData() {
+      const f = getCurFilter();
+      const sizeSet = new Set(f.sizes);
       const orders = getFilteredStandardOrders();
       const orderIdSet = new Set(orders.map(o => String(o.order_id)));
       const map = {};
@@ -1428,7 +2081,7 @@
       state.order_items.forEach(it => {
         if (!orderIdSet.has(String(it.order_id))) return;
         const sz = extractSizeFromItem(it);
-        if (selectedSizes.size > 0 && !selectedSizes.has(sz)) return;
+        if (sizeSet.size > 0 && !sizeSet.has(sz)) return;
 
         const base = getBaseSku(it.master_sku || it.sku || it.title);
         if (!map[base]) {
@@ -1451,30 +2104,41 @@
         row.shelfReady += readyPart;
         row.cutNeeded += Math.max(0, qty - readyPart);
       });
+      return { rows: Object.values(map).sort((a, b) => b.total - a.total), orderCount: orders.length };
+    }
 
-      const rows = Object.values(map).sort((a, b) => b.total - a.total);
+    function renderSkuMatrixView() {
+      const f = getCurFilter();
+      const { rows, orderCount } = getMatrixRowsData();
+      renderActiveFilterChips(orderCount, getStageTotalOrdersCount(), `order(s) • ${rows.length} base SKU(s)`);
+
+      const totalPages = Math.max(1, Math.ceil(rows.length / f.pageSize));
+      if (f.page > totalPages) f.page = totalPages;
+      const pageRows = rows.slice((f.page - 1) * f.pageSize, f.page * f.pageSize);
+
       const tbody = document.getElementById('skuMatrixBody');
-      if (!rows.length) {
+      if (!pageRows.length) {
         tbody.innerHTML = `<tr><td colspan="16" class="empty-state">No SKU items found for matrix view.</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = pageRows.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.base)}</strong></td>
+            <td>${r.fabric === 'Unmapped' ? '<span class="badge badge-danger">Unmapped</span>' : escapeHtml(r.fabric)}</td>
+            <td class="num">${r.XS || '—'}</td><td class="num">${r.S || '—'}</td><td class="num">${r.M || '—'}</td>
+            <td class="num">${r.L || '—'}</td><td class="num">${r.XL || '—'}</td><td class="num">${r['2XL'] || '—'}</td>
+            <td class="num">${r['3XL'] || '—'}</td><td class="num">${r['4XL'] || '—'}</td><td class="num">${r['5XL'] || '—'}</td>
+            <td class="num">${r['6XL'] || '—'}</td><td class="num">${r.OTHER || '—'}</td>
+            <td class="num"><strong>${r.total}</strong></td>
+            <td class="num" style="color:var(--success);font-weight:700;">${r.shelfReady}</td>
+            <td class="num" style="color:var(--danger);font-weight:700;">${r.cutNeeded}</td>
+          </tr>
+        `).join('');
       }
-
-      tbody.innerHTML = rows.map(r => `
-        <tr>
-          <td><strong>${escapeHtml(r.base)}</strong></td>
-          <td>${r.fabric === 'Unmapped' ? '<span class="badge badge-danger">Unmapped</span>' : escapeHtml(r.fabric)}</td>
-          <td class="num">${r.XS || '—'}</td><td class="num">${r.S || '—'}</td><td class="num">${r.M || '—'}</td>
-          <td class="num">${r.L || '—'}</td><td class="num">${r.XL || '—'}</td><td class="num">${r['2XL'] || '—'}</td>
-          <td class="num">${r['3XL'] || '—'}</td><td class="num">${r['4XL'] || '—'}</td><td class="num">${r['5XL'] || '—'}</td>
-          <td class="num">${r['6XL'] || '—'}</td><td class="num">${r.OTHER || '—'}</td>
-          <td class="num"><strong>${r.total}</strong></td>
-          <td class="num" style="color:var(--success);font-weight:600;">${r.shelfReady}</td>
-          <td class="num" style="color:var(--danger);font-weight:700;">${r.cutNeeded}</td>
-        </tr>
-      `).join('');
+      renderPaginationBar('matrixPagination', rows.length, f.page, f.pageSize, 'changeOrderPage', 'changeOrderPageSize');
     }
 
     function renderFulfilledStatusPills(fulfilledOrders) {
+      const f = getCurFilter();
       const container = document.getElementById('subFiltersBar');
       const counts = { ALL: fulfilledOrders.length };
       fulfilledOrders.forEach(o => {
@@ -1483,27 +2147,26 @@
       });
       container.innerHTML = Object.keys(counts).map(st => {
         const label = st === 'ALL' ? `All Fulfilled (${counts[st]})` : `${st} (${counts[st]})`;
-        return `<button type="button" class="pill-btn ${activeSubFilter === st ? 'active' : ''}" onclick="setSubFilter('${escapeHtml(st)}')">${escapeHtml(label)}</button>`;
+        return `<button type="button" class="pill-btn ${f.subFilter === st ? 'active' : ''}" onclick="setSubFilter('${escapeHtml(st)}')">${escapeHtml(label)}</button>`;
       }).join('');
     }
 
     function renderReturnSubPills(returnOrders) {
+      const f = getCurFilter();
       const container = document.getElementById('subFiltersBar');
       const pendingCnt = returnOrders.filter(o => !isRtoReceived(o)).length;
       const recCnt = returnOrders.filter(o => isRtoReceived(o)).length;
       container.innerHTML = `
-        <button type="button" class="pill-btn ${activeSubFilter === 'PENDING_RTO' ? 'active' : ''}" onclick="setSubFilter('PENDING_RTO')">RTO Pending Receive (${pendingCnt})</button>
-        <button type="button" class="pill-btn ${activeSubFilter === 'RECEIVED_RTO' ? 'active' : ''}" onclick="setSubFilter('RECEIVED_RTO')">Return Received (${recCnt})</button>
-        <button type="button" class="pill-btn ${activeSubFilter === 'ALL' ? 'active' : ''}" onclick="setSubFilter('ALL')">All Return (${returnOrders.length})</button>
+        <button type="button" class="pill-btn ${f.subFilter === 'PENDING_RTO' ? 'active' : ''}" onclick="setSubFilter('PENDING_RTO')">RTO Pending Receive (${pendingCnt})</button>
+        <button type="button" class="pill-btn ${f.subFilter === 'RECEIVED_RTO' ? 'active' : ''}" onclick="setSubFilter('RECEIVED_RTO')">Return Received (${recCnt})</button>
+        <button type="button" class="pill-btn ${f.subFilter === 'ALL' ? 'active' : ''}" onclick="setSubFilter('ALL')">All Return (${returnOrders.length})</button>
       `;
     }
 
-    function setSubFilter(st) { activeSubFilter = st; renderStandardOrdersTable(); }
-
     function getFilteredPicklistItems() {
-      const query = (document.getElementById('orderSearchInput').value || '').trim().toLowerCase();
-      const pickFilter = document.getElementById('advPicklistFilter').value;
-      const fabFilter = document.getElementById('advFabricFilter').value;
+      const f = getCurFilter();
+      const query = f.search.trim().toLowerCase();
+      const sizeSet = new Set(f.sizes);
       const orderMap = {};
       state.orders.forEach(o => { orderMap[o.order_id] = o; });
 
@@ -1511,21 +2174,26 @@
         if (it.item_stage !== 'picklist') return false;
         const parent = orderMap[it.order_id];
         if (!parent || !matchesDateFilters(parent)) return false;
-        if (pickFilter !== 'all' && it.picklist_code !== pickFilter) return false;
-        if (selectedSizes.size > 0 && !selectedSizes.has(extractSizeFromItem(it))) return false;
-        if (fabFilter !== 'all' && !getMatchedBomsForItem(it).some(b => b.fabric_name === fabFilter)) return false;
+        if (f.picklistCode !== 'all' && it.picklist_code !== f.picklistCode) return false;
+        if (sizeSet.size > 0 && !sizeSet.has(extractSizeFromItem(it))) return false;
+        if (f.fabric !== 'all' && !getMatchedBomsForItem(it).some(b => b.fabric_name === f.fabric)) return false;
         if (!query) return true;
         return String(it.order_number || '').toLowerCase().includes(query) ||
                String(it.title || '').toLowerCase().includes(query) ||
                String(it.sku || '').toLowerCase().includes(query) ||
-               String(it.picklist_code || '').toLowerCase().includes(query);
+               String(it.picklist_code || '').toLowerCase().includes(query) ||
+               getCustName(parent).toLowerCase().includes(query);
       });
     }
 
     function renderPicklistItemsView() {
+      const f = getCurFilter();
       const tbody = document.getElementById('picklistItemsBody');
       const summaryBox = document.getElementById('picklistFabricSummary');
+      const totalPicklist = state.order_items.filter(it => it.item_stage === 'picklist').length;
       const items = getFilteredPicklistItems();
+
+      renderActiveFilterChips(items.length, totalPicklist, 'picklist item(s)');
 
       const fabricTotals = {};
       items.forEach(it => {
@@ -1538,40 +2206,44 @@
 
       const fabKeys = Object.keys(fabricTotals);
       summaryBox.innerHTML = fabKeys.length
-        ? `<strong>Total Fabric Held in Active Cutting Slips:</strong> ` + fabKeys.map(f => `<span class="badge badge-info" style="margin-left:6px;">${escapeHtml(f)}: ${fabricTotals[f].toFixed(2)}</span>`).join('')
+        ? `<strong>Total Fabric Held in Filtered Cutting Slips:</strong> ` + fabKeys.map(fn => `<span class="badge badge-info" style="margin-left:6px;">${escapeHtml(fn)}: ${fabricTotals[fn].toFixed(2)}</span>`).join('')
         : `<strong>Active Cutting Issue Hold:</strong> No mapped fabric BOM linked to these items yet.`;
 
-      if (!items.length) {
+      const totalPages = Math.max(1, Math.ceil(items.length / f.pageSize));
+      if (f.page > totalPages) f.page = totalPages;
+      const pageItems = items.slice((f.page - 1) * f.pageSize, f.page * f.pageSize);
+
+      if (!pageItems.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No items currently in Picklist (Cutting Issue).</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = pageItems.map(it => {
+          const ordQty = Number(it.ordered_qty || 0);
+          const readyStockQty = Number(it.ready_qty || 0);
+          const cutQty = Math.max(0, ordQty - readyStockQty);
+          const matched = getMatchedBomsForItem(it);
+          const fabStr = matched.length ? matched.map(b => `${escapeHtml(b.fabric_name)} (${(Number(b.avg_qty) * cutQty).toFixed(2)})`).join('<br>') : '<span style="color:var(--text-muted);">Unmapped</span>';
+
+          return `
+            <tr>
+              <td><input type="checkbox" class="picklist-item-chk" data-order-id="${escapeHtml(it.order_id)}" value="${escapeHtml(it.line_item_id)}" /></td>
+              <td><span class="badge badge-info">${escapeHtml(it.picklist_code || 'CUT')}</span></td>
+              <td><strong>${escapeHtml(it.order_number)}</strong></td>
+              <td><div><strong>${escapeHtml(it.title)}</strong> <span style="color:var(--text-secondary);">(${escapeHtml(it.variant_title || 'Default')})</span></div><div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')}</div></td>
+              <td><div><strong>Cut: ${cutQty} / ${ordQty}</strong></div>${readyStockQty > 0 ? `<div style="font-size:11px;color:var(--success);">${readyStockQty} Ready Stock</div>` : ''}</td>
+              <td>${fabStr}</td>
+              <td><span class="badge badge-cod">Cutting Issue (Hold)</span></td>
+            </tr>
+          `;
+        }).join('');
       }
-
-      tbody.innerHTML = items.map(it => {
-        const ordQty = Number(it.ordered_qty || 0);
-        const readyStockQty = Number(it.ready_qty || 0);
-        const cutQty = Math.max(0, ordQty - readyStockQty);
-        const matched = getMatchedBomsForItem(it);
-        const fabStr = matched.length ? matched.map(b => `${escapeHtml(b.fabric_name)} (${(Number(b.avg_qty) * cutQty).toFixed(2)})`).join('<br>') : '<span style="color:#94a3b8;">Unmapped</span>';
-
-        return `
-          <tr>
-            <td><input type="checkbox" class="picklist-item-chk" data-order-id="${escapeHtml(it.order_id)}" value="${escapeHtml(it.line_item_id)}" /></td>
-            <td><span class="badge badge-info">${escapeHtml(it.picklist_code || 'CUT')}</span></td>
-            <td><strong>${escapeHtml(it.order_number)}</strong></td>
-            <td><div><strong>${escapeHtml(it.title)}</strong> <span style="color:#64748b;">(${escapeHtml(it.variant_title || 'Default')})</span></div><div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')}</div></td>
-            <td><div><strong>Cut: ${cutQty} / ${ordQty}</strong></div>${readyStockQty > 0 ? `<div style="font-size:11px;color:var(--success);">${readyStockQty} Ready Stock</div>` : ''}</td>
-            <td>${fabStr}</td>
-            <td><span class="badge badge-cod">Cutting Issue (Hold)</span></td>
-          </tr>
-        `;
-      }).join('');
+      renderPaginationBar('picklistPagination', items.length, f.page, f.pageSize, 'changeOrderPage', 'changeOrderPageSize');
     }
 
     function toggleSelectAllOrders(checked) { document.querySelectorAll('.order-select-chk').forEach(c => { c.checked = checked; }); }
     function toggleSelectAllPicklistItems(checked) { document.querySelectorAll('.picklist-item-chk').forEach(c => { c.checked = checked; }); }
 
     // =========================================================================
-    // WORKFLOW ACTIONS + STYLED YES/NO UNDO WARNINGS
+    // WORKFLOW ACTIONS (WITH FULL TRY/CATCH/FINALLY SAFETY)
     // =========================================================================
     function openCuttingIssueModal() {
       const selectedIds = Array.from(document.querySelectorAll('.order-select-chk:checked')).map(c => c.value);
@@ -1590,8 +2262,8 @@
           <tr>
             <td><div><strong>${escapeHtml(it.order_number)}</strong> &bull; ${escapeHtml(it.title)} (${escapeHtml(it.variant_title || 'Default')})</div><div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')} &bull; Shelf: ${shelfAvail} pcs</div></td>
             <td><strong>${qty}</strong></td>
-            <td><input type="number" class="input-sm" style="width:78px;" min="0" max="${qty}" value="${shelfAvail}" id="modalReady_${liId}" oninput="syncModalSplit('${liId}', ${qty}, 'ready')" /></td>
-            <td><input type="number" class="input-sm cut-split-input" style="width:78px;" min="0" max="${qty}" value="${defaultCut}" data-li-id="${liId}" data-ord-qty="${qty}" id="modalCut_${liId}" oninput="syncModalSplit('${liId}', ${qty}, 'cut')" /></td>
+            <td><input type="number" class="input-sm" style="width:76px;" min="0" max="${qty}" value="${shelfAvail}" id="modalReady_${liId}" oninput="syncModalSplit('${liId}', ${qty}, 'ready')" /></td>
+            <td><input type="number" class="input-sm cut-split-input" style="width:76px;" min="0" max="${qty}" value="${defaultCut}" data-li-id="${liId}" data-ord-qty="${qty}" id="modalCut_${liId}" oninput="syncModalSplit('${liId}', ${qty}, 'cut')" /></td>
           </tr>
         `;
       }).join('');
@@ -1626,13 +2298,16 @@
       showLoader('Creating cutting slip...');
       try {
         const res = await apiCall({ action: 'create_picklist', order_ids: pendingCutOrderIds, partial_splits: partialSplits });
-        hideLoader();
         if (!res.success) return showToast(res.message || 'Failed');
         closeCuttingModal();
         showToast(`Cutting slip ${res.picklist_code} issued!`);
         await loadWorkspaceData(false);
         setOrderStageTab('picklist');
-      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     async function markSelectedItemsReadyGood() {
@@ -1641,11 +2316,14 @@
       showLoader('Marking items Ready & updating fabric stock...');
       try {
         const res = await apiCall({ action: 'mark_items_ready', line_item_ids: itemIds });
-        hideLoader();
         if (!res.success) return showToast(res.message || 'Update failed');
         showToast(res.message || 'Moved to Ready to Process!');
         await loadWorkspaceData(false);
-      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     function confirmUndoPicklistOrders() {
@@ -1657,11 +2335,16 @@
         `<strong>${orderIds.length} order(s)</strong> wapas <strong>Unfulfilled</strong> mein chale jayenge aur unka reserved <strong>hold fabric release</strong> ho jayega.<br><br>Shopify webhook status untouched rahega.`,
         async () => {
           showLoader('Reversing cutting issue...');
-          const res = await apiCall({ action: 'undo_picklist', order_ids: orderIds });
-          hideLoader();
-          if (!res.success) return showToast(res.message || 'Undo failed');
-          showToast(res.message);
-          await loadWorkspaceData(false);
+          try {
+            const res = await apiCall({ action: 'undo_picklist', order_ids: orderIds });
+            if (!res.success) return showToast(res.message || 'Undo failed');
+            showToast(res.message);
+            await loadWorkspaceData(false);
+          } catch (err) {
+            showToast('Error: ' + err.message);
+          } finally {
+            hideLoader();
+          }
         }
       );
     }
@@ -1679,11 +2362,16 @@
         `<strong>${lineItemIds.length} item(s)</strong> wapas <strong>Picklist (Cutting Issue)</strong> mein jayenge aur consumed fabric wapas physical + hold stock mein restore hoga.<br><br>Sirf wahi orders reverse honge jin par abhi Shopify AWB nahi aaya.`,
         async () => {
           showLoader('Reverting Ready → Cutting...');
-          const res = await apiCall({ action: 'undo_ready_items', line_item_ids: lineItemIds });
-          hideLoader();
-          if (!res.success) return showToast(res.message || 'Reverse failed');
-          showToast(res.message);
-          await loadWorkspaceData(false);
+          try {
+            const res = await apiCall({ action: 'undo_ready_items', line_item_ids: lineItemIds });
+            if (!res.success) return showToast(res.message || 'Reverse failed');
+            showToast(res.message);
+            await loadWorkspaceData(false);
+          } catch (err) {
+            showToast('Error: ' + err.message);
+          } finally {
+            hideLoader();
+          }
         }
       );
     }
@@ -1704,15 +2392,19 @@
 
     async function submitRtoReceived() {
       const shelfCode = document.getElementById('rtoShelfSelect').value;
+      const ids = [...pendingRtoOrderIds];
       closeRtoModal();
       showLoader('Marking RTO Received...');
       try {
-        const res = await apiCall({ action: 'mark_rto_received', order_ids: pendingRtoOrderIds, shelf_code: shelfCode });
-        hideLoader();
+        const res = await apiCall({ action: 'mark_rto_received', order_ids: ids, shelf_code: shelfCode });
         if (!res.success) return showToast(res.message || 'Update failed');
         showToast(res.message);
         await loadWorkspaceData(false);
-      } catch (err) { hideLoader(); showToast('Error: ' + err.message); }
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     function confirmUndoRtoOrders() {
@@ -1726,17 +2418,22 @@
         `<strong>${ids.length} order(s)</strong> wapas <strong>RTO Pending Receive</strong> mein jayenge aur agar shelf par restock hua tha, to wahan se qty minus hogi.<br><br>Shopify ka shipment status untouched rahega.`,
         async () => {
           showLoader('Reversing RTO receipt...');
-          const res = await apiCall({ action: 'undo_rto_received', order_ids: ids });
-          hideLoader();
-          if (!res.success) return showToast(res.message || 'Undo failed');
-          showToast(res.message);
-          await loadWorkspaceData(false);
+          try {
+            const res = await apiCall({ action: 'undo_rto_received', order_ids: ids });
+            if (!res.success) return showToast(res.message || 'Undo failed');
+            showToast(res.message);
+            await loadWorkspaceData(false);
+          } catch (err) {
+            showToast('Error: ' + err.message);
+          } finally {
+            hideLoader();
+          }
         }
       );
     }
 
     // =========================================================================
-    // CSV & PDF EXPORTS (jsPDF + AutoTable)
+    // CSV & PDF EXPORTS (FULL FILTERED DATA + SKU COLUMN INCLUDED!)
     // =========================================================================
     function downloadCsvFile(filename, rows) {
       const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
@@ -1748,67 +2445,97 @@
 
     function exportActiveViewPdf() {
       if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading, try again.');
+      const f = getCurFilter();
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-      const title = `${clientSession.brand_name || 'ERP'} — ${activeOrderStage.toUpperCase()} (${orderDisplayMode === 'matrix' ? 'SKU Size Matrix' : 'Report'})`;
+      const title = `${clientSession.brand_name || 'ERP'} — ${activeOrderStage.toUpperCase()} (${f.displayMode === 'matrix' ? 'SKU Size Matrix' : 'Orders Report'})`;
       doc.setFontSize(13);
-      doc.text(title, 30, 32);
-      doc.setFontSize(9);
-      doc.text(`Generated: ${formatIST(new Date().toISOString())}`, 30, 46);
+      doc.text(title, 28, 30);
+      doc.setFontSize(8.5);
+      doc.text(`Store: ${clientSession.store_domain} | Generated: ${formatIST(new Date().toISOString())}`, 28, 44);
 
-      if (orderDisplayMode === 'matrix') {
+      if (f.displayMode === 'matrix') {
+        const { rows } = getMatrixRowsData();
+        if (!rows.length) return showToast('No SKU data to export.');
         const headers = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
-        const body = Array.from(document.querySelectorAll('#skuMatrixBody tr')).map(tr =>
-          Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim())
-        );
-        doc.autoTable({ head: headers, body, startY: 58, styles: { fontSize: 7.5 } });
+        const body = rows.map(r => [r.base, r.fabric, r.XS || '-', r.S || '-', r.M || '-', r.L || '-', r.XL || '-', r['2XL'] || '-', r['3XL'] || '-', r['4XL'] || '-', r['5XL'] || '-', r['6XL'] || '-', r.OTHER || '-', r.total, r.shelfReady, r.cutNeeded]);
+        doc.autoTable({ head: headers, body, startY: 56, styles: { fontSize: 7.5 }, headStyles: { fillColor: [35, 47, 62] } });
       } else if (activeOrderStage === 'picklist') {
         const items = getFilteredPicklistItems();
+        if (!items.length) return showToast('No picklist items to export.');
         const headers = [['Cut Slip', 'Order #', 'Title', 'Variant', 'SKU', 'Cut Qty', 'Ord Qty', 'Ready Stock']];
         const body = items.map(it => {
           const ordQty = Number(it.ordered_qty || 0);
           const readyQty = Number(it.ready_qty || 0);
-          return [it.picklist_code || '', it.order_number, it.title, it.variant_title, it.sku || '', Math.max(0, ordQty - readyQty), ordQty, readyQty];
+          return [it.picklist_code || '', it.order_number, it.title, it.variant_title || '', it.sku || 'N/A', Math.max(0, ordQty - readyQty), ordQty, readyQty];
         });
-        doc.autoTable({ head: headers, body, startY: 58, styles: { fontSize: 8 } });
+        doc.autoTable({ head: headers, body, startY: 56, styles: { fontSize: 7.5 }, headStyles: { fillColor: [35, 47, 62] } });
       } else {
         const list = getFilteredStandardOrders();
-        const headers = [['Order #', 'Stage', 'Date (IST)', 'Payment', 'Total', 'City/State', 'AWB', 'Status']];
-        const body = list.map(o => [
-          (o.rawjs && o.rawjs.name) || `#${o.order_id}`,
-          getEffectiveStage(o),
-          formatIST(o.order_created_at),
-          getPaymentMode(o),
-          Number(o.total_price || 0).toFixed(2),
-          `${o.shipping_city || ''} ${o.shipping_state || ''}`.trim(),
-          o.awb_number || '',
-          o.shipment_status || ''
-        ]);
-        doc.autoTable({ head: headers, body, startY: 58, styles: { fontSize: 8 } });
+        if (!list.length) return showToast('No orders to export.');
+        const headers = [['Order #', 'Stage', 'Date (IST)', 'Customer', 'SKU & Qty', 'Payment', 'Total', 'AWB / Status']];
+        const body = list.map(o => {
+          const r = getRawObj(o);
+          const items = getOrderItemsForOrder(o.order_id);
+          const skuLines = items.length
+            ? items.map(it => `${it.ordered_qty || 1}x ${it.sku || it.master_sku || it.title || 'N/A'}`).join('\n')
+            : '—';
+          return [
+            r.name || (items[0] && items[0].order_number) || `#${o.order_id}`,
+            getEffectiveStage(o),
+            formatIST(o.order_created_at),
+            `${getCustName(o)}\n${getCustCityState(o)}`.trim(),
+            skuLines,
+            getPaymentMode(o),
+            Number(o.total_price || r.total_price || 0).toFixed(2),
+            `${o.awb_number || '-'}${o.shipment_status ? '\n' + o.shipment_status : ''}`
+          ];
+        });
+        doc.autoTable({
+          head: headers,
+          body,
+          startY: 56,
+          styles: { fontSize: 7.2, cellPadding: 4, valign: 'top' },
+          headStyles: { fillColor: [35, 47, 62] },
+          columnStyles: { 4: { cellWidth: 165 } }
+        });
       }
 
       doc.save(`${clientSession.store_domain}_${activeOrderStage}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     function exportActiveViewCsv() {
-      if (orderDisplayMode === 'matrix') {
+      const f = getCurFilter();
+      if (f.displayMode === 'matrix') {
+        const { rows: dataRows } = getMatrixRowsData();
+        if (!dataRows.length) return showToast('No matrix rows to export.');
         const rows = [['Base SKU', 'Fabric', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL', '6XL', 'Other', 'Total', 'Shelf Ready', 'Cut Needed']];
-        document.querySelectorAll('#skuMatrixBody tr').forEach(tr => rows.push(Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim())));
+        dataRows.forEach(r => rows.push([r.base, r.fabric, r.XS, r.S, r.M, r.L, r.XL, r['2XL'], r['3XL'], r['4XL'], r['5XL'], r['6XL'], r.OTHER, r.total, r.shelfReady, r.cutNeeded]));
         return downloadCsvFile(`sku_size_matrix_${new Date().toISOString().slice(0, 10)}.csv`, rows);
       }
       if (activeOrderStage === 'picklist') {
+        const items = getFilteredPicklistItems();
+        if (!items.length) return showToast('No picklist rows to export.');
         const rows = [['Cutting Slip', 'Order #', 'Title', 'Variant', 'SKU', 'Ordered Qty', 'Ready Stock Qty', 'Cutting Issue Qty']];
-        getFilteredPicklistItems().forEach(it => {
+        items.forEach(it => {
           const ordQty = Number(it.ordered_qty || 0);
           const readyQty = Number(it.ready_qty || 0);
           rows.push([it.picklist_code || '', it.order_number, it.title, it.variant_title, it.sku || '', ordQty, readyQty, Math.max(0, ordQty - readyQty)]);
         });
         return downloadCsvFile(`picklist_${new Date().toISOString().slice(0, 10)}.csv`, rows);
       }
-      const rows = [['Order #', 'Stage', 'Cutting Slip', 'Order Date (IST)', 'Payment', 'Total', 'City', 'State', 'SKU', 'Qty', 'AWB', 'Shipment Status']];
-      getFilteredStandardOrders().forEach(o => {
+      const list = getFilteredStandardOrders();
+      if (!list.length) return showToast('No orders to export.');
+      const rows = [['Order #', 'Stage', 'Cutting Slip', 'Order Date (IST)', 'Customer', 'Payment', 'Total', 'City', 'State', 'SKU', 'Master SKU', 'Qty', 'AWB', 'Shipment Status']];
+      list.forEach(o => {
+        const r = getRawObj(o);
         const items = getOrderItemsForOrder(o.order_id);
-        items.forEach(it => rows.push([it.order_number, getEffectiveStage(o), o.picklist_code || '', formatIST(o.order_created_at), getPaymentMode(o), Number(o.total_price || 0).toFixed(2), o.shipping_city || '', o.shipping_state || '', it.sku || '', it.ordered_qty || 1, o.awb_number || '', o.shipment_status || '']));
+        const ordName = r.name || (items[0] && items[0].order_number) || `#${o.order_id}`;
+        if (!items.length) {
+          rows.push([ordName, getEffectiveStage(o), o.picklist_code || '', formatIST(o.order_created_at), getCustName(o), getPaymentMode(o), Number(o.total_price || r.total_price || 0).toFixed(2), o.shipping_city || '', o.shipping_state || '', '', '', 0, o.awb_number || '', o.shipment_status || '']);
+        } else {
+          items.forEach(it => rows.push([ordName, getEffectiveStage(o), o.picklist_code || '', formatIST(o.order_created_at), getCustName(o), getPaymentMode(o), Number(o.total_price || r.total_price || 0).toFixed(2), o.shipping_city || '', o.shipping_state || '', it.sku || '', it.master_sku || '', it.ordered_qty || 1, o.awb_number || '', o.shipment_status || '']));
+        }
       });
       downloadCsvFile(`orders_${activeOrderStage}_${new Date().toISOString().slice(0, 10)}.csv`, rows);
     }
@@ -1844,12 +2571,17 @@
       if (!prodId || !varId || !title) return showToast('Product ID, Variant ID, and Title are required.');
 
       showLoader('Saving listing...');
-      const res = await apiCall({ action: 'save_listings', rows: [{ product_id: prodId, variant_id: varId, product_title: title, variant_title: varTitle, sku }] });
-      hideLoader();
-      if (!res.success) return showToast(res.message || 'Error');
-      ['lstProdId', 'lstVarId', 'lstTitle', 'lstVarTitle', 'lstSku'].forEach(id => document.getElementById(id).value = '');
-      showToast('Listing saved!');
-      loadWorkspaceData(false);
+      try {
+        const res = await apiCall({ action: 'save_listings', rows: [{ product_id: prodId, variant_id: varId, product_title: title, variant_title: varTitle, sku }] });
+        if (!res.success) return showToast(res.message || 'Error');
+        ['lstProdId', 'lstVarId', 'lstTitle', 'lstVarTitle', 'lstSku'].forEach(id => document.getElementById(id).value = '');
+        showToast('Listing saved!');
+        await loadWorkspaceData(false);
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     function renderListingsTable() {
@@ -1867,36 +2599,43 @@
                String(l.master_sku || '').toLowerCase().includes(query);
       });
 
-      if (!filtered.length) {
+      document.getElementById('listingsResultsCount').innerHTML =
+        `<strong>${filtered.length}</strong> listing(s) <span style="color:var(--text-muted);">(Total: ${state.listings.length})</span>`;
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / listingPageSize));
+      if (listingPage > totalPages) listingPage = totalPages;
+      const pageRows = filtered.slice((listingPage - 1) * listingPageSize, listingPage * listingPageSize);
+
+      if (!pageRows.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No product listings found.</td></tr>`;
-        return;
+      } else {
+        tbody.innerHTML = pageRows.map(l => {
+          const boms = state.boms.filter(b => b.channel_product_id === l.channel_product_id);
+          const bomHtml = boms.length ? boms.map(b => `<div><strong>${escapeHtml(b.fabric_name)}</strong> (${escapeHtml(b.part_name)}): ${b.avg_qty}</div>`).join('') : '<span style="color:var(--text-muted);">Not mapped</span>';
+          const isMapped = l.mapping_status === 'Mapped';
+          const mSkuHtml = l.master_sku
+            ? `<span class="badge badge-info">${escapeHtml(l.master_sku)}</span>`
+            : `<span style="color:var(--text-muted);font-size:11.5px;">Unlinked</span>`;
+
+          return `
+            <tr>
+              <td><code>${escapeHtml(l.channel_product_id)}</code></td>
+              <td><strong>${escapeHtml(l.product_title)}</strong><div style="color:var(--text-secondary);font-size:11.5px;">${escapeHtml(l.variant_title || 'Default')}</div></td>
+              <td>${escapeHtml(l.sku || '—')}</td>
+              <td>${mSkuHtml}</td>
+              <td>${bomHtml}</td>
+              <td><span class="badge ${isMapped ? 'badge-paid' : 'badge-cod'}">${escapeHtml(l.mapping_status)}</span></td>
+              <td>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary btn-xs" onclick="openBomModal('${escapeHtml(l.channel_product_id)}')">${isMapped ? 'Edit BOM' : 'Map BOM'}</button>
+                  <button type="button" class="btn-secondary btn-xs" onclick="openSkuLinkModal('${escapeHtml(l.channel_product_id)}')">${l.master_sku ? 'Edit SKU' : 'Link SKU'}</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
       }
-
-      tbody.innerHTML = filtered.map(l => {
-        const boms = state.boms.filter(b => b.channel_product_id === l.channel_product_id);
-        const bomHtml = boms.length ? boms.map(b => `<div><strong>${escapeHtml(b.fabric_name)}</strong> (${escapeHtml(b.part_name)}): ${b.avg_qty}</div>`).join('') : '<span style="color:#94a3b8;">Not mapped</span>';
-        const isMapped = l.mapping_status === 'Mapped';
-        const mSkuHtml = l.master_sku
-          ? `<span class="badge badge-info">${escapeHtml(l.master_sku)}</span>`
-          : `<span style="color:#94a3b8;font-size:11.5px;">Unlinked</span>`;
-
-        return `
-          <tr>
-            <td><code>${escapeHtml(l.channel_product_id)}</code></td>
-            <td><strong>${escapeHtml(l.product_title)}</strong><div style="color:#64748b;font-size:11.5px;">${escapeHtml(l.variant_title || 'Default')}</div></td>
-            <td>${escapeHtml(l.sku || '—')}</td>
-            <td>${mSkuHtml}</td>
-            <td>${bomHtml}</td>
-            <td><span class="badge ${isMapped ? 'badge-paid' : 'badge-cod'}">${escapeHtml(l.mapping_status)}</span></td>
-            <td>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                <button type="button" class="btn-secondary btn-xs" onclick="openBomModal('${escapeHtml(l.channel_product_id)}')">${isMapped ? 'Edit BOM' : 'Map BOM'}</button>
-                <button type="button" class="btn-secondary btn-xs" onclick="openSkuLinkModal('${escapeHtml(l.channel_product_id)}')">${l.master_sku ? 'Edit SKU' : 'Link SKU'}</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      renderPaginationBar('listingsPagination', filtered.length, listingPage, listingPageSize, 'changeListingPage', 'changeListingPageSize');
     }
 
     function openSkuLinkModal(chProdId) {
@@ -1926,18 +2665,23 @@
       const masterSku = document.getElementById('skuLinkInput').value.trim().toUpperCase();
       if (!masterSku) return showToast('Enter Master SKU.');
       showLoader('Linking Master SKU...');
-      const res = await apiCall({
-        action: 'approve_sku_alias',
-        channel_product_id: activeSkuListing.channel_product_id,
-        shopify_sku: activeSkuListing.sku || '',
-        master_sku: masterSku,
-        title: activeSkuListing.product_title || ''
-      });
-      hideLoader();
-      if (!res.success) return showToast(res.message || 'Failed');
-      closeSkuLinkModal();
-      showToast(res.message);
-      loadWorkspaceData(false);
+      try {
+        const res = await apiCall({
+          action: 'approve_sku_alias',
+          channel_product_id: activeSkuListing.channel_product_id,
+          shopify_sku: activeSkuListing.sku || '',
+          master_sku: masterSku,
+          title: activeSkuListing.product_title || ''
+        });
+        if (!res.success) return showToast(res.message || 'Failed');
+        closeSkuLinkModal();
+        showToast(res.message);
+        await loadWorkspaceData(false);
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     function confirmUnlinkActiveSku() {
@@ -1949,11 +2693,16 @@
         `Listing <strong>${escapeHtml(target.sku || target.channel_product_id)}</strong> ko <strong>${escapeHtml(target.master_sku)}</strong> se unlink kiya jayega.`,
         async () => {
           showLoader('Unlinking SKU...');
-          const res = await apiCall({ action: 'unlink_sku_alias', channel_product_id: target.channel_product_id });
-          hideLoader();
-          if (!res.success) return showToast(res.message || 'Failed');
-          showToast(res.message);
-          loadWorkspaceData(false);
+          try {
+            const res = await apiCall({ action: 'unlink_sku_alias', channel_product_id: target.channel_product_id });
+            if (!res.success) return showToast(res.message || 'Failed');
+            showToast(res.message);
+            await loadWorkspaceData(false);
+          } catch (err) {
+            showToast('Error: ' + err.message);
+          } finally {
+            hideLoader();
+          }
         }
       );
     }
@@ -2004,12 +2753,17 @@
       if (!rows.length) return showToast('Enter at least 1 valid Fabric & Avg Qty.');
 
       showLoader('Saving Fabric BOM...');
-      const res = await apiCall({ action: 'save_bom', rows });
-      hideLoader();
-      if (!res.success) return showToast(res.message || 'Failed');
-      closeBomModal();
-      showToast('Fabric BOM mapped!');
-      loadWorkspaceData(false);
+      try {
+        const res = await apiCall({ action: 'save_bom', rows });
+        if (!res.success) return showToast(res.message || 'Failed');
+        closeBomModal();
+        showToast('Fabric BOM mapped!');
+        await loadWorkspaceData(false);
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
     function confirmUnmapActiveBom() {
@@ -2021,17 +2775,22 @@
         `Listing <strong>${escapeHtml(target.product_title)}</strong> ka Fabric BOM delete hokar wapas <strong>Unmapped</strong> ho jayega.`,
         async () => {
           showLoader('Unmapping BOM...');
-          const res = await apiCall({ action: 'unmap_bom', channel_product_id: target.channel_product_id });
-          hideLoader();
-          if (!res.success) return showToast(res.message || 'Failed');
-          showToast(res.message);
-          loadWorkspaceData(false);
+          try {
+            const res = await apiCall({ action: 'unmap_bom', channel_product_id: target.channel_product_id });
+            if (!res.success) return showToast(res.message || 'Failed');
+            showToast(res.message);
+            await loadWorkspaceData(false);
+          } catch (err) {
+            showToast('Error: ' + err.message);
+          } finally {
+            hideLoader();
+          }
         }
       );
     }
 
     // =========================================================================
-    // FABRIC MASTER & LEDGER REVERSAL
+    // FABRIC MASTER & LEDGER (SAFE INDEX-BASED ADJUST & PAGINATION)
     // =========================================================================
     async function createNewFabric() {
       const name = document.getElementById('fabName').value.trim();
@@ -2043,41 +2802,61 @@
       if (!name) return showToast('Enter Fabric Name.');
 
       showLoader('Adding fabric...');
-      const res = await apiCall({ action: 'save_fabrics', rows: [{ fabric_name: name, category, width_inch: width, uom, physical_stock: stock, min_alert_qty: alertQty }] });
-      hideLoader();
-      if (!res.success) return showToast(res.message || 'Error');
-      document.getElementById('fabName').value = '';
-      document.getElementById('fabStock').value = '';
-      showToast(`Fabric "${name}" created!`);
-      loadWorkspaceData(false);
+      try {
+        const res = await apiCall({ action: 'save_fabrics', rows: [{ fabric_name: name, category, width_inch: width, uom, physical_stock: stock, min_alert_qty: alertQty }] });
+        if (!res.success) return showToast(res.message || 'Error');
+        document.getElementById('fabName').value = '';
+        document.getElementById('fabStock').value = '';
+        showToast(`Fabric "${name}" created!`);
+        await loadWorkspaceData(false);
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
-    async function adjustFabricStock(fabName) {
-      const qtyInput = document.getElementById('adjQty_' + fabName);
-      const noteInput = document.getElementById('adjNote_' + fabName);
+    async function adjustFabricStockByIdx(idx) {
+      const fab = state.fabrics[idx];
+      if (!fab) return;
+      const qtyInput = document.getElementById('adjQty_' + idx);
+      const noteInput = document.getElementById('adjNote_' + idx);
       const qty = parseFloat(qtyInput.value);
       if (isNaN(qty) || qty === 0) return showToast('Enter + or - quantity.');
 
       showLoader('Updating fabric stock...');
-      const res = await apiCall({ action: 'adjust_fabric_stock', fabric_name: fabName, qty, note: noteInput.value.trim() });
-      hideLoader();
-      if (!res.success) return showToast(res.message || 'Failed');
-      qtyInput.value = ''; noteInput.value = '';
-      showToast(`${fabName} stock updated!`);
-      loadWorkspaceData(false);
+      try {
+        const res = await apiCall({ action: 'adjust_fabric_stock', fabric_name: fab.fabric_name, qty, note: noteInput.value.trim() });
+        if (!res.success) return showToast(res.message || 'Failed');
+        qtyInput.value = ''; noteInput.value = '';
+        showToast(`${fab.fabric_name} stock updated!`);
+        await loadWorkspaceData(false);
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        hideLoader();
+      }
     }
 
-    function confirmReverseFabricLedger(ledgerId, fabName, qtyChange, txnType) {
+    function confirmReverseFabricLedgerByIdx(ledgerIdx) {
+      const entry = window._renderedLedgerSlice && window._renderedLedgerSlice[ledgerIdx];
+      if (!entry) return;
+      const sign = entry.qty_change > 0 ? `+${entry.qty_change}` : `${entry.qty_change}`;
       openConfirmModal(
         'Reverse Fabric Ledger Entry?',
-        `Fabric <strong>${escapeHtml(fabName)}</strong> ki <strong>${escapeHtml(txnType)} (${qtyChange})</strong> entry reverse hogi.<br><br>Purani entry delete nahi hogi—ek nayi opposite <strong>REVERSAL</strong> entry dalegi.`,
+        `Fabric <strong>${escapeHtml(entry.fabric_name)}</strong> ki <strong>${escapeHtml(entry.txn_type)} (${sign})</strong> entry reverse hogi.<br><br>Purani entry delete nahi hogi—ek nayi opposite <strong>REVERSAL</strong> entry dalegi.`,
         async () => {
           showLoader('Reversing ledger entry...');
-          const res = await apiCall({ action: 'reverse_fabric_ledger', ledger_id: ledgerId });
-          hideLoader();
-          if (!res.success) return showToast(res.message || 'Failed');
-          showToast(res.message);
-          loadWorkspaceData(false);
+          try {
+            const res = await apiCall({ action: 'reverse_fabric_ledger', ledger_id: entry.id });
+            if (!res.success) return showToast(res.message || 'Failed');
+            showToast(res.message);
+            await loadWorkspaceData(false);
+          } catch (err) {
+            showToast('Error: ' + err.message);
+          } finally {
+            hideLoader();
+          }
         }
       );
     }
@@ -2088,15 +2867,14 @@
       if (!state.fabrics.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No fabrics created yet.</td></tr>`;
       } else {
-        tbody.innerHTML = state.fabrics.map(f => {
+        tbody.innerHTML = state.fabrics.map((f, idx) => {
           const phys = parseFloat(f.physical_stock || 0);
           const hold = parseFloat(f.hold_stock || 0);
           const avail = Math.max(0, parseFloat((phys - hold).toFixed(3)));
           totPhys += phys; totHold += hold; totAvail += avail;
-          const safeId = escapeHtml(f.fabric_name);
           return `
             <tr>
-              <td><strong>${safeId}</strong></td>
+              <td><strong>${escapeHtml(f.fabric_name)}</strong></td>
               <td>${escapeHtml(f.category)} &bull; ${f.width_inch}" (${escapeHtml(f.uom)})</td>
               <td><strong>${phys}</strong></td>
               <td><span class="badge badge-cod">${hold}</span></td>
@@ -2104,9 +2882,9 @@
               <td>${f.min_alert_qty}</td>
               <td>
                 <div style="display:flex;gap:6px;align-items:center;">
-                  <input type="number" step="0.01" id="adjQty_${safeId}" class="input-sm" style="width:85px;" placeholder="+50 / -5" />
-                  <input type="text" id="adjNote_${safeId}" class="input-sm" style="width:120px;" placeholder="Bill / Note" />
-                  <button type="button" class="btn-secondary btn-xs" onclick="adjustFabricStock('${safeId}')">Update</button>
+                  <input type="number" step="0.01" id="adjQty_${idx}" class="input-sm" style="width:85px;" placeholder="+50 / -5" />
+                  <input type="text" id="adjNote_${idx}" class="input-sm" style="width:120px;" placeholder="Bill / Note" />
+                  <button type="button" class="btn-secondary btn-xs" onclick="adjustFabricStockByIdx(${idx})">Update</button>
                 </div>
               </td>
             </tr>
@@ -2121,19 +2899,27 @@
 
       const typeFilter = document.getElementById('ledgerTypeFilter').value;
       const filteredLedger = state.ledger.filter(l => typeFilter === 'all' || l.txn_type === typeFilter);
+      document.getElementById('ledgerResultsCount').innerHTML =
+        `<strong>${filteredLedger.length}</strong> entry(ies) <span style="color:var(--text-muted);">(Total: ${state.ledger.length})</span>`;
+
+      const totalPages = Math.max(1, Math.ceil(filteredLedger.length / ledgerPageSize));
+      if (ledgerPage > totalPages) ledgerPage = totalPages;
+      const pageLedger = filteredLedger.slice((ledgerPage - 1) * ledgerPageSize, ledgerPage * ledgerPageSize);
+      window._renderedLedgerSlice = pageLedger;
+
       const lBody = document.getElementById('ledgerTableBody');
-      if (!filteredLedger.length) {
+      if (!pageLedger.length) {
         lBody.innerHTML = `<tr><td colspan="7" class="empty-state">No stock transactions found.</td></tr>`;
       } else {
-        lBody.innerHTML = filteredLedger.map(l => {
+        lBody.innerHTML = pageLedger.map((l, idx) => {
           const sign = l.qty_change > 0 ? `+${l.qty_change}` : `${l.qty_change}`;
           const canReverse = l.id && !l.is_reversed && (l.txn_type === 'INWARD' || l.txn_type === 'MANUAL_ADJ');
           const actHtml = canReverse
-            ? `<button type="button" class="btn-secondary btn-xs" onclick="confirmReverseFabricLedger('${escapeHtml(l.id)}', '${escapeHtml(l.fabric_name)}', '${sign}', '${escapeHtml(l.txn_type)}')">Reverse</button>`
+            ? `<button type="button" class="btn-secondary btn-xs" onclick="confirmReverseFabricLedgerByIdx(${idx})">Reverse</button>`
             : (l.is_reversed ? '<span class="badge badge-muted">Reversed</span>' : '—');
           return `
             <tr>
-              <td>${formatIST(l.created_at)}</td>
+              <td style="white-space:nowrap;">${formatIST(l.created_at)}</td>
               <td><strong>${escapeHtml(l.fabric_name)}</strong></td>
               <td><span class="badge badge-muted">${escapeHtml(l.txn_type)}</span></td>
               <td><strong>${sign}</strong></td>
@@ -2144,13 +2930,14 @@
           `;
         }).join('');
       }
+      renderPaginationBar('ledgerPagination', filteredLedger.length, ledgerPage, ledgerPageSize, 'changeLedgerPage', 'changeLedgerPageSize');
     }
 
     // =========================================================================
-    // HELPERS
+    // UI SNIPPETS & UTILS
     // =========================================================================
     function buildOrderItemsHtml(items) {
-      if (!items.length) return '—';
+      if (!items.length) return '<span style="color:var(--text-muted);">—</span>';
       return items.map(it => {
         const matched = getMatchedBomsForItem(it);
         const fabNote = matched.length ? matched.map(b => `${escapeHtml(b.fabric_name)}: ${(Number(b.avg_qty) * Number(it.ordered_qty || 1)).toFixed(2)}`).join(', ') : 'Unmapped';
@@ -2160,8 +2947,8 @@
           : (shQty > 0 ? `<span class="badge badge-cod">Shelf: ${shQty} / Cut: ${Number(it.ordered_qty || 1) - shQty}</span>` : `<span class="badge badge-danger">Cut Needed</span>`);
         return `
           <div class="item-line">
-            <div><strong>${it.ordered_qty}x</strong> ${escapeHtml(it.title)} ${it.variant_title ? `<span style="color:#64748b;">(${escapeHtml(it.variant_title)})</span>` : ''} ${shBadge}</div>
-            <div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')} &bull; <span style="color:#0369a1;">[${fabNote}]</span></div>
+            <div><strong>${it.ordered_qty}x</strong> ${escapeHtml(it.title)} ${it.variant_title ? `<span style="color:var(--text-secondary);">(${escapeHtml(it.variant_title)})</span>` : ''} ${shBadge}</div>
+            <div class="sku-tag">SKU: ${escapeHtml(it.sku || 'N/A')} &bull; <span style="color:var(--sc-teal-dark);">[${fabNote}]</span></div>
           </div>
         `;
       }).join('');
@@ -2175,13 +2962,6 @@
       if (stage === 'ready_to_process') return `<span class="badge badge-info">Ready to Process</span>`;
       if (stage === 'picklist') return `<span class="badge badge-cod">Cutting Issue (${escapeHtml(picklistCode || '')})</span>`;
       return `<span class="badge badge-muted">Unfulfilled</span>`;
-    }
-
-    function getCustName(o) {
-      const r = o.rawjs || {};
-      if (r.shipping_address && r.shipping_address.name) return r.shipping_address.name;
-      if (r.customer) return `${r.customer.first_name || ''} ${r.customer.last_name || ''}`.trim() || 'Guest';
-      return 'Customer';
     }
 
     function copyWebhookUrl() {
