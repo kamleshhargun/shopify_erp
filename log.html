@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity Log — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Activity Log</h1>
+          <span class="page-subtitle" id="subMeta">Unified timeline across Fabric, Shelves, Picklists &amp; Orders</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-amber" onclick="exportLogCsv()">Export CSV</button>
+        </div>
+      </header>
+
+      <main class="page-body" id="pageBody">
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search Fabric, SKU, Slip, Note (/)" />
+            <select id="fMod" class="sel">
+              <option value="all">All Modules</option>
+              <option value="Fabric">Fabric Ledger</option>
+              <option value="Shelves">Shelf Ready Stock</option>
+              <option value="Picklist">Cutting Picklists</option>
+              <option value="Order">Orders</option>
+            </select>
+            <input type="date" id="fFrom" class="inp" />
+            <input type="date" id="fTo" class="inp" />
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Module</th>
+                  <th>Event Type</th>
+                  <th>Subject</th>
+                  <th class="text-right">Qty / Amt</th>
+                  <th>Details / Note</th>
+                </tr>
+              </thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="logPagination"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script>
+    const session = KST.renderShell("log", { onSync: () => init(true) });
+    let events = [];
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
+
+    async function init(forceSync = false) {
+      if (!session) return;
+      try {
+        const ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
+          return;
+        }
+        buildTimeline(ws);
+        renderTable();
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      }
+    }
+
+    function buildTimeline(ws) {
+      const out = [];
+      (ws.ledger || []).forEach(l => out.push({
+        ts: l.created_at || "", module: "Fabric", type: l.txn_type, subject: l.fabric_name,
+        delta: `${parseFloat(l.qty_change || 0) >= 0 ? "+" : ""}${parseFloat(l.qty_change || 0).toFixed(2)}`,
+        note: `${l.reference_note || "—"} (Bal: ${parseFloat(l.balance_after || 0).toFixed(2)})`
+      }));
+      (ws.ready_stock_ledger || []).forEach(l => out.push({
+        ts: l.created_at || "", module: "Shelves", type: l.txn_type, subject: `${l.shelf_code} / ${l.master_sku}`,
+        delta: `${Number(l.qty_change || 0) >= 0 ? "+" : ""}${l.qty_change}`,
+        note: `${l.reference_note || "—"} (Bal: ${l.balance_after})`
+      }));
+      (ws.picklists || []).forEach(p => out.push({
+        ts: p.created_at || "", module: "Picklist", type: p.status || "Open", subject: p.picklist_code,
+        delta: "—", note: p.notes || "Cutting slip created"
+      }));
+      (ws.orders || []).slice(0, 500).forEach(o => out.push({
+        ts: o.order_created_at || "", module: "Order", type: o.erp_stage, subject: `#${o.order_id}`,
+        delta: KST.formatCurrency(o.total_price), note: `${o.payment_mode || ""} • ${o.shipping_city || ""} ${o.awb_number ? "AWB: " + o.awb_number : ""}`
+      }));
+      events = out.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+      document.getElementById("subMeta").textContent = `${events.length.toLocaleString("en-IN")} audit events`;
+    }
+
+    function getFiltered() {
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      const mod = document.getElementById("fMod").value;
+      const f = document.getElementById("fFrom").value;
+      const t = document.getElementById("fTo").value;
+      return events.filter(e => {
+        if (mod !== "all" && e.module !== mod) return false;
+        const d = e.ts ? e.ts.slice(0, 10) : "";
+        if (f && d < f) return false;
+        if (t && d > t) return false;
+        if (!q) return true;
+        return `${e.module} ${e.type} ${e.subject} ${e.note}`.toLowerCase().includes(q);
+      });
+    }
+
+    function resetFilters() {
+      ["fSearch", "fFrom", "fTo"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("fMod").value = "all";
+      currentPage = 1;
+      renderTable();
+    }
+
+    ["fSearch", "fMod", "fFrom", "fTo"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "fSearch" ? "input" : "change", () => { currentPage = 1; renderTable(); });
+    });
+
+    function renderTable() {
+      const list = getFiltered();
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+      document.getElementById("tblBody").innerHTML = slice.length
+        ? slice.map(e => {
+            const cls = e.module === "Fabric" ? "badge-info" : e.module === "Shelves" ? "badge-teal" : e.module === "Picklist" ? "badge-warn" : "badge-gray";
+            return `<tr>
+              <td class="text-muted" style="white-space:nowrap;">${KST.formatIST(e.ts)}</td>
+              <td><span class="badge ${cls}">${KST.esc(e.module)}</span></td>
+              <td class="fw-600">${KST.esc(e.type)}</td>
+              <td class="mono">${KST.esc(e.subject)}</td>
+              <td class="text-right fw-600">${KST.esc(e.delta)}</td>
+              <td class="text-muted" style="font-size:11px;">${KST.esc(e.note)}</td>
+            </tr>`;
+          }).join("")
+        : '<tr><td colspan="6" class="text-center text-muted" style="padding:26px;">No activity logs found.</td></tr>';
+
+      KST.renderPaginationBar("logPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
+      );
+    }
+
+    function exportLogCsv() {
+      const list = getFiltered();
+      KST.downloadCsv(`activity_log_${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Date & Time", "Module", "Type", "Subject", "Qty / Amt", "Details"],
+        list.map(e => [KST.formatIST(e.ts), e.module, e.type, e.subject, e.delta, e.note])
+      );
+    }
+
+    init(false);
+  </script>
+</body>
+</html>
