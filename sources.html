@@ -3,1485 +3,400 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Order Sources &amp; Meta Ads ROAS — Kone Soft Tech</title>
+  <title>Marketing &amp; Sources — Kone Soft Tech ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <style>
-    :root {
-      /* Amazon Seller Central Light Theme Palette (Matched across all 7 pages) */
-      --bg-page: #eaeded;
-      --bg-card: #ffffff;
-      --bg-subtle: #f7fafa;
-      --bg-hover: #f2f7f8;
-      --border-light: #d5d9d9;
-      --border-strong: #adb1b8;
-      --border-focus: #007185;
-      --text-primary: #0f1111;
-      --text-secondary: #565959;
-      --text-muted: #767676;
-
-      --sc-teal: #007185;
-      --sc-teal-dark: #005f73;
-      --sc-teal-soft: #e6f4f7;
-      --sc-navy: #232f3e;
-      --sc-amber: #ff9900;
-      --sc-amber-btn: #ffd814;
-      --sc-amber-btn-hover: #f7ca00;
-      --sc-amber-border: #fcd200;
-
-      --success: #067d62;
-      --success-bg: #e7f6f2;
-      --success-border: #b3e2d5;
-      --warning: #b45309;
-      --warning-bg: #fef7e6;
-      --warning-border: #f5d896;
-      --danger: #b12704;
-      --danger-bg: #fdf0ed;
-      --danger-border: #f1c4b8;
-
-      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
-      --shadow-card: 0 1px 4px rgba(15, 17, 17, 0.08);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      min-height: 100vh;
-      font-size: 13px;
-      line-height: 1.4;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Two-Row Seller Central Header */
-    .sc-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--bg-card);
-      box-shadow: var(--shadow-sm);
-    }
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 24px;
-      border-bottom: 1px solid var(--border-light);
-      min-height: 54px;
-    }
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-logo-box {
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      background: var(--sc-navy);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 15px;
-      flex-shrink: 0;
-    }
-    .brand-logo-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--sc-amber);
-      margin-left: 1px;
-    }
-    .store-title-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
-    .header-divider { width: 1px; height: 18px; background: var(--border-light); }
-    .domain-pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 4px;
-      background: var(--sc-teal-soft);
-      color: var(--sc-teal-dark);
-      border: 1px solid #b8dce4;
-      white-space: nowrap;
-    }
-    .status-pill {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      background: var(--success-bg);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-      white-space: nowrap;
-    }
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .subnav-bar {
-      background: #fafafa;
-      border-bottom: 1px solid var(--border-light);
-      padding: 0 24px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .subnav-bar::-webkit-scrollbar { height: 4px; }
-    .subnav-bar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .main-nav {
-      display: flex;
-      align-items: stretch;
-      gap: 4px;
-      min-height: 42px;
-      white-space: nowrap;
-    }
-    .main-tab {
-      border: none;
-      border-bottom: 3px solid transparent;
-      background: transparent;
-      padding: 10px 14px 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: inherit;
-      transition: color 0.15s, border-color 0.15s, background-color 0.15s;
-      flex-shrink: 0;
-    }
-    .main-tab:hover { color: var(--sc-teal); background: rgba(0, 113, 133, 0.04); }
-    .main-tab.active {
-      color: var(--sc-teal-dark);
-      border-bottom-color: var(--sc-teal);
-      background: #ffffff;
-    }
-
-    /* Buttons */
-    .btn-primary, .btn-secondary, .btn-amber, .btn-danger {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
-    }
-    .btn-primary {
-      background: var(--sc-teal);
-      color: #fff;
-      border: 1px solid var(--sc-teal-dark);
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--sc-teal-dark); }
-    .btn-amber {
-      background: var(--sc-amber-btn);
-      color: var(--text-primary);
-      border: 1px solid var(--sc-amber-border);
-    }
-    .btn-amber:hover:not(:disabled) { background: var(--sc-amber-btn-hover); }
-    .btn-secondary {
-      background: #fff;
-      color: var(--text-primary);
-      border: 1px solid var(--border-light);
-      box-shadow: 0 1px 1px rgba(15, 17, 17, 0.04);
-    }
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--bg-subtle);
-      border-color: var(--border-strong);
-    }
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-      border: 1px solid #8f1f03;
-    }
-    .btn-danger:hover:not(:disabled) { opacity: 0.92; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-xs { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 5px; }
-    .btn-group { display: flex; gap: 7px; flex-wrap: wrap; }
-
-    /* Layout & Cards */
-    .container {
-      max-width: 1520px;
-      margin: 0 auto;
-      padding: 16px 20px 44px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow-card);
-      margin-bottom: 14px;
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .card-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-    .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-left: 3px solid var(--sc-teal);
-      border-radius: 6px;
-      padding: 12px 14px;
-      box-shadow: var(--shadow-sm);
-    }
-    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
-    .kpi-val { font-size: 19px; font-weight: 700; margin-top: 3px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
-
-    /* Underline Sub-Tabs */
-    .sub-tabs {
-      display: flex;
-      gap: 2px;
-      overflow-x: auto;
-      margin-bottom: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      padding: 0 10px;
-      box-shadow: var(--shadow-sm);
-    }
-    .sub-tab {
-      border: none;
-      border-bottom: 3px solid transparent;
-      background: transparent;
-      padding: 11px 14px 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      font-family: inherit;
-      white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    .sub-tab:hover { color: var(--sc-teal); }
-    .sub-tab.active {
-      color: var(--text-primary);
-      border-bottom-color: var(--sc-amber);
-    }
-
-    /* Filter Bar & Forms */
-    .filter-bar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
-    .input-sm, .select-sm {
-      height: 32px;
-      padding: 0 9px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12.5px;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text-primary);
-      outline: none;
-    }
-    .input-sm:focus, .select-sm:focus {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 9px;
-      align-items: end;
-      margin-bottom: 12px;
-      padding: 12px 14px;
-      background: var(--bg-subtle);
-      border-radius: 6px;
-      border: 1px solid var(--border-light);
-    }
-    .field-block label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 4px;
-    }
-    .field-block input, .field-block select {
-      width: 100%;
-      height: 34px;
-      padding: 0 9px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12.5px;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text-primary);
-      outline: none;
-    }
-    .field-block input:focus, .field-block select:focus {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    /* Results Meta Bar & Active Filter Chips */
-    .results-meta-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 8px 12px;
-      background: #f9fbfb;
-      border: 1px solid var(--border-light);
-      border-radius: 6px;
-      margin-top: 10px;
-      font-size: 12px;
-    }
-    .results-count-text { color: var(--text-secondary); font-weight: 500; }
-    .results-count-text strong { color: var(--text-primary); font-weight: 700; }
-    .active-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .filter-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--sc-teal-soft);
-      border: 1px solid #b8dce4;
-      color: var(--sc-teal-dark);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .filter-chip button {
-      border: none;
-      background: transparent;
-      color: var(--sc-teal-dark);
-      cursor: pointer;
-      font-size: 13px;
-      line-height: 1;
-      padding: 0 1px;
-      font-weight: 700;
-    }
-    .filter-chip button:hover { color: var(--danger); }
-
-    /* Tables */
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border-light);
-      border-radius: 6px 6px 0 0;
-      background: #fff;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-    thead th {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: #f0f2f2;
-      color: #333c3d;
-      font-weight: 700;
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-      padding: 9px 11px;
-      border-bottom: 1px solid var(--border-light);
-      white-space: nowrap;
-    }
-    tbody td {
-      padding: 9px 11px;
-      border-bottom: 1px solid #e7e9ec;
-      vertical-align: top;
-    }
-    tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover td { background: var(--bg-hover); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-
-    /* Pagination Bar */
-    .pagination-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 10px 12px;
-      background: #f7fafa;
-      border: 1px solid var(--border-light);
-      border-top: none;
-      border-radius: 0 0 6px 6px;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .page-indicator { font-weight: 600; color: var(--text-primary); padding: 0 6px; white-space: nowrap; }
-
-    /* Badges & Helpers */
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--sc-teal-soft);
-      color: var(--sc-teal-dark);
-      border: 1px solid #b8dce4;
-      line-height: 1.35;
-    }
-    .badge-green { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
-    .badge-red { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
-    .badge-amber { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
-
-    .mono {
-      font-size: 11px;
-      color: var(--text-secondary);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      word-break: break-all;
-    }
-    .kv-pill {
-      display: inline-block;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      border-radius: 4px;
-      padding: 2px 7px;
-      font-size: 11px;
-      margin: 2px 4px 2px 0;
-    }
-
-    /* Loader, Modal & Toast */
-    .fullscreen-loader {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: rgba(234, 237, 237, 0.78);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .loader-spinner {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 3px solid var(--border-light);
-      border-top-color: var(--sc-teal);
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 17, 17, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 90;
-    }
-    .modal-box {
-      background: #fff;
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      width: 100%;
-      max-width: 440px;
-      padding: 20px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
-    }
-    .confirm-impact {
-      background: var(--warning-bg);
-      border: 1px solid var(--warning-border);
-      color: #78350f;
-      padding: 11px 13px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      margin: 12px 0 16px;
-    }
-
-    .toast-bar {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 120;
-      background: var(--sc-navy);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      border-left: 4px solid var(--sc-amber);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-      display: none;
-      max-width: 400px;
-    }
-    .empty-state {
-      text-align: center;
-      color: var(--text-secondary);
-      padding: 28px 16px;
-      font-size: 13px;
-    }
-    .hidden { display: none !important; }
-
-    @media (max-width: 768px) {
-      .topbar { padding: 10px 14px; flex-wrap: wrap; }
-      .subnav-bar { padding: 0 10px; }
-      .container { padding: 12px 10px 40px; }
-      .header-divider { display: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="fullScreenLoader" class="fullscreen-loader hidden">
-    <div class="loader-spinner"></div>
-    <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Syncing order sources...</div>
-  </div>
-
-  <!-- Consistent Two-Row Seller Central Header -->
-  <header class="sc-header">
-    <div class="topbar">
-      <div class="topbar-left">
-        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
-        <div class="store-title-group">
-          <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
-          <span class="header-divider"></span>
-          <span class="domain-pill" id="navStoreDomain">loading...</span>
-          <span class="status-pill">Active</span>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Marketing &amp; Sources</h1>
+          <span class="page-subtitle" id="subMeta">UTM attribution, Campaign ROAS &amp; Ad Spend</span>
         </div>
-      </div>
-
-      <div class="topbar-actions">
-        <button type="button" class="btn-secondary" id="syncBtn" onclick="initSources(true)">Sync Data</button>
-        <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
-      </div>
-    </div>
-
-    <div class="subnav-bar">
-      <nav class="main-nav" aria-label="Workspace Navigation">
-        <a class="main-tab" href="dashboard.html">Orders &amp; Production</a>
-        <a class="main-tab active" href="sources.html">Order Sources</a>
-        <a class="main-tab" href="shelves.html">Shelves</a>
-        <a class="main-tab" href="accounts.html">Accounts</a>
-        <a class="main-tab" href="help.html">Help</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- TOP FILTER BAR -->
-    <div class="card">
-      <div class="filter-bar">
-        <input type="month" class="input-sm" id="srcMonth" onchange="onMonthChange()" title="Filter by Month (IST)" />
-        <input type="date" class="input-sm" id="srcFrom" onchange="onDateRangeChange()" title="From Date (IST)" />
-        <input type="date" class="input-sm" id="srcTo" onchange="onDateRangeChange()" title="To Date (IST)" />
-        <select class="select-sm" id="channelFilter" onchange="onSourceFilterChange()">
-          <option value="all">All Channels</option>
-          <option value="Meta (FB / IG)">Meta (FB / IG)</option>
-          <option value="Google">Google</option>
-          <option value="Direct / Organic">Direct / Organic</option>
-          <option value="Other Referral">Other Referral</option>
-        </select>
-        <input class="input-sm" style="min-width:220px;flex:1;" id="srcSearch" placeholder="Search Order #, UTM Campaign, Source, Referrer..." oninput="onSourceFilterChange()" />
-        <button type="button" class="btn-secondary" onclick="clearSourceFilters()">Clear Filters</button>
-      </div>
-
-      <!-- Live Filtered Count & Active Filter Chips -->
-      <div class="results-meta-bar">
-        <div class="results-count-text" id="srcResultsCount">Showing 0 orders</div>
-        <div class="active-chips" id="srcActiveChips"></div>
-      </div>
-    </div>
-
-    <!-- KPIS -->
-    <div class="kpi-grid" id="channelKpis"></div>
-
-    <!-- SUB TABS -->
-    <div class="sub-tabs" role="tablist">
-      <button type="button" class="sub-tab active" id="tabCampaigns" onclick="switchSrcTab('campaigns')">Campaign ROAS &amp; RTO %</button>
-      <button type="button" class="sub-tab" id="tabAdSpend" onclick="switchSrcTab('adspend')">Meta Ads Daily Spend</button>
-      <button type="button" class="sub-tab" id="tabOrders" onclick="switchSrcTab('orders')">Order-Wise Sources &amp; UTMs</button>
-    </div>
-
-    <!-- VIEW 1: CAMPAIGN ROAS & RTO % -->
-    <div class="card" id="viewCampaigns">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Campaign-Wise Performance (Gross vs. Net Delivered ROAS)</h2>
-          <p class="card-subtitle">Compares Shopify orders against your logged Ad Spend so you see real profit after Cancelled &amp; RTO orders.</p>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" onclick="openAddSpendDrawer()">+ Add Ad Spend</button>
+          <button type="button" class="btn" onclick="openBulkSpendDrawer()">Bulk CSV</button>
+          <button type="button" class="btn btn-amber" onclick="exportSourcesCsv()">Export CSV</button>
         </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportCampaignPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportCampaignCsv()">Export CSV</button>
-        </div>
-      </div>
+      </header>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Campaign (utm_campaign)</th>
-              <th class="num">Ad Spend</th>
-              <th class="num">Orders</th>
-              <th class="num">Delivered</th>
-              <th class="num">RTO %</th>
-              <th class="num">Cancel %</th>
-              <th class="num">Gross Rev</th>
-              <th class="num">Delivered Rev</th>
-              <th class="num">Gross ROAS</th>
-              <th class="num">Net ROAS</th>
-            </tr>
-          </thead>
-          <tbody id="campaignBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="campaignPagination"></div>
-    </div>
+      <main class="page-body" id="pageBody">
+        <section class="kpi-strip" id="kpiStrip"></section>
+        <nav class="tabs-bar" id="srcTabs"></nav>
 
-    <!-- VIEW 2: META ADS DAILY SPEND -->
-    <div class="card hidden" id="viewAdSpend">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Meta / Google Ads Daily Spend Entry</h2>
-          <p class="card-subtitle">Log daily campaign spend (matches automatically with <code>utm_campaign</code> for exact ROAS).</p>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportAdSpendPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportAdSpendCsv()">Export CSV</button>
-        </div>
-      </div>
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="width:220px;" placeholder="Search campaign, source, platform (/)" />
+            <select id="fChannel" class="sel">
+              <option value="all">All Channels</option>
+              <option value="Meta (FB / IG)">Meta (FB / IG)</option>
+              <option value="Google">Google</option>
+              <option value="Direct / Organic">Direct / Organic</option>
+              <option value="Other Referral">Other Referral</option>
+            </select>
+            <input type="date" id="fFrom" class="inp" title="From Date" />
+            <input type="date" id="fTo" class="inp" title="To Date" />
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
+          </div>
 
-      <div class="form-grid">
-        <div class="field-block">
-          <label>Date *</label>
-          <input type="date" id="adDate" />
-        </div>
-        <div class="field-block">
-          <label>Platform</label>
-          <select id="adPlatform">
-            <option value="Meta">Meta (FB / IG)</option>
-            <option value="Google">Google Ads</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div class="field-block">
-          <label>Campaign Name</label>
-          <input type="text" id="adCampaign" placeholder="e.g. All or Summer_Kurtis" value="All" list="campaignDatalist" />
-          <datalist id="campaignDatalist"></datalist>
-        </div>
-        <div class="field-block">
-          <label>Spend (&#8377;) *</label>
-          <input type="number" id="adSpendAmt" min="0" step="0.01" placeholder="1500" />
-        </div>
-        <div class="field-block">
-          <label>Impressions</label>
-          <input type="number" id="adImpr" min="0" step="1" placeholder="0" />
-        </div>
-        <div class="field-block">
-          <label>Clicks</label>
-          <input type="number" id="adClicks" min="0" step="1" placeholder="0" />
-        </div>
-        <div class="field-block">
-          <label>Notes</label>
-          <input type="text" id="adNotes" placeholder="Optional note" />
-        </div>
-        <div class="field-block">
-          <button type="button" class="btn-amber" style="width:100%;height:34px;" onclick="saveAdSpend()">Save Spend</button>
-        </div>
-      </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="tblHead"></thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Platform</th>
-              <th>Campaign</th>
-              <th class="num">Spend (&#8377;)</th>
-              <th class="num">Impressions</th>
-              <th class="num">Clicks</th>
-              <th>Notes</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="adSpendBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="adSpendPagination"></div>
-    </div>
-
-    <!-- VIEW 3: ORDER-WISE SOURCES & UTMS -->
-    <div class="card hidden" id="viewOrders">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Order Attribution, UTM Parameters &amp; Shopify Additional Details</h2>
-          <p class="card-subtitle">Track orders coming from Meta (Facebook/Instagram), Google, Direct traffic, and checkout note attributes.</p>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportSourcesPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportSourcesCsv()">Export CSV</button>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Order &amp; Date (IST)</th>
-              <th>Channel &amp; Outcome</th>
-              <th>UTM Parameters</th>
-              <th>Landing &amp; Referring Site</th>
-              <th>Additional Details</th>
-              <th class="num">Order Value</th>
-            </tr>
-          </thead>
-          <tbody id="sourcesBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="ordersPagination"></div>
-    </div>
-  </main>
-
-  <!-- YES/NO CONFIRMATION MODAL -->
-  <div id="confirmModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <h3 style="font-size:15.5px;font-weight:700;" id="confirmModalTitle">Confirm Action</h3>
-      <div class="confirm-impact" id="confirmModalImpact"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn-secondary" onclick="closeConfirmModal()">No, Cancel</button>
-        <button type="button" class="btn-danger" id="confirmModalYesBtn">Yes, Delete</button>
-      </div>
+          <div class="pagination-bar" id="srcPagination"></div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <div id="toastBar" class="toast-bar"></div>
-
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
   <script>
-    // =========================================================================
-    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
-    // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
-    const CACHE_KEY = "kst_workspace_cache_v2";
-    const PAGE_SIZE_OPTIONS = [25, 50, 100, 250, 500];
+    const session = KST.renderShell("sources", { onSync: () => init(true) });
+    let ws = null;
+    let activeTab = "campaigns";
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
 
-    let clientSession = null;
-    let ENRICHED_ORDERS = [];
-    let AD_SPEND = [];
-    let FILTERED_ORDERS = [];
-    let FILTERED_SPEND = [];
-    let renderedSpendSlice = [];
-    let confirmCallback = null;
-
-    const paging = {
-      campaign: { page: 1, pageSize: 50 },
-      adspend: { page: 1, pageSize: 50 },
-      orders: { page: 1, pageSize: 50 }
-    };
-
-    document.getElementById('adDate').value = new Date().toISOString().slice(0, 10);
-
-    function showToast(msg) {
-      const el = document.getElementById('toastBar');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
-    }
-
-    function showLoader(text = 'Syncing order sources...') {
-      document.getElementById('loaderText').textContent = text;
-      document.getElementById('fullScreenLoader').classList.remove('hidden');
-    }
-    function hideLoader() {
-      document.getElementById('fullScreenLoader').classList.add('hidden');
-    }
-
-    function openConfirmModal(title, impactHtml, onYes) {
-      document.getElementById('confirmModalTitle').textContent = title;
-      document.getElementById('confirmModalImpact').innerHTML = impactHtml;
-      confirmCallback = onYes;
-      document.getElementById('confirmModal').classList.remove('hidden');
-    }
-    function closeConfirmModal() {
-      document.getElementById('confirmModal').classList.add('hidden');
-      confirmCallback = null;
-    }
-    document.getElementById('confirmModalYesBtn').addEventListener('click', async () => {
-      const fn = confirmCallback;
-      closeConfirmModal();
-      if (typeof fn === 'function') await fn();
-    });
-
-    async function logoutClient() {
+    async function init(forceSync = false) {
+      if (!session) return;
       try {
-        const raw = localStorage.getItem('kst_client_session');
-        const sess = clientSession || (raw ? JSON.parse(raw) : null);
-
-        localStorage.removeItem('kst_client_session');
-        sessionStorage.removeItem(CACHE_KEY);
-        sessionStorage.clear();
-
-        if (sess && sess.client_id && sess.session_token && GAS_API_URL.startsWith('http') && !GAS_API_URL.includes('/s/-/exec')) {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 1500);
-          try {
-            await fetch(GAS_API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'signout',
-                client_id: sess.client_id,
-                session_token: sess.session_token
-              }),
-              keepalive: true,
-              signal: controller.signal
-            });
-          } catch (e) {}
-          clearTimeout(timer);
-        }
-      } catch (err) {
-        console.error('Logout error:', err);
-      } finally {
-        window.location.replace('index.html');
-      }
-    }
-
-    function getRawObj(o) {
-      if (!o || !o.rawjs) return {};
-      if (typeof o.rawjs === 'object') return o.rawjs;
-      try { return JSON.parse(o.rawjs) || {}; } catch (e) { return {}; }
-    }
-
-    function getISTDateString(isoStr) {
-      if (!isoStr) return '';
-      const d = new Date(isoStr);
-      if (isNaN(d.getTime())) return '';
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).formatToParts(d);
-      const m = {};
-      parts.forEach(p => { m[p.type] = p.value; });
-      return `${m.year}-${m.month}-${m.day}`;
-    }
-
-    function parseUrlParams(urlStr) {
-      const out = {};
-      if (!urlStr || !urlStr.includes('?')) return out;
-      try {
-        const params = new URLSearchParams(urlStr.split('?')[1]);
-        params.forEach((v, k) => { out[k.toLowerCase()] = v; });
-      } catch (e) {}
-      return out;
-    }
-
-    function extractAttribution(o, itemsMap) {
-      const raw = getRawObj(o);
-      const items = itemsMap[String(o.order_id)] || [];
-      const landing = String(raw.landing_site || '');
-      const ref = String(raw.referring_site || '');
-      const params = parseUrlParams(landing);
-
-      const noteAttrs = Array.isArray(raw.note_attributes) ? raw.note_attributes : [];
-      noteAttrs.forEach(na => {
-        if (na && na.name) {
-          const k = String(na.name).toLowerCase().trim();
-          if (k.startsWith('utm_') && !params[k]) params[k] = String(na.value || '');
-        }
-      });
-
-      const utmSource = o.utm_source || params['utm_source'] || '';
-      const utmMedium = o.utm_medium || params['utm_medium'] || '';
-      const utmCampaign = o.utm_campaign || params['utm_campaign'] || '';
-      const utmContent = o.utm_content || params['utm_content'] || '';
-      const utmTerm = o.utm_term || params['utm_term'] || '';
-      const fbclid = o.fbclid || params['fbclid'] || '';
-
-      let channel = o.detected_channel || '';
-      if (!channel) {
-        const combined = [utmSource, utmMedium, ref, landing, fbclid].join(' ').toLowerCase();
-        channel = 'Direct / Organic';
-        if (combined.includes('fb') || combined.includes('facebook') || combined.includes('instagram') || combined.includes('ig') || combined.includes('meta') || fbclid) {
-          channel = 'Meta (FB / IG)';
-        } else if (combined.includes('google') || combined.includes('gclid') || combined.includes('youtube')) {
-          channel = 'Google';
-        } else if (utmSource || ref) {
-          channel = 'Other Referral';
-        }
-      }
-
-      const ss = String(o.shipment_status || '').toLowerCase();
-      let outcome = 'Open / In-Transit';
-      if (raw.cancelled_at || o.erp_stage === 'cancelled') outcome = 'Cancelled';
-      else if (ss.includes('rto') || ss === 'return_to_origin' || ss === 'failure' || Boolean(o.rto_received) || o.erp_stage === 'return' || o.erp_stage === 'rto_received') outcome = 'RTO';
-      else if (ss === 'delivered' || o.erp_stage === 'delivered') outcome = 'Delivered';
-
-      return {
-        order_id: String(o.order_id),
-        order_name: String(raw.name || (items[0] && items[0].order_number) || ('#' + o.order_id)),
-        ist_date: getISTDateString(o.order_created_at),
-        order_created_at: o.order_created_at,
-        total_price: Number(o.total_price ?? raw.total_price ?? 0),
-        source_name: raw.source_name || 'web',
-        channel,
-        outcome,
-        utm_source: utmSource,
-        utm_medium: utmMedium,
-        utm_campaign: utmCampaign,
-        utm_content: utmContent,
-        utm_term: utmTerm,
-        fbclid,
-        landing_site: landing,
-        referring_site: ref,
-        note_attributes: noteAttrs
-      };
-    }
-
-    function applyBundle(data) {
-      const itemsMap = {};
-      (data.order_items || []).forEach(it => {
-        const k = String(it.order_id);
-        if (!itemsMap[k]) itemsMap[k] = [];
-        itemsMap[k].push(it);
-      });
-
-      ENRICHED_ORDERS = (data.orders || []).map(o => extractAttribution(o, itemsMap));
-      AD_SPEND = data.ad_spend || [];
-
-      const camps = Array.from(new Set([
-        ...ENRICHED_ORDERS.map(o => o.utm_campaign).filter(Boolean),
-        ...AD_SPEND.map(a => a.campaign_name).filter(Boolean)
-      ])).sort();
-      document.getElementById('campaignDatalist').innerHTML = camps.map(c => `<option value="${esc(c)}">`).join('');
-
-      recomputeAll();
-    }
-
-    // Safe GAS API Call with timeout & non-JSON error handling
-    async function apiCall(payload) {
-      if (!GAS_API_URL || GAS_API_URL.includes('/s/-/exec') || GAS_API_URL.includes('/s//exec')) {
-        throw new Error('Please paste your valid GAS_API_URL in sources.html');
-      }
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
-      try {
-        const res = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(Object.assign({
-            client_id: clientSession.client_id,
-            session_token: clientSession.session_token
-          }, payload)),
-          signal: controller.signal
-        });
-        const text = await res.text();
-        let json;
-        try {
-          json = JSON.parse(text);
-        } catch (e) {
-          throw new Error('Server returned an unexpected response. Please retry.');
-        }
-        if (!json.success && json.message && json.message.toLowerCase().includes('session')) {
-          logoutClient();
-          throw new Error(json.message);
-        }
-        return json;
-      } catch (err) {
-        if (err && err.name === 'AbortError') throw new Error('Request timed out. Please retry.');
-        throw err;
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    }
-
-    async function initSources(forceSync = false) {
-      const btn = document.getElementById('syncBtn');
-      try {
-        const sesRaw = localStorage.getItem('kst_client_session');
-        if (!sesRaw) { window.location.replace('index.html'); return; }
-        clientSession = JSON.parse(sesRaw);
-        if (!clientSession || !clientSession.client_id || !clientSession.session_token) {
-          localStorage.removeItem('kst_client_session');
-          window.location.replace('index.html');
+        ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
           return;
         }
-
-        document.title = `${clientSession.brand_name} — Order Sources & ROAS — Kone Soft Tech`;
-        document.getElementById('navBrandName').textContent = clientSession.brand_name;
-        document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
-
-        if (!forceSync) {
-          const cached = sessionStorage.getItem(CACHE_KEY);
-          if (cached) {
-            try {
-              const parsed = JSON.parse(cached);
-              if (parsed && parsed.client_id === clientSession.client_id && parsed.data) {
-                applyBundle(parsed.data);
-                return;
-              }
-            } catch (e) {}
-          }
-        }
-
-        btn.disabled = true;
-        btn.textContent = 'Syncing...';
-        showLoader('Syncing order sources & ad spend...');
-
-        const data = await apiCall({ action: 'get_workspace_data' });
-        if (!data.success) return showToast(data.message || 'Failed to sync order sources.');
-        if (data.locked || String(data.status || '').toLowerCase() !== 'active') {
-          window.location.replace('dashboard.html');
-          return;
-        }
-
-        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ client_id: clientSession.client_id, ts: Date.now(), data }));
-        applyBundle(data);
+        renderAll();
       } catch (err) {
-        showToast('Error: ' + err.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Sync Data'; }
-        hideLoader();
+        KST.showToast(err.message, "error");
       }
     }
 
-    function resetAllPages() {
-      Object.keys(paging).forEach(k => { paging[k].page = 1; });
-    }
-    function onSourceFilterChange() {
-      resetAllPages();
-      recomputeAll();
-    }
-    function onMonthChange() {
-      if (document.getElementById('srcMonth').value) {
-        document.getElementById('srcFrom').value = '';
-        document.getElementById('srcTo').value = '';
-      }
-      onSourceFilterChange();
-    }
-    function onDateRangeChange() {
-      if (document.getElementById('srcFrom').value || document.getElementById('srcTo').value) {
-        document.getElementById('srcMonth').value = '';
-      }
-      onSourceFilterChange();
-    }
-    function clearSourceFilters() {
-      ['srcMonth', 'srcFrom', 'srcTo', 'srcSearch'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('channelFilter').value = 'all';
-      onSourceFilterChange();
-    }
-    function removeFilterChip(key) {
-      if (key === 'month') document.getElementById('srcMonth').value = '';
-      else if (key === 'from') document.getElementById('srcFrom').value = '';
-      else if (key === 'to') document.getElementById('srcTo').value = '';
-      else if (key === 'channel') document.getElementById('channelFilter').value = 'all';
-      else if (key === 'search') document.getElementById('srcSearch').value = '';
-      onSourceFilterChange();
-    }
-
-    function renderFilterMeta() {
-      const m = document.getElementById('srcMonth').value;
-      const from = document.getElementById('srcFrom').value;
-      const to = document.getElementById('srcTo').value;
-      const ch = document.getElementById('channelFilter').value;
-      const q = document.getElementById('srcSearch').value.trim();
-
-      const chips = [];
-      if (m) chips.push({ k: 'month', t: `Month: ${m}` });
-      if (from) chips.push({ k: 'from', t: `From: ${from}` });
-      if (to) chips.push({ k: 'to', t: `To: ${to}` });
-      if (ch !== 'all') chips.push({ k: 'channel', t: `Channel: ${ch}` });
-      if (q) chips.push({ k: 'search', t: `Search: "${q}"` });
-
-      const isFiltered = chips.length > 0 || FILTERED_ORDERS.length !== ENRICHED_ORDERS.length;
-      document.getElementById('srcResultsCount').innerHTML = isFiltered
-        ? `<strong>${FILTERED_ORDERS.length}</strong> filtered order(s) <span style="color:var(--text-muted);">(out of ${ENRICHED_ORDERS.length} total)</span> &bull; <strong>${FILTERED_SPEND.length}</strong> spend log(s)`
-        : `<strong>${FILTERED_ORDERS.length}</strong> order(s) &bull; <strong>${FILTERED_SPEND.length}</strong> spend log(s)`;
-
-      document.getElementById('srcActiveChips').innerHTML = chips.map(c =>
-        `<span class="filter-chip">${esc(c.t)} <button type="button" aria-label="Remove filter" onclick="removeFilterChip('${c.k}')">&times;</button></span>`
-      ).join('');
-    }
-
-    function switchSrcTab(tab) {
-      ['viewCampaigns', 'viewAdSpend', 'viewOrders'].forEach(id => document.getElementById(id).classList.add('hidden'));
-      ['tabCampaigns', 'tabAdSpend', 'tabOrders'].forEach(id => document.getElementById(id).classList.remove('active'));
-      if (tab === 'campaigns') { document.getElementById('viewCampaigns').classList.remove('hidden'); document.getElementById('tabCampaigns').classList.add('active'); }
-      if (tab === 'adspend') { document.getElementById('viewAdSpend').classList.remove('hidden'); document.getElementById('tabAdSpend').classList.add('active'); }
-      if (tab === 'orders') { document.getElementById('viewOrders').classList.remove('hidden'); document.getElementById('tabOrders').classList.add('active'); }
-    }
-
-    // Reusable Pagination Controls
-    function renderPaginationBar(containerId, key, totalItems) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      const p = paging[key];
-      const totalPages = Math.max(1, Math.ceil(totalItems / p.pageSize));
-      const safePage = Math.min(Math.max(1, p.page), totalPages);
-      p.page = safePage;
-      const start = totalItems === 0 ? 0 : (safePage - 1) * p.pageSize + 1;
-      const end = Math.min(totalItems, safePage * p.pageSize);
-      const opts = PAGE_SIZE_OPTIONS.map(n => `<option value="${n}" ${n === p.pageSize ? 'selected' : ''}>${n} / page</option>`).join('');
-
-      el.innerHTML = `
-        <div>Showing <strong>${start}–${end}</strong> of <strong>${totalItems}</strong></div>
-        <div class="pagination-controls">
-          <select class="select-sm" style="height:28px;font-size:12px;" onchange="changeTablePageSize('${key}', Number(this.value))">${opts}</select>
-          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', 1)">&laquo;</button>
-          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', ${safePage - 1})">Prev</button>
-          <span class="page-indicator">Page ${safePage} / ${totalPages}</span>
-          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${safePage + 1})">Next</button>
-          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${totalPages})">&raquo;</button>
-        </div>
-      `;
-    }
-
-    function changeTablePage(key, page) {
-      paging[key].page = page;
-      if (key === 'campaign') renderCampaignTable();
-      else if (key === 'adspend') renderAdSpendTable();
-      else if (key === 'orders') renderSources();
-    }
-    function changeTablePageSize(key, sz) {
-      paging[key].pageSize = sz;
-      paging[key].page = 1;
-      changeTablePage(key, 1);
-    }
-
-    function recomputeAll() {
-      const q = document.getElementById('srcSearch').value.trim().toLowerCase();
-      const ch = document.getElementById('channelFilter').value;
-      const m = document.getElementById('srcMonth').value;
-      const from = document.getElementById('srcFrom').value;
-      const to = document.getElementById('srcTo').value;
-
-      FILTERED_ORDERS = ENRICHED_ORDERS.filter(a => {
-        if (ch !== 'all' && a.channel !== ch) return false;
-        if (m && !a.ist_date.startsWith(m)) return false;
-        if (from && a.ist_date < from) return false;
-        if (to && a.ist_date > to) return false;
-        if (q) {
-          const notesTxt = a.note_attributes.map(n => (n.name || '') + ' ' + (n.value || '')).join(' ');
-          const hay = [a.order_name, a.channel, a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content, a.referring_site, a.landing_site, notesTxt].join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      FILTERED_SPEND = AD_SPEND.filter(s => {
-        const d = String(s.spend_date || '').slice(0, 10);
-        if (m && !d.startsWith(m)) return false;
+    function getFilteredOrders() {
+      const ch = document.getElementById("fChannel").value;
+      const from = document.getElementById("fFrom").value;
+      const to = document.getElementById("fTo").value;
+      return (ws.orders || []).filter(o => {
+        if (o.erp_stage === "cancelled") return false;
+        if (ch !== "all" && (o.detected_channel || "Direct / Organic") !== ch) return false;
+        const d = o.order_created_at ? o.order_created_at.slice(0, 10) : "";
         if (from && d < from) return false;
         if (to && d > to) return false;
-        if (q && !`${s.campaign_name || ''} ${s.platform || ''} ${s.notes || ''}`.toLowerCase().includes(q)) return false;
         return true;
       });
-
-      renderFilterMeta();
-      renderKpis();
-      renderCampaignTable();
-      renderAdSpendTable();
-      renderSources();
     }
 
-    function fmtInr(n) {
-      return '\u20B9' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
-    }
-
-    function renderKpis() {
-      const totalSpend = FILTERED_SPEND.reduce((s, a) => s + Number(a.spend || 0), 0);
-      let grossRev = 0, delivRev = 0, metaCnt = 0, googleCnt = 0, directCnt = 0;
-      FILTERED_ORDERS.forEach(o => {
-        if (o.outcome !== 'Cancelled') grossRev += o.total_price;
-        if (o.outcome === 'Delivered') delivRev += o.total_price;
-        if (o.channel === 'Meta (FB / IG)') metaCnt++;
-        else if (o.channel === 'Google') googleCnt++;
-        else if (o.channel === 'Direct / Organic') directCnt++;
+    function getFilteredSpend() {
+      const from = document.getElementById("fFrom").value;
+      const to = document.getElementById("fTo").value;
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      return (ws.ad_spend || []).filter(a => {
+        const d = String(a.spend_date || "").slice(0, 10);
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        if (q && !`${a.campaign_name || ""} ${a.platform || ""} ${a.notes || ""}`.toLowerCase().includes(q)) return false;
+        return true;
       });
-
-      const grossRoas = totalSpend > 0 ? (grossRev / totalSpend).toFixed(2) + 'x' : '—';
-      const netRoas = totalSpend > 0 ? (delivRev / totalSpend).toFixed(2) + 'x' : '—';
-
-      document.getElementById('channelKpis').innerHTML = `
-        <div class="kpi-card"><div class="kpi-label">Total Ad Spend</div><div class="kpi-val">${fmtInr(totalSpend)}</div><div class="kpi-sub">${FILTERED_SPEND.length} logged entries</div></div>
-        <div class="kpi-card"><div class="kpi-label">Gross Revenue / ROAS</div><div class="kpi-val">${fmtInr(grossRev)}</div><div class="kpi-sub">Gross ROAS: <strong>${grossRoas}</strong></div></div>
-        <div class="kpi-card" style="border-left-color:var(--success);"><div class="kpi-label">Delivered Rev / Net ROAS</div><div class="kpi-val" style="color:var(--success);">${fmtInr(delivRev)}</div><div class="kpi-sub">Net ROAS: <strong>${netRoas}</strong></div></div>
-        <div class="kpi-card"><div class="kpi-label">Meta (FB / IG)</div><div class="kpi-val">${metaCnt} Orders</div><div class="kpi-sub">From UTM / fbclid</div></div>
-        <div class="kpi-card"><div class="kpi-label">Google</div><div class="kpi-val">${googleCnt} Orders</div><div class="kpi-sub">Search / gclid / YT</div></div>
-        <div class="kpi-card"><div class="kpi-label">Direct / Organic</div><div class="kpi-val">${directCnt} Orders</div><div class="kpi-sub">No ad attribution</div></div>
-      `;
     }
 
-    function getCampaignRows() {
+    function buildCampaignRows() {
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
       const map = {};
-      FILTERED_ORDERS.forEach(o => {
-        const key = (o.utm_campaign || '(Untagged / Direct)').trim();
-        if (!map[key]) map[key] = { campaign: key, spend: 0, orders: 0, delivered: 0, rto: 0, cancelled: 0, grossRev: 0, delivRev: 0 };
-        const r = map[key];
+      const ensure = (key, channel) => {
+        if (!map[key]) map[key] = { campaign: key, channel: channel || "Unknown", orders: 0, revenue: 0, rto: 0, delivered: 0, spend: 0 };
+        return map[key];
+      };
+
+      getFilteredOrders().forEach(o => {
+        const ch = o.detected_channel || "Direct / Organic";
+        const camp = String(o.utm_campaign || "(Unattributed / Direct)").trim();
+        const r = ensure(camp, ch);
         r.orders += 1;
-        if (o.outcome === 'Cancelled') r.cancelled += 1;
-        else r.grossRev += o.total_price;
-        if (o.outcome === 'Delivered') { r.delivered += 1; r.delivRev += o.total_price; }
-        if (o.outcome === 'RTO') r.rto += 1;
+        r.revenue += parseFloat(o.total_price || 0);
+        if (o.erp_stage === "return" || o.erp_stage === "rto_received") r.rto += 1;
+        if (o.erp_stage === "delivered") r.delivered += 1;
       });
-      FILTERED_SPEND.forEach(s => {
-        const key = (s.campaign_name || 'All').trim();
-        if (!map[key]) map[key] = { campaign: key, spend: 0, orders: 0, delivered: 0, rto: 0, cancelled: 0, grossRev: 0, delivRev: 0 };
-        map[key].spend += Number(s.spend || 0);
+
+      const from = document.getElementById("fFrom").value;
+      const to = document.getElementById("fTo").value;
+      (ws.ad_spend || []).forEach(a => {
+        const d = String(a.spend_date || "").slice(0, 10);
+        if (from && d < from) return;
+        if (to && d > to) return;
+        const camp = String(a.campaign_name || "All").trim();
+        const r = ensure(camp, a.platform || "Meta");
+        r.spend += parseFloat(a.spend || 0);
       });
-      return Object.values(map).sort((a, b) => (b.grossRev + b.spend) - (a.grossRev + a.spend));
+
+      return Object.values(map)
+        .filter(r => !q || `${r.campaign} ${r.channel}`.toLowerCase().includes(q))
+        .sort((a, b) => b.revenue - a.revenue || b.spend - a.spend);
     }
 
-    function renderCampaignTable() {
-      const rows = getCampaignRows();
-      const p = paging.campaign;
-      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
-
-      document.getElementById('campaignBody').innerHTML = slice.map(r => {
-        const closed = r.delivered + r.rto;
-        const rtoPct = closed > 0 ? ((r.rto / closed) * 100).toFixed(1) + '%' : '—';
-        const cancPct = r.orders > 0 ? ((r.cancelled / r.orders) * 100).toFixed(1) + '%' : '—';
-        const gRoas = r.spend > 0 ? (r.grossRev / r.spend).toFixed(2) + 'x' : '—';
-        const nRoas = r.spend > 0 ? (r.delivRev / r.spend).toFixed(2) + 'x' : '—';
-        return `
-          <tr>
-            <td><strong>${esc(r.campaign)}</strong></td>
-            <td class="num">${r.spend.toFixed(0)}</td>
-            <td class="num">${r.orders}</td>
-            <td class="num" style="color:var(--success);font-weight:600;">${r.delivered}</td>
-            <td class="num" style="color:var(--danger);font-weight:600;">${rtoPct}</td>
-            <td class="num">${cancPct}</td>
-            <td class="num">${r.grossRev.toFixed(0)}</td>
-            <td class="num"><strong>${r.delivRev.toFixed(0)}</strong></td>
-            <td class="num"><strong>${gRoas}</strong></td>
-            <td class="num"><span class="badge ${r.spend > 0 && r.delivRev / r.spend >= 2 ? 'badge-green' : ''}">${nRoas}</span></td>
-          </tr>
-        `;
-      }).join('') || '<tr><td colspan="10" class="empty-state">No campaign data found for selected filters.</td></tr>';
-
-      renderPaginationBar('campaignPagination', 'campaign', rows.length);
+    function buildChannelRows() {
+      const map = {};
+      getFilteredOrders().forEach(o => {
+        const ch = o.detected_channel || "Direct / Organic";
+        if (!map[ch]) map[ch] = { channel: ch, orders: 0, cod: 0, prepaid: 0, revenue: 0, rto: 0, delivered: 0 };
+        map[ch].orders += 1;
+        map[ch].revenue += parseFloat(o.total_price || 0);
+        if (o.payment_mode === "COD") map[ch].cod += 1; else map[ch].prepaid += 1;
+        if (o.erp_stage === "return" || o.erp_stage === "rto_received") map[ch].rto += 1;
+        if (o.erp_stage === "delivered") map[ch].delivered += 1;
+      });
+      return Object.values(map).sort((a, b) => b.revenue - a.revenue);
     }
 
-    function renderAdSpendTable() {
-      const p = paging.adspend;
-      const totalPages = Math.max(1, Math.ceil(FILTERED_SPEND.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      renderedSpendSlice = FILTERED_SPEND.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+    function renderAll() {
+      const orders = getFilteredOrders();
+      const spendList = getFilteredSpend();
+      const totalRev = orders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0);
+      const totalSpend = spendList.reduce((s, a) => s + parseFloat(a.spend || 0), 0);
+      const rtoCnt = orders.filter(o => o.erp_stage === "return" || o.erp_stage === "rto_received").length;
+      const metaCnt = orders.filter(o => o.detected_channel === "Meta (FB / IG)").length;
+      const roas = totalSpend > 0 ? (totalRev / totalSpend).toFixed(2) + "x" : "—";
+      const rtoPct = orders.length > 0 ? ((rtoCnt / orders.length) * 100).toFixed(1) + "%" : "0.0%";
 
-      document.getElementById('adSpendBody').innerHTML = renderedSpendSlice.map((s, idx) => `
-        <tr>
-          <td style="white-space:nowrap;"><strong>${esc(String(s.spend_date || '').slice(0, 10))}</strong></td>
-          <td><span class="badge">${esc(s.platform || 'Meta')}</span></td>
-          <td>${esc(s.campaign_name || 'All')}</td>
-          <td class="num"><strong>${Number(s.spend || 0).toFixed(2)}</strong></td>
-          <td class="num">${Number(s.impressions || 0)}</td>
-          <td class="num">${Number(s.clicks || 0)}</td>
-          <td>${esc(s.notes || '—')}</td>
-          <td><button type="button" class="btn-secondary btn-xs" onclick="confirmDeleteAdSpendByIdx(${idx})">Delete</button></td>
-        </tr>
-      `).join('') || '<tr><td colspan="8" class="empty-state">No ad spend entries yet. Add your first daily spend above.</td></tr>';
+      document.getElementById("subMeta").textContent = `${orders.length} active orders • ${spendList.length} ad spend entries`;
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">Active Revenue</span><span class="kpi-val">${KST.formatCurrency(totalRev)}</span><span class="kpi-sub">${orders.length} orders (excl. cancel)</span></div>
+        <div class="kpi-card"><span class="kpi-label">Total Ad Spend</span><span class="kpi-val" style="color:var(--warning);">${KST.formatCurrency(totalSpend)}</span><span class="kpi-sub">${spendList.length} entries</span></div>
+        <div class="kpi-card"><span class="kpi-label">Blended ROAS</span><span class="kpi-val" style="color:var(--sc-teal);">${roas}</span><span class="kpi-sub">Revenue ÷ Spend</span></div>
+        <div class="kpi-card"><span class="kpi-label">Meta (FB / IG) Orders</span><span class="kpi-val" style="color:var(--info);">${metaCnt}</span><span class="kpi-sub">${orders.length ? ((metaCnt / orders.length) * 100).toFixed(1) : 0}% share</span></div>
+        <div class="kpi-card"><span class="kpi-label">Overall RTO %</span><span class="kpi-val" style="color:var(--danger);">${rtoPct}</span><span class="kpi-sub">${rtoCnt} return/RTO</span></div>
+      `;
 
-      renderPaginationBar('adSpendPagination', 'adspend', FILTERED_SPEND.length);
+      document.getElementById("srcTabs").innerHTML = `
+        <button type="button" class="tab-btn ${activeTab === "campaigns" ? "active" : ""}" onclick="switchTab('campaigns')">Campaign ROAS &amp; RTO</button>
+        <button type="button" class="tab-btn ${activeTab === "channels" ? "active" : ""}" onclick="switchTab('channels')">Channel Summary</button>
+        <button type="button" class="tab-btn ${activeTab === "spend" ? "active" : ""}" onclick="switchTab('spend')">Daily Ad Spend<span class="tab-cnt">${(ws.ad_spend || []).length}</span></button>
+      `;
+
+      renderTable();
     }
 
-    async function saveAdSpend() {
-      const spend_date = document.getElementById('adDate').value;
-      const platform = document.getElementById('adPlatform').value;
-      const campaign_name = document.getElementById('adCampaign').value.trim() || 'All';
-      const spend = parseFloat(document.getElementById('adSpendAmt').value);
-      const impressions = parseInt(document.getElementById('adImpr').value || '0', 10);
-      const clicks = parseInt(document.getElementById('adClicks').value || '0', 10);
-      const notes = document.getElementById('adNotes').value.trim();
+    function switchTab(id) { activeTab = id; currentPage = 1; renderAll(); }
+    function resetFilters() {
+      document.getElementById("fSearch").value = "";
+      document.getElementById("fChannel").value = "all";
+      document.getElementById("fFrom").value = "";
+      document.getElementById("fTo").value = "";
+      currentPage = 1;
+      renderAll();
+    }
 
-      if (!spend_date || isNaN(spend) || spend < 0) return showToast('Enter a valid date and spend amount.');
-
-      showLoader('Saving ad spend...');
-      try {
-        const res = await apiCall({ action: 'save_ad_spend', spend_date, platform, campaign_name, spend, impressions, clicks, notes });
-        if (!res.success) return showToast(res.message || 'Save failed');
-        document.getElementById('adSpendAmt').value = '';
-        document.getElementById('adImpr').value = '';
-        document.getElementById('adClicks').value = '';
-        document.getElementById('adNotes').value = '';
-        showToast('Ad spend saved!');
-        await initSources(true);
-      } catch (err) {
-        showToast('Error: ' + err.message);
-      } finally {
-        hideLoader();
+    ["fSearch", "fChannel", "fFrom", "fTo"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "fSearch" ? "input" : "change", () => { currentPage = 1; renderAll(); });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
       }
-    }
+    });
 
-    function confirmDeleteAdSpendByIdx(idx) {
-      const s = renderedSpendSlice[idx];
-      if (!s) return;
-      const camp = s.campaign_name || 'All';
-      const dt = String(s.spend_date || '').slice(0, 10);
-      openConfirmModal(
-        'Delete Ad Spend Entry?',
-        `Campaign <strong>${esc(camp)}</strong> (${esc(dt)}) ka ad spend entry delete ho jayega aur ROAS recalculate hoga.`,
-        async () => {
-          showLoader('Deleting ad spend...');
-          try {
-            const res = await apiCall({ action: 'delete_ad_spend', id: s.id });
-            if (!res.success) return showToast(res.message || 'Delete failed');
-            showToast('Ad spend deleted.');
-            await initSources(true);
-          } catch (err) {
-            showToast('Error: ' + err.message);
-          } finally {
-            hideLoader();
-          }
-        }
+    function renderTable() {
+      let list = [];
+      if (activeTab === "campaigns") list = buildCampaignRows();
+      else if (activeTab === "channels") list = buildChannelRows();
+      else list = getFilteredSpend();
+
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+      if (activeTab === "campaigns") {
+        document.getElementById("tblHead").innerHTML = `<tr><th>Campaign (utm_campaign)</th><th>Channel</th><th class="text-right">Orders</th><th class="text-right">Revenue</th><th class="text-right">Ad Spend</th><th class="text-right">ROAS</th><th class="text-right">RTO %</th></tr>`;
+        document.getElementById("tblBody").innerHTML = slice.length
+          ? slice.map(r => `
+              <tr>
+                <td class="fw-600">${KST.esc(r.campaign)}</td>
+                <td><span class="badge badge-info">${KST.esc(r.channel)}</span></td>
+                <td class="text-right">${r.orders}</td>
+                <td class="text-right fw-600">${KST.formatCurrency(r.revenue)}</td>
+                <td class="text-right">${r.spend > 0 ? KST.formatCurrency(r.spend) : "—"}</td>
+                <td class="text-right fw-700" style="color:var(--sc-teal);">${r.spend > 0 ? (r.revenue / r.spend).toFixed(2) + "x" : "—"}</td>
+                <td class="text-right" style="color:${r.rto ? "var(--danger)" : "var(--text-secondary)"};">${r.orders ? ((r.rto / r.orders) * 100).toFixed(1) + "%" : "—"}</td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No campaign data found.</td></tr>';
+      } else if (activeTab === "channels") {
+        document.getElementById("tblHead").innerHTML = `<tr><th>Detected Channel</th><th class="text-right">Orders</th><th class="text-right">Prepaid</th><th class="text-right">COD</th><th class="text-right">Revenue</th><th class="text-right">Delivered</th><th class="text-right">RTO %</th></tr>`;
+        document.getElementById("tblBody").innerHTML = slice.length
+          ? slice.map(r => `
+              <tr>
+                <td class="fw-700">${KST.esc(r.channel)}</td>
+                <td class="text-right fw-600">${r.orders}</td>
+                <td class="text-right">${r.prepaid}</td>
+                <td class="text-right">${r.cod}</td>
+                <td class="text-right fw-700">${KST.formatCurrency(r.revenue)}</td>
+                <td class="text-right" style="color:var(--success);">${r.delivered}</td>
+                <td class="text-right" style="color:var(--danger);">${r.orders ? ((r.rto / r.orders) * 100).toFixed(1) + "%" : "0%"}</td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No channel data.</td></tr>';
+      } else {
+        document.getElementById("tblHead").innerHTML = `<tr><th>Date</th><th>Platform</th><th>Campaign</th><th class="text-right">Spend</th><th class="text-right">Impr.</th><th class="text-right">Clicks</th><th>Notes</th><th class="text-right">Action</th></tr>`;
+        document.getElementById("tblBody").innerHTML = slice.length
+          ? slice.map(a => `
+              <tr>
+                <td style="white-space:nowrap;">${KST.esc(String(a.spend_date || "").slice(0, 10))}</td>
+                <td><span class="badge badge-info">${KST.esc(a.platform || "Meta")}</span></td>
+                <td class="fw-600">${KST.esc(a.campaign_name || "All")}</td>
+                <td class="text-right fw-700">${KST.formatCurrency(a.spend)}</td>
+                <td class="text-right">${KST.formatNum(a.impressions || 0)}</td>
+                <td class="text-right">${KST.formatNum(a.clicks || 0)}</td>
+                <td class="text-muted">${KST.esc(a.notes || "—")}</td>
+                <td class="text-right"><button type="button" class="btn btn-xs btn-danger" onclick="deleteSpend('${KST.esc(a.id)}')">Delete</button></td>
+              </tr>
+            `).join("")
+          : '<tr><td colspan="8" class="text-center text-muted" style="padding:26px;">No ad spend entries yet.</td></tr>';
+      }
+
+      KST.renderPaginationBar("srcPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
       );
     }
 
-    function renderSources() {
-      const p = paging.orders;
-      const totalPages = Math.max(1, Math.ceil(FILTERED_ORDERS.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      const slice = FILTERED_ORDERS.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
-
-      document.getElementById('sourcesBody').innerHTML = slice.map(a => {
-        const d = a.order_created_at ? new Date(a.order_created_at) : null;
-        const dt = (d && !isNaN(d.getTime()))
-          ? d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' })
-          : '';
-        const outCls = a.outcome === 'Delivered' ? 'badge-green' : (a.outcome === 'RTO' || a.outcome === 'Cancelled' ? 'badge-red' : 'badge-amber');
-        const utms = [
-          a.utm_source ? `<strong>Source:</strong> ${esc(a.utm_source)}` : '',
-          a.utm_medium ? `<strong>Medium:</strong> ${esc(a.utm_medium)}` : '',
-          a.utm_campaign ? `<strong>Campaign:</strong> ${esc(a.utm_campaign)}` : '',
-          a.utm_content ? `<strong>Content:</strong> ${esc(a.utm_content)}` : '',
-          a.utm_term ? `<strong>Term:</strong> ${esc(a.utm_term)}` : ''
-        ].filter(Boolean).join('<br/>') || '<span class="mono">No UTM tags</span>';
-
-        const notesHtml = a.note_attributes.length > 0
-          ? a.note_attributes.map(n => `<span class="kv-pill"><strong>${esc(n.name)}:</strong> ${esc(n.value)}</span>`).join('')
-          : '<span class="mono">No additional details</span>';
-
-        return `
-          <tr>
-            <td style="white-space:nowrap;"><strong>${esc(a.order_name)}</strong><div class="mono">${esc(dt)} &bull; ${esc(a.source_name)}</div></td>
-            <td><span class="badge">${esc(a.channel)}</span><div style="margin-top:4px;"><span class="badge ${outCls}">${esc(a.outcome)}</span></div></td>
-            <td style="font-size:12px;line-height:1.5;">${utms}</td>
-            <td class="mono">
-              ${a.referring_site ? `<div><strong>Ref:</strong> ${esc(a.referring_site)}</div>` : ''}
-              ${a.landing_site ? `<div><strong>Landing:</strong> ${esc(a.landing_site.slice(0, 110))}${a.landing_site.length > 110 ? '...' : ''}</div>` : '—'}
-            </td>
-            <td>${notesHtml}</td>
-            <td class="num" style="white-space:nowrap;"><strong>&#8377;${a.total_price.toFixed(2)}</strong></td>
-          </tr>
-        `;
-      }).join('') || '<tr><td colspan="6" class="empty-state">No orders found for selected source filters.</td></tr>';
-
-      renderPaginationBar('ordersPagination', 'orders', FILTERED_ORDERS.length);
+    function openAddSpendDrawer() {
+      const today = new Date().toISOString().slice(0, 10);
+      KST.openDrawer("Add Daily Ad Spend", `
+        <div style="display:grid;gap:8px;">
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Date *</label><input type="date" id="adDate" class="inp" style="width:100%;" value="${today}" /></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Platform</label><select id="adPlat" class="sel" style="width:100%;"><option value="Meta">Meta (FB / IG)</option><option value="Google">Google</option><option value="Other">Other</option></select></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Campaign Name</label><input type="text" id="adCamp" class="inp" style="width:100%;" placeholder="Exact utm_campaign or All" value="All" /></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Spend Amount (₹) *</label><input type="number" step="0.01" id="adSpend" class="inp" style="width:100%;" placeholder="e.g. 2500" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Impressions</label><input type="number" id="adImpr" class="inp" style="width:100%;" value="0" /></div>
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Clicks</label><input type="number" id="adClicks" class="inp" style="width:100%;" value="0" /></div>
+          </div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Notes</label><input type="text" id="adNotes" class="inp" style="width:100%;" /></div>
+          <button type="button" class="btn btn-primary" style="margin-top:4px;" onclick="saveSingleSpend()">Save Ad Spend</button>
+        </div>
+      `);
     }
 
-    // CSV & PDF Exports (Full Filtered Dataset + Empty Guards)
-    function downloadCsv(name, rows) {
-      const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      link.download = name;
-      link.click();
+    async function saveSingleSpend() {
+      const payload = {
+        action: "save_ad_spend",
+        spend_date: document.getElementById("adDate").value,
+        platform: document.getElementById("adPlat").value,
+        campaign_name: document.getElementById("adCamp").value.trim() || "All",
+        spend: parseFloat(document.getElementById("adSpend").value),
+        impressions: parseInt(document.getElementById("adImpr").value || 0, 10),
+        clicks: parseInt(document.getElementById("adClicks").value || 0, 10),
+        notes: document.getElementById("adNotes").value.trim()
+      };
+      if (!payload.spend_date || isNaN(payload.spend) || payload.spend < 0) return KST.showToast("Enter valid date & spend.", "error");
+      KST.showLoader("Saving ad spend...");
+      try {
+        const res = await KST.apiCall(payload);
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast("Ad spend saved.", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
     }
 
-    function downloadPdf(title, filename, head, body) {
-      if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading.');
-      if (!body || !body.length) return showToast('No data available to export.');
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-      doc.setFontSize(13);
-      doc.text(`${clientSession.brand_name || 'ERP'} — ${title}`, 28, 30);
-      doc.setFontSize(8.5);
-      doc.text(`Store: ${clientSession.store_domain} | Generated: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 28, 44);
-      doc.autoTable({ head: [head], body, startY: 56, styles: { fontSize: 7.5 }, headStyles: { fillColor: [35, 47, 62] } });
-      doc.save(filename);
-    }
-
-    function exportCampaignCsv() {
-      const data = getCampaignRows();
-      if (!data.length) return showToast('No campaign rows to export.');
-      const rows = [['Campaign', 'Ad Spend', 'Orders', 'Delivered', 'RTO', 'Cancelled', 'Gross Rev', 'Delivered Rev', 'Gross ROAS', 'Net ROAS']];
-      data.forEach(r => {
-        const gRoas = r.spend > 0 ? (r.grossRev / r.spend).toFixed(2) + 'x' : '';
-        const nRoas = r.spend > 0 ? (r.delivRev / r.spend).toFixed(2) + 'x' : '';
-        rows.push([r.campaign, r.spend.toFixed(2), r.orders, r.delivered, r.rto, r.cancelled, r.grossRev.toFixed(2), r.delivRev.toFixed(2), gRoas, nRoas]);
+    function deleteSpend(id) {
+      KST.showConfirm({
+        title: "Delete Ad Spend",
+        message: "Delete this daily ad spend record?",
+        confirmText: "Delete",
+        danger: true,
+        onConfirm: async () => {
+          KST.showLoader("Deleting...");
+          try {
+            const res = await KST.apiCall({ action: "delete_ad_spend", id });
+            if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+            KST.showToast("Deleted.", "success");
+            await init(true);
+          } catch (err) {
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
       });
-      downloadCsv(`campaign_roas_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-    }
-    function exportCampaignPdf() {
-      const head = ['Campaign', 'Spend', 'Orders', 'Deliv', 'RTO', 'Canc', 'Gross Rev', 'Deliv Rev', 'Gross ROAS', 'Net ROAS'];
-      const body = getCampaignRows().map(r => [
-        r.campaign, r.spend.toFixed(0), r.orders, r.delivered, r.rto, r.cancelled, r.grossRev.toFixed(0), r.delivRev.toFixed(0),
-        r.spend > 0 ? (r.grossRev / r.spend).toFixed(2) + 'x' : '-',
-        r.spend > 0 ? (r.delivRev / r.spend).toFixed(2) + 'x' : '-'
-      ]);
-      downloadPdf('Campaign ROAS & RTO %', `campaign_roas_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
     }
 
-    function exportAdSpendCsv() {
-      if (!FILTERED_SPEND.length) return showToast('No ad spend rows to export.');
-      const rows = [['Date', 'Platform', 'Campaign', 'Spend', 'Impressions', 'Clicks', 'Notes']];
-      FILTERED_SPEND.forEach(s => rows.push([String(s.spend_date || '').slice(0, 10), s.platform, s.campaign_name, s.spend, s.impressions || 0, s.clicks || 0, s.notes || '']));
-      downloadCsv(`ad_spend_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    function openBulkSpendDrawer() {
+      KST.openDrawer("Bulk Ad Spend CSV Import", `
+        <p class="text-muted" style="font-size:11.5px;margin-bottom:8px;">Columns: <code>spend_date, platform, campaign_name, spend, impressions, clicks, notes</code></p>
+        <input type="file" id="adFile" accept=".csv" class="inp" style="width:100%;padding-top:4px;margin-bottom:8px;" />
+        <button type="button" class="btn btn-xs" style="margin-bottom:10px;" onclick="KST.downloadCsv('ad_spend_template.csv',['spend_date','platform','campaign_name','spend','impressions','clicks','notes'],[['2026-12-22','Meta','All','2500','42000','850','Daily spend']])">Download Template</button>
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="runBulkSpend()">Upload &amp; Save</button>
+      `);
     }
-    function exportAdSpendPdf() {
-      const head = ['Date', 'Platform', 'Campaign', 'Spend', 'Impressions', 'Clicks', 'Notes'];
-      const body = FILTERED_SPEND.map(s => [String(s.spend_date || '').slice(0, 10), s.platform, s.campaign_name, Number(s.spend || 0).toFixed(2), s.impressions || 0, s.clicks || 0, s.notes || '']);
-      downloadPdf('Meta / Google Ads Daily Spend', `ad_spend_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
+
+    async function runBulkSpend() {
+      const f = document.getElementById("adFile").files[0];
+      if (!f) return KST.showToast("Select a CSV file.", "error");
+      const { rows } = KST.parseCsv(await f.text());
+      if (!rows.length) return KST.showToast("CSV is empty.", "error");
+      KST.showLoader(`Saving ${rows.length} rows...`);
+      let ok = 0;
+      try {
+        for (const r of rows) {
+          if (!r.spend_date || isNaN(parseFloat(r.spend))) continue;
+          const res = await KST.apiCall({
+            action: "save_ad_spend",
+            spend_date: r.spend_date,
+            platform: r.platform || "Meta",
+            campaign_name: r.campaign_name || "All",
+            spend: parseFloat(r.spend),
+            impressions: parseInt(r.impressions || 0, 10),
+            clicks: parseInt(r.clicks || 0, 10),
+            notes: r.notes || ""
+          });
+          if (res && res.success) ok++;
+        }
+        KST.closeDrawer();
+        KST.showToast(`Saved ${ok}/${rows.length} entries.`, "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
     }
 
     function exportSourcesCsv() {
-      if (!FILTERED_ORDERS.length) return showToast('No order source rows to export.');
-      const rows = [['Order #', 'Date (IST)', 'Channel', 'Outcome', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'UTM Content', 'Referring Site', 'Landing Site', 'Order Value']];
-      FILTERED_ORDERS.forEach(a => rows.push([a.order_name, a.ist_date, a.channel, a.outcome, a.utm_source, a.utm_medium, a.utm_campaign, a.utm_content, a.referring_site, a.landing_site, a.total_price.toFixed(2)]));
-      downloadCsv(`order_sources_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-    }
-    function exportSourcesPdf() {
-      const head = ['Order #', 'Date', 'Channel', 'Outcome', 'UTM Source', 'UTM Campaign', 'Value'];
-      const body = FILTERED_ORDERS.map(a => [a.order_name, a.ist_date, a.channel, a.outcome, a.utm_source || '-', a.utm_campaign || '-', a.total_price.toFixed(2)]);
-      downloadPdf('Order Sources & Attribution', `order_sources_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
+      if (activeTab === "campaigns") {
+        const rows = buildCampaignRows();
+        KST.downloadCsv(`campaigns_roas_${new Date().toISOString().slice(0, 10)}.csv`,
+          ["Campaign", "Channel", "Orders", "Revenue", "Ad Spend", "ROAS", "RTO %"],
+          rows.map(r => [r.campaign, r.channel, r.orders, r.revenue.toFixed(2), r.spend.toFixed(2), r.spend > 0 ? (r.revenue / r.spend).toFixed(2) : "", r.orders ? ((r.rto / r.orders) * 100).toFixed(1) : "0"])
+        );
+      } else if (activeTab === "channels") {
+        const rows = buildChannelRows();
+        KST.downloadCsv(`channels_${new Date().toISOString().slice(0, 10)}.csv`,
+          ["Channel", "Orders", "Prepaid", "COD", "Revenue", "Delivered", "RTO %"],
+          rows.map(r => [r.channel, r.orders, r.prepaid, r.cod, r.revenue.toFixed(2), r.delivered, r.orders ? ((r.rto / r.orders) * 100).toFixed(1) : "0"])
+        );
+      } else {
+        const rows = getFilteredSpend();
+        KST.downloadCsv(`ad_spend_${new Date().toISOString().slice(0, 10)}.csv`,
+          ["Date", "Platform", "Campaign", "Spend", "Impressions", "Clicks", "Notes"],
+          rows.map(a => [a.spend_date, a.platform, a.campaign_name, a.spend, a.impressions || 0, a.clicks || 0, a.notes || ""])
+        );
+      }
     }
 
-    function esc(s) {
-      return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    initSources(false);
+    init(false);
   </script>
 </body>
 </html>
