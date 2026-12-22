@@ -43,7 +43,7 @@
       overflow: hidden;
     }
     .auth-card {
-      width: 390px;
+      width: 400px;
       max-width: 96vw;
       background: #fff;
       border: 1px solid var(--border-light);
@@ -74,7 +74,13 @@
       border-bottom-color: var(--sc-teal);
     }
     .auth-body { padding: 18px 20px; }
-    .field { margin-bottom: 11px; }
+    .field { margin-bottom: 12px; }
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
     .field label {
       display: block;
       font-size: 11px;
@@ -82,6 +88,7 @@
       color: var(--text-secondary);
       margin-bottom: 3px;
     }
+    .field-head label { margin-bottom: 0; }
     .field .inp, .field .sel {
       width: 100%;
       height: 34px;
@@ -108,6 +115,53 @@
       background: var(--sc-teal-soft);
       border-color: var(--sc-teal);
       color: var(--sc-teal-dark);
+    }
+    /* Split Email Input */
+    .email-split {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .email-split .inp { flex: 1; min-width: 0; }
+    .email-at {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 0 2px;
+      user-select: none;
+    }
+    /* 6 Individual PIN Boxes */
+    .pin-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .pin-box {
+      width: 100%;
+      height: 40px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text-primary);
+      outline: none;
+      font-family: inherit;
+    }
+    .pin-box:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.16);
+    }
+    .pin-toggle-link {
+      border: none;
+      background: transparent;
+      color: var(--sc-teal-dark);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
     }
     .auth-foot {
       padding: 9px 20px;
@@ -156,22 +210,43 @@
           <button type="button" class="ch-btn" id="chMobile" onclick="switchChannel('mobile')">Mobile Login</button>
         </div>
 
+        <!-- 2-Part Split Email -->
         <div class="field" id="emailWrap">
           <label>Email Address</label>
-          <input type="email" id="inpEmail" class="inp" autocomplete="username" placeholder="you@brand.com" />
-        </div>
-        <div class="field hidden" id="mobileWrap">
-          <label>10-Digit Mobile Number</label>
-          <input type="tel" id="inpMobile" class="inp" maxlength="10" inputmode="numeric" placeholder="9876543210" />
+          <div class="email-split">
+            <input type="text" id="emailUser" class="inp" autocomplete="off" placeholder="username" />
+            <span class="email-at">@</span>
+            <input type="text" id="emailDomain" class="inp" list="domainList" autocomplete="off" placeholder="gmail.com" />
+          </div>
+          <datalist id="domainList">
+            <option value="gmail.com"></option>
+            <option value="yahoo.com"></option>
+            <option value="outlook.com"></option>
+            <option value="hotmail.com"></option>
+            <option value="icloud.com"></option>
+          </datalist>
         </div>
 
+        <div class="field hidden" id="mobileWrap">
+          <label>10-Digit Mobile Number</label>
+          <input type="tel" id="inpMobile" class="inp" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="9876543210" />
+        </div>
+
+        <!-- 6 Individual PIN Boxes -->
         <div class="field">
-  <label>6-Digit Security PIN</label>
-  <div style="display:flex;gap:6px;">
-    <input type="password" id="inpPin" class="inp" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="••••••" style="flex:1;" />
-    <button type="button" class="btn btn-xs" style="height:34px;min-width:52px;" onclick="const p=document.getElementById('inpPin');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'Show':'Hide';">Show</button>
-  </div>
-</div>
+          <div class="field-head">
+            <label>6-Digit Security PIN</label>
+            <button type="button" class="pin-toggle-link" id="pinToggleBtn" onclick="togglePinMask()">Show PIN</button>
+          </div>
+          <div class="pin-grid" id="pinGrid">
+            <input type="password" class="pin-box" maxlength="1" inputmode="numeric" autocomplete="off" data-idx="0" />
+            <input type="password" class="pin-box" maxlength="1" inputmode="numeric" autocomplete="off" data-idx="1" />
+            <input type="password" class="pin-box" maxlength="1" inputmode="numeric" autocomplete="off" data-idx="2" />
+            <input type="password" class="pin-box" maxlength="1" inputmode="numeric" autocomplete="off" data-idx="3" />
+            <input type="password" class="pin-box" maxlength="1" inputmode="numeric" autocomplete="off" data-idx="4" />
+            <input type="password" class="pin-box" maxlength="1" inputmode="numeric" autocomplete="off" data-idx="5" />
+          </div>
+        </div>
 
         <button type="button" class="btn btn-primary" id="btnSubmit" style="width:100%;height:36px;font-size:12.5px;margin-top:4px;" onclick="submitAuth()">Sign In to Workspace</button>
         <div id="authMsg" style="margin-top:8px;font-size:11.5px;color:var(--danger);min-height:16px;text-align:center;"></div>
@@ -189,6 +264,11 @@
   <script>
     let mode = "signin";
     let channel = "email";
+    let pinVisible = false;
+
+    const pinBoxes = Array.from(document.querySelectorAll(".pin-box"));
+    const emailUserEl = document.getElementById("emailUser");
+    const emailDomainEl = document.getElementById("emailDomain");
 
     (function autoRedirect() {
       const s = KST.getSession();
@@ -198,6 +278,70 @@
       }
     })();
 
+    // Auto-split if full email is typed or pasted in username box
+    function handleEmailSplit() {
+      const raw = emailUserEl.value.trim();
+      if (raw.includes("@")) {
+        const parts = raw.split("@");
+        emailUserEl.value = parts[0].trim();
+        emailDomainEl.value = (parts.slice(1).join("@") || "").trim();
+        if (emailDomainEl.value) pinBoxes[0].focus();
+        else emailDomainEl.focus();
+      }
+    }
+    emailUserEl.addEventListener("input", handleEmailSplit);
+    emailUserEl.addEventListener("paste", () => setTimeout(handleEmailSplit, 0));
+
+    // Individual 6-digit PIN box behavior
+    pinBoxes.forEach((box, idx) => {
+      box.addEventListener("input", (e) => {
+        const digit = e.target.value.replace(/\D/g, "").slice(-1);
+        e.target.value = digit;
+        if (digit && idx < pinBoxes.length - 1) {
+          pinBoxes[idx + 1].focus();
+        }
+      });
+
+      box.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !box.value && idx > 0) {
+          pinBoxes[idx - 1].value = "";
+          pinBoxes[idx - 1].focus();
+          e.preventDefault();
+        } else if (e.key === "ArrowLeft" && idx > 0) {
+          pinBoxes[idx - 1].focus();
+        } else if (e.key === "ArrowRight" && idx < pinBoxes.length - 1) {
+          pinBoxes[idx + 1].focus();
+        }
+      });
+
+      box.addEventListener("paste", (e) => {
+        const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
+        if (!pasted) return;
+        e.preventDefault();
+        pasted.split("").forEach((d, i) => {
+          if (pinBoxes[i]) pinBoxes[i].value = d;
+        });
+        const nextIdx = Math.min(pasted.length, pinBoxes.length - 1);
+        pinBoxes[nextIdx].focus();
+      });
+
+      box.addEventListener("focus", () => box.select());
+    });
+
+    function getPinValue() {
+      return pinBoxes.map(b => b.value.replace(/\D/g, "")).join("");
+    }
+
+    function clearPinBoxes() {
+      pinBoxes.forEach(b => { b.value = ""; });
+    }
+
+    function togglePinMask() {
+      pinVisible = !pinVisible;
+      pinBoxes.forEach(b => { b.type = pinVisible ? "text" : "password"; });
+      document.getElementById("pinToggleBtn").textContent = pinVisible ? "Hide PIN" : "Show PIN";
+    }
+
     function switchMode(next) {
       mode = next;
       document.getElementById("tabSignin").classList.toggle("active", mode === "signin");
@@ -205,6 +349,7 @@
       document.getElementById("signupExtra").classList.toggle("hidden", mode !== "signup");
       document.getElementById("btnSubmit").textContent = mode === "signin" ? "Sign In to Workspace" : "Register Store Account";
       document.getElementById("authMsg").textContent = "";
+      clearPinBoxes();
     }
 
     function switchChannel(next) {
@@ -223,20 +368,24 @@
       const msgEl = document.getElementById("authMsg");
       msgEl.textContent = "";
 
-      const email = document.getElementById("inpEmail").value.trim().toLowerCase();
+      const u = emailUserEl.value.trim().toLowerCase();
+      const d = emailDomainEl.value.trim().toLowerCase();
+      const email = (u && d) ? `${u}@${d}` : "";
       const mobile = document.getElementById("inpMobile").value.replace(/\D/g, "").slice(-10);
-      const pin = document.getElementById("inpPin").value.trim();
+      const pin = getPinValue();
 
-      if (channel === "email" && (!email || !email.includes("@"))) {
-        msgEl.textContent = "Please enter a valid email address.";
+      if (channel === "email" && (!u || !d || !d.includes("."))) {
+        msgEl.textContent = "Please enter valid email name and domain (e.g. name @ gmail.com).";
         return;
       }
       if (channel === "mobile" && mobile.length !== 10) {
         msgEl.textContent = "Please enter a valid 10-digit mobile number.";
         return;
       }
-      if (!/^\d{6}\$/.test(pin)) {
-        msgEl.textContent = "Please enter a 6-digit numeric PIN.";
+      if (!/^\d{6}$/.test(pin)) {
+        msgEl.textContent = "Please enter all 6 digits of your numeric PIN.";
+        const firstEmpty = pinBoxes.find(b => !b.value);
+        if (firstEmpty) firstEmpty.focus();
         return;
       }
 
