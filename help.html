@@ -3,638 +3,98 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Help &amp; Feature Guide — Kone Soft Tech</title>
+  <title>Help &amp; Guide — Kone Soft Tech ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
   <style>
-    :root {
-      /* Amazon Seller Central Light Theme Palette (Matched across all pages) */
-      --bg-page: #eaeded;
-      --bg-card: #ffffff;
-      --bg-subtle: #f7fafa;
-      --bg-hover: #f2f7f8;
-      --border-light: #d5d9d9;
-      --border-strong: #adb1b8;
-      --border-focus: #007185;
-      --text-primary: #0f1111;
-      --text-secondary: #565959;
-      --text-muted: #767676;
-
-      --sc-teal: #007185;
-      --sc-teal-dark: #005f73;
-      --sc-teal-soft: #e6f4f7;
-      --sc-navy: #232f3e;
-      --sc-amber: #ff9900;
-
-      --success: #067d62;
-      --success-bg: #e7f6f2;
-      --success-border: #b3e2d5;
-      --warning: #b45309;
-      --warning-bg: #fef7e6;
-      --warning-border: #f5d896;
-
-      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
-      --shadow-card: 0 1px 4px rgba(15, 17, 17, 0.08);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      min-height: 100vh;
-      font-size: 13px;
-      line-height: 1.45;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Two-Row Seller Central Header */
-    .sc-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--bg-card);
-      box-shadow: var(--shadow-sm);
-    }
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 24px;
-      border-bottom: 1px solid var(--border-light);
-      min-height: 54px;
-    }
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-logo-box {
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      background: var(--sc-navy);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 15px;
-      flex-shrink: 0;
-    }
-    .brand-logo-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--sc-amber);
-      margin-left: 1px;
-    }
-    .store-title-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
-    .header-divider { width: 1px; height: 18px; background: var(--border-light); }
-    .domain-pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 4px;
-      background: var(--sc-teal-soft);
-      color: var(--sc-teal-dark);
-      border: 1px solid #b8dce4;
-      white-space: nowrap;
-    }
-    .status-pill {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      white-space: nowrap;
-    }
-    .status-pill.active {
-      background: var(--success-bg);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-    }
-    .status-pill.pending {
-      background: var(--warning-bg);
-      color: var(--warning);
-      border: 1px solid var(--warning-border);
-    }
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .subnav-bar {
-      background: #fafafa;
-      border-bottom: 1px solid var(--border-light);
-      padding: 0 24px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .subnav-bar::-webkit-scrollbar { height: 4px; }
-    .subnav-bar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .main-nav {
-      display: flex;
-      align-items: stretch;
-      gap: 4px;
-      min-height: 42px;
-      white-space: nowrap;
-    }
-    .main-tab {
-      border: none;
-      border-bottom: 3px solid transparent;
-      background: transparent;
-      padding: 10px 14px 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: inherit;
-      transition: color 0.15s, border-color 0.15s, background-color 0.15s;
-      flex-shrink: 0;
-    }
-    .main-tab:hover { color: var(--sc-teal); background: rgba(0, 113, 133, 0.04); }
-    .main-tab.active {
-      color: var(--sc-teal-dark);
-      border-bottom-color: var(--sc-teal);
-      background: #ffffff;
-    }
-
-    /* Buttons */
-    .btn-secondary {
-      height: 32px;
-      padding: 0 12px;
-      background: #fff;
-      color: var(--text-primary);
-      border: 1px solid var(--border-light);
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      text-decoration: none;
-      box-shadow: 0 1px 1px rgba(15, 17, 17, 0.04);
-    }
-    .btn-secondary:hover {
-      background: var(--bg-subtle);
-      border-color: var(--border-strong);
-    }
-
-    .container {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 16px 20px 44px;
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow-card);
-      margin-bottom: 14px;
-    }
-
-    .lang-toggle {
-      display: inline-flex;
-      background: #f0f2f2;
-      border: 1px solid var(--border-light);
-      border-radius: 6px;
-      padding: 3px;
-    }
-    .lang-btn {
-      border: none;
-      background: transparent;
-      padding: 6px 14px;
-      border-radius: 4px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      color: var(--text-secondary);
-      font-family: inherit;
-      transition: background-color 0.15s, color 0.15s;
-    }
-    .lang-btn:hover { color: var(--sc-teal); }
-    .lang-btn.active {
-      background: var(--sc-teal);
-      color: #fff;
-    }
-
-    .safety-banner {
-      background: var(--warning-bg);
-      border: 1px solid var(--warning-border);
-      border-left: 4px solid var(--sc-amber);
-      color: #78350f;
-      border-radius: 6px;
-      padding: 12px 15px;
-      font-size: 12.5px;
-      line-height: 1.55;
-      margin-bottom: 14px;
-    }
-
-    .guide-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-    @media (max-width: 820px) { .guide-grid { grid-template-columns: 1fr; } }
-
-    .guide-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-top: 3px solid var(--sc-teal);
-      border-radius: 8px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow-sm);
-    }
-    .guide-item h3 {
-      margin: 0 0 10px;
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .step-badge {
-      display: inline-flex;
-      width: 22px;
-      height: 22px;
-      border-radius: 4px;
-      background: var(--sc-navy);
-      color: #fff;
-      font-size: 11.5px;
-      font-weight: 700;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .guide-item ul { padding-left: 18px; }
-    .guide-item li {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      line-height: 1.65;
-      margin-bottom: 6px;
-    }
-    .guide-item li:last-child { margin-bottom: 0; }
-    .guide-item li strong { color: var(--text-primary); }
-    .guide-item code {
-      background: var(--sc-teal-soft);
-      border: 1px solid #b8dce4;
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 11.5px;
-      color: var(--sc-teal-dark);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    .support-grid {
-      display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 700px) { .support-grid { grid-template-columns: 1fr; } }
-
-    .field-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 5px;
-    }
-    .input, .select {
-      width: 100%;
-      height: 36px;
-      padding: 0 11px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12.5px;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text-primary);
-    }
-    .input:focus, .select:focus {
-      outline: none;
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    .btn-wa {
-      height: 36px;
-      padding: 0 16px;
-      background: var(--success);
-      color: #fff;
-      border: 1px solid #05634e;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-wa:hover { opacity: 0.92; }
-
-    .hidden { display: none !important; }
-
-    @media (max-width: 768px) {
-      .topbar { padding: 10px 14px; flex-wrap: wrap; }
-      .subnav-bar { padding: 0 10px; }
-      .container { padding: 12px 10px 40px; }
-      .header-divider { display: none; }
-    }
+    .help-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; align-items: start; }
+    @media (max-width: 900px) { .help-grid { grid-template-columns: 1fr; } }
+    .guide-step { padding: 8px 10px; border: 1px solid var(--border-light); border-radius: 6px; background: #f9fbfb; margin-bottom: 7px; }
+    .guide-step h3 { font-size: 12.5px; margin-bottom: 3px; color: var(--sc-teal-dark); }
+    .guide-step p { font-size: 11.5px; color: var(--text-secondary); }
   </style>
 </head>
 <body>
-  <!-- Consistent Two-Row Seller Central Header -->
-  <header class="sc-header">
-    <div class="topbar">
-      <div class="topbar-left">
-        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
-        <div class="store-title-group">
-          <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
-          <span class="header-divider"></span>
-          <span class="domain-pill" id="navStoreDomain">Help &amp; User Guide</span>
-          <span class="status-pill pending hidden" id="navStatusBadge">Pending</span>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Help &amp; Guide</h1>
+          <span class="page-subtitle">Quick workflow reference (English / Hindi) &amp; WhatsApp support</span>
         </div>
-      </div>
-
-      <div class="topbar-actions">
-        <button type="button" class="btn-secondary hidden" id="signOutBtn" onclick="logoutClient()">Sign Out</button>
-        <a href="index.html" class="btn-secondary" id="signInBtn">Sign In</a>
-      </div>
-    </div>
-
-    <div class="subnav-bar">
-      <nav class="main-nav" id="helpNav" aria-label="Workspace Navigation">
-        <a class="main-tab" href="dashboard.html">Orders &amp; Production</a>
-        <a class="main-tab" href="sources.html">Order Sources</a>
-        <a class="main-tab" href="shelves.html">Shelves</a>
-        <a class="main-tab" href="accounts.html">Accounts</a>
-        <a class="main-tab active" href="help.html">Help</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-      <div>
-        <h1 style="margin:0 0 3px;font-size:17px;font-weight:700;">How to Use This Portal</h1>
-        <p style="margin:0;font-size:12.5px;color:var(--text-secondary);">Choose your preferred language below for step-by-step ERP instructions.</p>
-      </div>
-      <div class="lang-toggle">
-        <button type="button" class="lang-btn active" id="btnEn" onclick="setLang('en')">English Guide</button>
-        <button type="button" class="lang-btn" id="btnHi" onclick="setLang('hi')">Hindi Guide (हिन्दी)</button>
-      </div>
-    </div>
-
-    <!-- GOLDEN RULE BANNER -->
-    <div class="safety-banner" id="bannerEn">
-      <strong>Golden Rule for Undo / Reverse:</strong> Only actions performed <em>inside this ERP software</em> (Cutting Issue, Ready Good, RTO Received, BOM Map, Master SKU Link, and Stock Ledger entries) can be reversed—always with a <strong>Yes / No warning confirmation</strong>. Statuses coming from <strong>Shopify webhooks</strong> (AWB, Fulfilled, Delivered, Cancelled) are never modified by the software.
-    </div>
-    <div class="safety-banner hidden" id="bannerHi">
-      <strong>Undo / Reverse का नियम:</strong> सिर्फ़ वही एक्शन रिवर्स (Undo) होंगे जो आपने <em>इस ERP सॉफ्टवेयर के अंदर</em> किए हैं (Cutting Issue, Ready Good, RTO Received, BOM Map, Master SKU Link और Stock Ledger एंट्री)—हर बार <strong>Yes / No वॉर्निंग पॉपअप</strong> के साथ। <strong>Shopify Webhook</strong> से आने वाले स्टेटस (AWB, Fulfilled, Delivered, Cancelled) को सॉफ्टवेयर कभी नहीं बदलता।
-    </div>
-
-    <!-- ENGLISH GUIDE -->
-    <div id="guideEn" class="guide-grid">
-      <div class="guide-item">
-        <h3><span class="step-badge">1</span> Orders, Per-Tab Filters &amp; Pagination</h3>
-        <ul>
-          <li><strong>Isolated Tab Filters:</strong> Filters applied in one stage tab (e.g., <em>Unfulfilled</em>) do not affect other tabs. Each tab remembers its own search, date, size, fabric, and payment filters.</li>
-          <li><strong>Live Count &amp; Filter Chips:</strong> Active filters display as removable chips along with the exact filtered count (out of total in that tab).</li>
-          <li><strong>Fast Pagination &amp; Size Matrix:</strong> Tables load <strong>50 rows per page</strong> by default (adjustable from 25 to 500) for fast browsing. Toggle to <em>SKU Size Matrix</em> for total pending pcs per size with Shelf Ready vs Cut Needed.</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">2</span> Cutting Issue (CUT-0001) &amp; Ready Flow</h3>
-        <ul>
-          <li><strong>Create Picklist:</strong> Select Unfulfilled orders and click <em>+ Create Picklist (Cutting Issue)</em>. Shelf stock auto-fills <em>Ready Stock Qty</em> so fabric is held only for the remaining <em>Cutting Issue Qty</em>.</li>
-          <li><strong>Mark Ready Good:</strong> Once stitched, click <em>Mark Ready Good &rarr; Ready</em>. Held fabric automatically releases and deducts from physical stock.</li>
-          <li><strong>Safe Undo:</strong> Use <em>Undo Cutting Issue</em> or <em>Undo Ready &rarr; Cutting</em> (only for orders without a Shopify AWB).</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">3</span> Duplicate Listings &amp; Master SKU</h3>
-        <ul>
-          <li><strong>Shared Stock Pool:</strong> If the same product is listed multiple times on Shopify (e.g. <code>kurta-pink-l</code> and <code>pkurta-pink-l</code>), link them to one <strong>Master SKU</strong> inside <em>Listings &amp; BOM</em>.</li>
-          <li><strong>Suggest &rarr; Review &rarr; Approve:</strong> The system suggests a likely match when you click <em>Link SKU</em>, but never auto-links blindly. Verify and click <em>Approve &amp; Link</em>, or click <em>Unlink</em> anytime.</li>
-          <li><strong>Auto Fulfillment Deduction:</strong> When Shopify fulfills an order, ready stock deducts from the linked Master SKU's shelf stock automatically (FIFO).</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">4</span> Fabric Stock, BOM Map &amp; Ledger</h3>
-        <ul>
-          <li><strong>Fabric Master:</strong> Track <em>Physical Stock</em>, <em>Hold (Cutting Issue)</em>, and <em>Available Net Stock</em> with low-stock alerts.</li>
-          <li><strong>BOM Map / Unmap:</strong> Map each variant to its fabric &amp; per-piece average. Click <em>Edit BOM &rarr; Unmap BOM</em> anytime to remove a mapping.</li>
-          <li><strong>Audit-Safe Ledger:</strong> Reversing a manual <code>INWARD</code> or <code>MANUAL_ADJ</code> entry never deletes history—it records a new opposite <code>REVERSAL</code> entry.</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">5</span> Fulfilled, Delivered &amp; Return (RTO)</h3>
-        <ul>
-          <li><strong>Exact Shopify Status:</strong> <em>Fulfilled</em> and <em>Delivered</em> display the exact original Shopify <code>shipment_status</code> and AWB number.</li>
-          <li><strong>Mark Return Received:</strong> In the <em>Return</em> tab, tick pending RTO orders and click <em>Mark Return Received</em>—you can optionally select a shelf to restock returned pieces immediately.</li>
-          <li><strong>Undo RTO Received:</strong> If marked by mistake, use <em>Undo RTO Received</em> to move it back to <em>RTO Pending Receive</em> (and reverse shelf restock if added).</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">6</span> Accounts, PDF with SKU &amp; Sync Tip</h3>
-        <ul>
-          <li><strong>Accounts &amp; GST:</strong> Automatically splits tax into <strong>CGST + SGST</strong> (Home State) and <strong>IGST</strong> (Other States), plus calculates Net Realization after RTO, estimated shipping loss, and Meta Ad Spend.</li>
-          <li><strong>Full PDF &amp; CSV Export:</strong> Exports always include the <strong>entire filtered dataset</strong> (not just the current page). Orders PDF includes <strong>Customer Name, SKU, and Qty</strong>.</li>
-          <li><strong>Fast Tab Switching:</strong> Data is cached in your browser session while switching pages. Click the top-right <strong>Sync Data</strong> button whenever you want fresh orders from Shopify.</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- HINDI GUIDE -->
-    <div id="guideHi" class="guide-grid hidden">
-      <div class="guide-item">
-        <h3><span class="step-badge">1</span> Orders, Per-Tab Filters और Pagination</h3>
-        <ul>
-          <li><strong>हर टैब के अलग फ़िल्टर:</strong> एक टैब (जैसे <em>Unfulfilled</em>) में लगाया गया फ़िल्टर बाकी टैब्स को प्रभावित नहीं करता। हर टैब अपना सर्च, डेट, साइज़, फ़ैब्रिक और पेमेंट फ़िल्टर अलग याद रखता है।</li>
-          <li><strong>लाइव काउंट और चिप्स:</strong> फ़िल्टर लगते ही ऊपर कुल फ़िल्टर काउंट और हटाने योग्य (<code>&times;</code>) चिप्स दिखते हैं।</li>
-          <li><strong>तेज़ पेजिनेशन और Size Matrix:</strong> टेबल डिफ़ॉल्ट रूप से <strong>50 rows / page</strong> लोड करती है (25 से 500 तक बदल सकते हैं)। <em>SKU Size Matrix</em> में हर साइज़ के कुल पीस, Shelf Ready और Cut Needed देखें।</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">2</span> Cutting Issue (CUT-0001) और Ready</h3>
-        <ul>
-          <li><strong>Create Picklist:</strong> Unfulfilled ऑर्डर चुनकर <em>+ Create Picklist (Cutting Issue)</em> दबाएँ। शेल्फ़ में मौजूद पीस अपने-आप <em>Ready Stock Qty</em> में भर जाएँगे और कपड़ा सिर्फ़ <em>Cutting Issue Qty</em> पर Hold होगा।</li>
-          <li><strong>Mark Ready Good:</strong> सिलाई पूरी होने पर <em>Mark Ready Good &rarr; Ready</em> दबाएँ। Hold कपड़ा अपने-आप फिजिकल स्टॉक से कम हो जाएगा।</li>
-          <li><strong>Safe Undo:</strong> ज़रूरत पड़ने पर <em>Undo Cutting Issue</em> या <em>Undo Ready &rarr; Cutting</em> करें (सिर्फ़ बिना AWB वाले ऑर्डर पर)।</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">3</span> Duplicate Listings और Master SKU</h3>
-        <ul>
-          <li><strong>एक ही स्टॉक पूल:</strong> अगर Shopify पर एक ही प्रोडक्ट अलग-अलग SKU (जैसे <code>kurta-pink-l</code> व <code>pkurta-pink-l</code>) से लिस्ट है, तो उन्हें <em>Listings &amp; BOM</em> में एक ही <strong>Master SKU</strong> से जोड़ें।</li>
-          <li><strong>Suggest &rarr; Review &rarr; Approve:</strong> सिस्टम सिर्फ़ सुझाव देगा, अपने-आप लिंक नहीं करेगा। जांचकर <em>Approve &amp; Link</em> करें—बाद में कभी भी <em>Unlink</em> कर सकते हैं।</li>
-          <li><strong>ऑटो स्टॉक कटौती:</strong> Shopify पर ऑर्डर fulfill होते ही जुड़े हुए Master SKU की शेल्फ़ से स्टॉक अपने-आप कम (FIFO) हो जाएगा।</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">4</span> Fabric Stock, BOM Map और Ledger</h3>
-        <ul>
-          <li><strong>Fabric Master:</strong> <em>Physical Stock</em>, <em>Hold (Cutting Issue)</em> और <em>Available Stock</em> के साथ Low Stock अलर्ट देखें।</li>
-          <li><strong>BOM Map / Unmap:</strong> हर वेरिएंट को कपड़े और प्रति पीस मीटर से मैप करें। हटाने के लिए <em>Edit BOM &rarr; Unmap BOM</em> का उपयोग करें।</li>
-          <li><strong>सुरक्षित लेज़र:</strong> कोई भी <code>INWARD</code> या <code>MANUAL_ADJ</code> एंट्री रिवर्स करने पर पुरानी एंट्री डिलीट नहीं होती—नई उलटी <code>REVERSAL</code> एंट्री जुड़ती है।</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">5</span> Fulfilled, Delivered और Return (RTO)</h3>
-        <ul>
-          <li><strong>असली Shopify स्टेटस:</strong> <em>Fulfilled</em> और <em>Delivered</em> टैब में Shopify का वही असली <code>shipment_status</code> और AWB नंबर दिखता है।</li>
-          <li><strong>Mark Return Received:</strong> <em>Return</em> टैब में पार्सल आने पर टिक लगाकर <em>Mark Return Received</em> दबाएँ—आप तुरंत शेल्फ़ चुनकर स्टॉक वापस जोड़ सकते हैं।</li>
-          <li><strong>Undo RTO Received:</strong> गलती से मार्क होने पर <em>Undo RTO Received</em> से ऑर्डर को वापस <em>RTO Pending Receive</em> में भेज सकते हैं।</li>
-        </ul>
-      </div>
-
-      <div class="guide-item">
-        <h3><span class="step-badge">6</span> Accounts, SKU वाली PDF और Sync टिप</h3>
-        <ul>
-          <li><strong>Accounts &amp; GST:</strong> होम स्टेट के लिए <strong>CGST + SGST</strong> और अन्य राज्यों के लिए <strong>IGST</strong> अपने-आप अलग होता है, साथ ही RTO, शिपिंग लॉस और Meta Ad Spend के बाद नेट रियलाइज़ेशन दिखता है।</li>
-          <li><strong>पूरा PDF और CSV Export:</strong> एक्सपोर्ट में हमेशा <strong>पूरा फ़िल्टर किया हुआ डेटा</strong> आता है (सिर्फ़ एक पेज नहीं)। Orders PDF में <strong>कस्टमर का नाम, SKU और Qty</strong> भी दिखते हैं।</li>
-          <li><strong>फ़ास्ट पेज स्विच:</strong> डेटा ब्राउज़र में कैश रहता है ताकि पेज जल्दी खुलें। Shopify के ताज़ा ऑर्डर देखने के लिए ऊपर दाईं ओर <strong>Sync Data</strong> बटन दबाएँ।</li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- DIRECT WHATSAPP SUPPORT FORM -->
-    <div class="card" style="margin-top:14px;">
-      <h2 style="margin:0 0 3px;font-size:15.5px;font-weight:700;">Still Need Help? Send Issue Directly on WhatsApp</h2>
-      <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-secondary);">
-        Select the topic and send a direct WhatsApp message to our support team.
-      </p>
-
-      <div class="support-grid">
-        <div>
-          <label class="field-label" for="waTopic">Issue Category</label>
-          <select class="select" id="waTopic">
-            <option value="Shopify Order Sync / Webhook">Shopify Order Sync / Webhook</option>
-            <option value="Cutting Issue / Picklist (CUT-0001)">Cutting Issue / Picklist (CUT-0001)</option>
-            <option value="SKU Size Matrix / Advanced Filters">SKU Size Matrix / Advanced Filters</option>
-            <option value="Master SKU Duplicate Linking">Master SKU Duplicate Linking</option>
-            <option value="Shelf Inventory / RTO Restock">Shelf Inventory / RTO Restock</option>
-            <option value="Undo / Reverse Action Issue">Undo / Reverse Action Issue</option>
-            <option value="Fabric Stock & BOM Mapping">Fabric Stock &amp; BOM Mapping</option>
-            <option value="Accounts GST / Meta Ads / PDF Export">Accounts GST / Meta Ads / PDF Export</option>
-            <option value="Account Activation / Login">Account Activation / Login</option>
-          </select>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-xs" id="btnEn" onclick="setLang('en')">English</button>
+          <button type="button" class="btn btn-xs" id="btnHi" onclick="setLang('hi')">Hindi</button>
         </div>
-        <div>
-          <label class="field-label" for="waIssueText">Describe Your Issue (English or Hindi)</label>
-          <input class="input" id="waIssueText" placeholder="e.g. Order #1045 fabric mapping or Master SKU link issue..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendSupportWhatsApp();}" />
+      </header>
+
+      <main class="page-body scrollable">
+        <div class="help-grid">
+          <section class="card" id="guideCard"></section>
+
+          <section class="card">
+            <h2 style="font-size:13.5px;margin-bottom:4px;">Need Support on WhatsApp?</h2>
+            <p class="text-muted" style="font-size:11.5px;margin-bottom:10px;">Send your issue directly with your store domain for faster help.</p>
+            <label class="text-muted" style="font-size:11px;font-weight:600;">Topic</label>
+            <select id="supTopic" class="sel" style="width:100%;margin:4px 0 8px;">
+              <option>Webhook Setup / Activation</option>
+              <option>BOM / Fabric Stock Issue</option>
+              <option>GST / Accounts Report</option>
+              <option>Shelf / Ready Stock Issue</option>
+              <option>Other Question</option>
+            </select>
+            <label class="text-muted" style="font-size:11px;font-weight:600;">Message</label>
+            <textarea id="supMsg" class="inp" style="width:100%;height:90px;padding:7px;resize:vertical;margin:4px 0 10px;" placeholder="Describe your question or Order #..."></textarea>
+            <button type="button" class="btn btn-success" style="width:100%;height:34px;" onclick="sendWaSupport()">Open WhatsApp Support</button>
+          </section>
         </div>
-      </div>
-
-      <button type="button" class="btn-wa" onclick="sendSupportWhatsApp()">Send Issue on WhatsApp</button>
+      </main>
     </div>
-  </main>
+  </div>
 
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
   <script>
-    const SUPPORT_WA = "919602332666";
-    let STORE_INFO = "";
-    let clientSession = null;
+    const session = KST.renderShell("help");
 
-    (function initHelp() {
-      try {
-        const raw = localStorage.getItem("kst_client_session");
-        if (raw) {
-          clientSession = JSON.parse(raw);
-          if (clientSession && clientSession.store_domain) {
-            const brand = clientSession.brand_name || "Kone Soft Tech";
-            STORE_INFO = brand + " (" + clientSession.store_domain + ")";
-            document.getElementById("navBrandName").textContent = brand;
-            document.getElementById("navStoreDomain").textContent = clientSession.store_domain;
-
-            const badge = document.getElementById("navStatusBadge");
-            const isActive = String(clientSession.status || "").toLowerCase() === "active";
-            badge.textContent = isActive ? "Active" : "Pending";
-            badge.className = "status-pill " + (isActive ? "active" : "pending");
-            badge.classList.remove("hidden");
-
-            document.getElementById("signOutBtn").classList.remove("hidden");
-            document.getElementById("signInBtn").classList.add("hidden");
-
-            if (!isActive) {
-              document.getElementById("helpNav").innerHTML = `
-                <a class="main-tab" href="dashboard.html">Webhook Setup</a>
-                <a class="main-tab active" href="help.html">Help</a>
-              `;
-            }
-          }
-        }
-      } catch (e) {}
-    })();
-
-    function logoutClient() {
-      try {
-        localStorage.removeItem("kst_client_session");
-        sessionStorage.removeItem("kst_workspace_cache_v2");
-        sessionStorage.clear();
-      } catch (e) {}
-      window.location.replace("index.html");
-    }
+    const GUIDES = {
+      en: [
+        ["1. Shopify Webhook Setup (Settings)", "Copy your webhook URL from Settings & Webhook, then add it under Shopify Admin → Settings → Notifications → Webhooks (event: Order update / orders/updated, format: JSON)."],
+        ["2. Fabric Stock & Catalog BOM", "First add your fabrics in Fabric Stock, then open Catalog & BOM to link each product variant to its fabric & avg meter per piece (or upload via Bulk CSV)."],
+        ["3. Cutting Picklist & Dispatch (Orders)", "Select Unfulfilled orders → Create Picklist (CUT-XXXX). Required fabric goes On Hold automatically. Once stitched, click Mark Ready to consume fabric, and print the Cutting Slip PDF."],
+        ["4. Shelves & Ready Stock", "Create rack codes in Shelves (Ready), inward ready pieces by Master SKU, and transfer across racks. On RTO Received, you can optionally restock pieces directly to a shelf."],
+        ["5. Marketing & Accounts", "Use Marketing & Sources to track UTM/Meta ROAS and daily ad spend. Use Accounts & GST to export GSTR-1 ready CGST/SGST/IGST order ledgers."],
+        ["6. Shortcut Keys & Quota Saving", "Press '/' on any page to jump straight to the Search box. Data stays cached for 15 minutes across pages to save Google Apps Script API quota—click Sync anytime for fresh updates."]
+      ],
+      hi: [
+        ["1. Shopify Webhook Setup (Settings)", "Settings & Webhook se apna URL copy karein aur Shopify Admin → Settings → Notifications → Webhooks me Order update (orders/updated, JSON) event par paste karke save karein."],
+        ["2. Fabric Stock & Catalog BOM", "Pehle Fabric Stock me apne fabrics add karein, phir Catalog & BOM me har product variant ke saath fabric aur avg meter link karein (ya Bulk CSV upload karein)."],
+        ["3. Cutting Picklist & Dispatch", "Unfulfilled orders select karke Create Picklist (CUT-XXXX) dabayein—fabric automatically Hold par chala jayega. Ready hone par Mark Ready karein aur Cutting Slip PDF print karein."],
+        ["4. Shelves & Ready Stock", "Shelves page par rack codes banayein aur Master SKU ke hisaab se ready pcs rakhein. RTO Received mark karte waqt pieces ko seedha shelf me restock kar sakte hain."],
+        ["5. Marketing & Accounts", "Marketing & Sources me UTM/Meta ROAS aur daily ad spend dekhein. Accounts & GST se CA/GSTR-1 ke liye CGST/SGST/IGST Excel CSV export karein."],
+        ["6. Shortcuts & Fast Caching", "Kisi bhi page par '/' dabane se seedha Search box focus hota hai. Data 15 minute tak cache rehta hai taaki API limit na bhare—fresh data ke liye sidebar me Sync button dabayein."]
+      ]
+    };
 
     function setLang(lang) {
-      const isHi = lang === "hi";
-      document.getElementById("btnHi").classList.toggle("active", isHi);
-      document.getElementById("btnEn").classList.toggle("active", !isHi);
-      document.getElementById("guideHi").classList.toggle("hidden", !isHi);
-      document.getElementById("guideEn").classList.toggle("hidden", isHi);
-      document.getElementById("bannerHi").classList.toggle("hidden", !isHi);
-      document.getElementById("bannerEn").classList.toggle("hidden", isHi);
+      document.getElementById("btnEn").className = "btn btn-xs " + (lang === "en" ? "btn-primary" : "");
+      document.getElementById("btnHi").className = "btn btn-xs " + (lang === "hi" ? "btn-primary" : "");
+      document.getElementById("guideCard").innerHTML =
+        `<h2 style="font-size:13.5px;margin-bottom:8px;">${lang === "en" ? "ERP Quick Workflow Guide" : "ERP Quick Guide (Hindi)"}</h2>` +
+        GUIDES[lang].map(([t, p]) => `<div class="guide-step"><h3>${KST.esc(t)}</h3><p>${KST.esc(p)}</p></div>`).join("");
     }
 
-    function sendSupportWhatsApp() {
-      const topic = document.getElementById("waTopic").value;
-      const issue = document.getElementById("waIssueText").value.trim() || "Need assistance with this feature.";
-      const text = [
-        "*Kone Soft Tech ERP — Support Request*",
-        STORE_INFO ? ("Store: " + STORE_INFO) : "",
-        "Topic: " + topic,
-        "Issue: " + issue
-      ].filter(Boolean).join("\n");
-
-      window.open("https://wa.me/" + SUPPORT_WA + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+    function sendWaSupport() {
+      const topic = document.getElementById("supTopic").value;
+      const msg = document.getElementById("supMsg").value.trim();
+      const domain = (session && session.store_domain) || "Unknown Store";
+      const text = encodeURIComponent(`Hi Support,\nStore: ${domain}\nTopic: ${topic}\nMessage: ${msg || "Need assistance."}`);
+      window.open(`https://wa.me/${window.KST_CONFIG.SUPPORT_WHATSAPP}?text=${text}`, "_blank");
     }
+
+    setLang("en");
   </script>
 </body>
 </html>
