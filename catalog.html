@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalog &amp; BOM — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Catalog &amp; BOM</h1>
+          <span class="page-subtitle" id="subMeta">Listings, Master SKU linking &amp; Fabric BOM</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn" onclick="openAddListingDrawer()">+ Add Listing</button>
+          <button type="button" class="btn" onclick="openBulkCsvDrawer()">Bulk CSV Import</button>
+          <button type="button" class="btn btn-amber" onclick="exportCatalogCsv()">Export CSV</button>
+        </div>
+      </header>
+
+      <main class="page-body" id="pageBody">
+        <section class="kpi-strip" id="kpiStrip"></section>
+        <nav class="tabs-bar" id="catTabs"></nav>
+
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search SKU, Master SKU, Title (/)" />
+            <select id="fStatus" class="sel">
+              <option value="all">All Status</option>
+              <option value="Mapped">BOM Mapped</option>
+              <option value="Unmapped">BOM Unmapped</option>
+              <option value="no_master">No Master SKU</option>
+              <option value="has_master">Master Linked</option>
+            </select>
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="tblHead"></thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="catPagination"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script>
+    const session = KST.renderShell("catalog", { onSync: () => init(true) });
+    const TABS = [
+      { id: "listings", label: "All Listings & BOM" },
+      { id: "unmapped", label: "Unmapped BOM" },
+      { id: "aliases", label: "Master SKU Aliases" }
+    ];
+
+    let ws = null;
+    let activeTab = "listings";
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
+    let bomsByChId = {};
+    let aliasByChId = {};
+
+    async function init(forceSync = false) {
+      if (!session) return;
+      try {
+        ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
+          return;
+        }
+        indexData();
+        renderAll();
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      }
+    }
+
+    function indexData() {
+      bomsByChId = {};
+      (ws.boms || []).forEach(b => {
+        if (!bomsByChId[b.channel_product_id]) bomsByChId[b.channel_product_id] = [];
+        bomsByChId[b.channel_product_id].push(b);
+      });
+      aliasByChId = {};
+      (ws.sku_aliases || []).forEach(a => {
+        aliasByChId[a.channel_product_id] = a;
+      });
+    }
+
+    function getFilteredRows() {
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      const st = document.getElementById("fStatus").value;
+      const listings = ws.listings || [];
+
+      let list = listings;
+      if (activeTab === "unmapped") list = listings.filter(l => (l.mapping_status || "Unmapped") !== "Mapped");
+      if (activeTab === "aliases") list = listings.filter(l => l.master_sku || aliasByChId[l.channel_product_id]);
+
+      return list.filter(l => {
+        const isMapped = (bomsByChId[l.channel_product_id] || []).length > 0 || l.mapping_status === "Mapped";
+        const hasMaster = Boolean(l.master_sku || (aliasByChId[l.channel_product_id] && aliasByChId[l.channel_product_id].master_sku));
+        if (st === "Mapped" && !isMapped) return false;
+        if (st === "Unmapped" && isMapped) return false;
+        if (st === "no_master" && hasMaster) return false;
+        if (st === "has_master" && !hasMaster) return false;
+        if (!q) return true;
+        const hay = `${l.channel_product_id} ${l.sku || ""} ${l.master_sku || ""} ${l.product_title || ""} ${l.variant_title || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderAll() {
+      const listings = ws.listings || [];
+      const mapped = listings.filter(l => l.mapping_status === "Mapped" || (bomsByChId[l.channel_product_id] || []).length > 0).length;
+      const unmapped = listings.length - mapped;
+      const linked = listings.filter(l => Boolean(l.master_sku)).length;
+      const fabs = (ws.fabrics || []).length;
+
+      document.getElementById("subMeta").textContent = `${listings.length} listings • ${fabs} fabrics in master`;
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">Total Listings</span><span class="kpi-val">${listings.length}</span><span class="kpi-sub">Synced variants</span></div>
+        <div class="kpi-card"><span class="kpi-label">BOM Mapped</span><span class="kpi-val" style="color:var(--success);">${mapped}</span><span class="kpi-sub">Auto fabric hold</span></div>
+        <div class="kpi-card"><span class="kpi-label">BOM Unmapped</span><span class="kpi-val" style="color:var(--warning);">${unmapped}</span><span class="kpi-sub">Needs mapping</span></div>
+        <div class="kpi-card"><span class="kpi-label">Master SKUs Linked</span><span class="kpi-val" style="color:var(--sc-teal);">${linked}</span><span class="kpi-sub">${(ws.master_skus || []).length} total master SKUs</span></div>
+      `;
+
+      document.getElementById("catTabs").innerHTML = TABS.map(t => {
+        const cnt = t.id === "listings" ? listings.length : t.id === "unmapped" ? unmapped : linked;
+        return `<button type="button" class="tab-btn ${activeTab === t.id ? "active" : ""}" onclick="switchTab('${t.id}')">${KST.esc(t.label)}<span class="tab-cnt">${cnt}</span></button>`;
+      }).join("");
+
+      renderTable();
+    }
+
+    function switchTab(id) {
+      activeTab = id;
+      currentPage = 1;
+      renderAll();
+    }
+
+    function resetFilters() {
+      document.getElementById("fSearch").value = "";
+      document.getElementById("fStatus").value = "all";
+      currentPage = 1;
+      renderTable();
+    }
+
+    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
+    document.getElementById("fStatus").addEventListener("change", () => { currentPage = 1; renderTable(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
+      }
+    });
+
+    function renderTable() {
+      const list = getFilteredRows();
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+      document.getElementById("tblHead").innerHTML = `
+        <tr>
+          <th>Product / Variant</th>
+          <th>Shopify SKU</th>
+          <th>Master SKU</th>
+          <th class="text-right">Price</th>
+          <th>Fabric BOM</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      `;
+
+      const tbody = document.getElementById("tblBody");
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding:26px;">No listings found.</td></tr>';
+      } else {
+        tbody.innerHTML = slice.map(l => {
+          const boms = bomsByChId[l.channel_product_id] || [];
+          const bomHtml = boms.length
+            ? boms.map(b => `<div><span class="badge badge-ok">${KST.esc(b.fabric_name)}</span> <span class="text-muted">${KST.esc(b.part_name || "Main")}: <strong>${b.avg_qty}</strong></span></div>`).join("")
+            : '<span class="badge badge-warn">Unmapped</span>';
+          const masterHtml = l.master_sku
+            ? `<span class="badge badge-teal mono">${KST.esc(l.master_sku)}</span>`
+            : '<span class="text-muted">—</span>';
+
+          return `
+            <tr>
+              <td>
+                <div class="fw-600">${KST.esc(l.product_title || "Untitled")}</div>
+                <div class="text-muted" style="font-size:10.5px;">${KST.esc(l.variant_title || "Default")} &bull; <span class="mono">${KST.esc(l.channel_product_id)}</span></div>
+              </td>
+              <td class="mono fw-600">${KST.esc(l.sku || "—")}</td>
+              <td>${masterHtml}</td>
+              <td class="text-right">${KST.formatCurrency(l.sale_price)}</td>
+              <td style="font-size:11px;">${bomHtml}</td>
+              <td class="text-right" style="white-space:nowrap;">
+                <button type="button" class="btn btn-xs btn-primary" onclick="openBomDrawer('${KST.esc(l.channel_product_id)}')">Map BOM</button>
+                <button type="button" class="btn btn-xs" onclick="openAliasDrawer('${KST.esc(l.channel_product_id)}')">Master SKU</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      KST.renderPaginationBar("catPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
+      );
+    }
+
+    // --- BOM Drawer ---
+    let bomDraftRows = [];
+    function openBomDrawer(chId) {
+      const l = (ws.listings || []).find(x => x.channel_product_id === chId);
+      if (!l) return;
+      const existing = bomsByChId[chId] || [];
+      bomDraftRows = existing.length
+        ? existing.map(b => ({ fabric_name: b.fabric_name, part_name: b.part_name || "Main", avg_qty: b.avg_qty }))
+        : [{ fabric_name: (ws.fabrics[0] && ws.fabrics[0].fabric_name) || "", part_name: "Main", avg_qty: "" }];
+
+      renderBomDrawerBody(l);
+    }
+
+    function renderBomDrawerBody(l) {
+      const fabOpts = (ws.fabrics || []).map(f => `<option value="${KST.esc(f.fabric_name)}">${KST.esc(f.fabric_name)}</option>`).join("");
+      const rowsHtml = bomDraftRows.map((r, i) => `
+        <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;margin-bottom:7px;background:#f9fbfb;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+            <strong style="font-size:11px;">Fabric Line #${i + 1}</strong>
+            ${bomDraftRows.length > 1 ? `<button type="button" class="btn btn-xs btn-danger" onclick="removeBomRow('${KST.esc(l.channel_product_id)}',${i})">Remove</button>` : ""}
+          </div>
+          <label class="text-muted" style="font-size:10.5px;">Fabric Name</label>
+          <select class="sel" style="width:100%;margin-bottom:5px;" id="bmFab_${i}">${fabOpts}</select>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div>
+              <label class="text-muted" style="font-size:10.5px;">Part (Main/Dupatta/etc.)</label>
+              <input type="text" class="inp" style="width:100%;" id="bmPart_${i}" value="${KST.esc(r.part_name)}" />
+            </div>
+            <div>
+              <label class="text-muted" style="font-size:10.5px;">Avg Qty / Pc</label>
+              <input type="number" step="0.01" min="0.01" class="inp" style="width:100%;" id="bmAvg_${i}" value="${KST.esc(r.avg_qty)}" />
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      KST.openDrawer(`BOM Mapping — ${l.sku || l.channel_product_id}`, `
+        <div style="margin-bottom:10px;font-size:11.5px;">
+          <div class="fw-700">${KST.esc(l.product_title)}</div>
+          <div class="text-muted">${KST.esc(l.variant_title)} &bull; <span class="mono">${KST.esc(l.channel_product_id)}</span></div>
+        </div>
+        ${(ws.fabrics || []).length === 0 ? '<div class="badge badge-danger" style="margin-bottom:10px;">No fabrics found! Add fabrics in Fabric Stock first.</div>' : ""}
+        ${rowsHtml}
+        <button type="button" class="btn btn-xs" style="margin-bottom:12px;" onclick="addBomRow('${KST.esc(l.channel_product_id)}')">+ Add Another Fabric</button>
+        <div style="display:flex;gap:6px;justify-content:space-between;border-top:1px solid var(--border-light);padding-top:10px;">
+          <button type="button" class="btn btn-danger" onclick="unmapBom('${KST.esc(l.channel_product_id)}')">Unmap BOM</button>
+          <button type="button" class="btn btn-primary" onclick="saveBom('${KST.esc(l.channel_product_id)}', '${KST.esc(l.sku || "")}')">Save BOM</button>
+        </div>
+      `);
+
+      bomDraftRows.forEach((r, i) => {
+        const sel = document.getElementById(`bmFab_${i}`);
+        if (sel && r.fabric_name) sel.value = r.fabric_name;
+      });
+    }
+
+    function syncDraftFromInputs() {
+      bomDraftRows = bomDraftRows.map((r, i) => ({
+        fabric_name: (document.getElementById(`bmFab_${i}`) || {}).value || r.fabric_name,
+        part_name: (document.getElementById(`bmPart_${i}`) || {}).value || "Main",
+        avg_qty: (document.getElementById(`bmAvg_${i}`) || {}).value || ""
+      }));
+    }
+
+    function addBomRow(chId) {
+      syncDraftFromInputs();
+      bomDraftRows.push({ fabric_name: (ws.fabrics[0] && ws.fabrics[0].fabric_name) || "", part_name: "Dupatta", avg_qty: "" });
+      renderBomDrawerBody((ws.listings || []).find(x => x.channel_product_id === chId));
+    }
+
+    function removeBomRow(chId, idx) {
+      syncDraftFromInputs();
+      bomDraftRows.splice(idx, 1);
+      renderBomDrawerBody((ws.listings || []).find(x => x.channel_product_id === chId));
+    }
+
+    async function saveBom(chId, sku) {
+      syncDraftFromInputs();
+      const rows = bomDraftRows
+        .filter(r => r.fabric_name && parseFloat(r.avg_qty) > 0)
+        .map(r => ({ channel_product_id: chId, sku, fabric_name: r.fabric_name, part_name: r.part_name || "Main", avg_qty: parseFloat(r.avg_qty) }));
+      if (!rows.length) return KST.showToast("Enter valid fabric and avg qty > 0.", "error");
+
+      KST.showLoader("Saving BOM...");
+      try {
+        const res = await KST.apiCall({ action: "save_bom", rows });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed to save BOM.");
+        KST.closeDrawer();
+        KST.showToast("BOM saved successfully.", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    function unmapBom(chId) {
+      KST.showConfirm({
+        title: "Unmap Fabric BOM",
+        message: "Remove all fabric BOM mappings for this listing?",
+        confirmText: "Unmap",
+        danger: true,
+        onConfirm: async () => {
+          KST.showLoader("Unmapping BOM...");
+          try {
+            const res = await KST.apiCall({ action: "unmap_bom", channel_product_id: chId });
+            if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+            KST.closeDrawer();
+            KST.showToast("BOM unmapped.", "success");
+            await init(true);
+          } catch (err) {
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
+    }
+
+    // --- Master SKU Alias Drawer ---
+    function openAliasDrawer(chId) {
+      const l = (ws.listings || []).find(x => x.channel_product_id === chId);
+      if (!l) return;
+      const dlOpts = (ws.master_skus || []).map(m => `<option value="${KST.esc(m.master_sku)}">`).join("");
+      KST.openDrawer(`Master SKU — ${l.sku || chId}`, `
+        <div style="margin-bottom:10px;font-size:11.5px;">
+          <div class="fw-700">${KST.esc(l.product_title)}</div>
+          <div class="text-muted">Shopify SKU: <strong class="mono">${KST.esc(l.sku || "—")}</strong></div>
+        </div>
+        <label class="text-muted" style="font-size:11px;font-weight:600;">Master SKU Code</label>
+        <input type="text" list="masterSkuDl" id="inpMasterSku" class="inp mono" style="width:100%;margin:4px 0 8px;" value="${KST.esc(l.master_sku || l.sku || "")}" placeholder="e.g. GS-KURTA-RED-M" />
+        <datalist id="masterSkuDl">${dlOpts}</datalist>
+        <label class="text-muted" style="font-size:11px;font-weight:600;">Title (optional)</label>
+        <input type="text" id="inpMasterTitle" class="inp" style="width:100%;margin:4px 0 12px;" value="${KST.esc(l.product_title || "")}" />
+        <div style="display:flex;justify-content:space-between;gap:6px;">
+          ${l.master_sku ? `<button type="button" class="btn btn-danger" onclick="unlinkAlias('\${KST.esc(chId)}')">Unlink</button>` : "<div></div>"}
+          <button type="button" class="btn btn-primary" onclick="approveAlias('${KST.esc(chId)}', '${KST.esc(l.sku || "")}')">Save &amp; Link Master SKU</button>
+        </div>
+      `);
+    }
+
+    async function approveAlias(chId, shopifySku) {
+      const masterSku = document.getElementById("inpMasterSku").value.trim().toUpperCase();
+      const title = document.getElementById("inpMasterTitle").value.trim();
+      if (!masterSku) return KST.showToast("Enter a Master SKU code.", "error");
+      KST.showLoader("Linking Master SKU...");
+      try {
+        const res = await KST.apiCall({ action: "approve_sku_alias", channel_product_id: chId, shopify_sku: shopifySku, master_sku: masterSku, title });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast(res.message || "Master SKU linked.", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    async function unlinkAlias(chId) {
+      KST.showLoader("Unlinking...");
+      try {
+        const res = await KST.apiCall({ action: "unlink_sku_alias", channel_product_id: chId });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast("Master SKU unlinked.", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    // --- Add Listing Drawer ---
+    function openAddListingDrawer() {
+      KST.openDrawer("Add / Update Listing", `
+        <div style="display:grid;gap:8px;">
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Product ID *</label><input id="nlProd" class="inp mono" style="width:100%;" placeholder="e.g. 881234567890" /></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Variant ID *</label><input id="nlVar" class="inp mono" style="width:100%;" placeholder="e.g. 461234567890" /></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Product Title</label><input id="nlTitle" class="inp" style="width:100%;" /></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Variant Title</label><input id="nlVarTitle" class="inp" style="width:100%;" placeholder="e.g. Red / M" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">SKU</label><input id="nlSku" class="inp mono" style="width:100%;" /></div>
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Sale Price (₹)</label><input id="nlPrice" type="number" class="inp" style="width:100%;" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:6px;" onclick="saveSingleListing()">Save Listing</button>
+        </div>
+      `);
+    }
+
+    async function saveSingleListing() {
+      const row = {
+        product_id: document.getElementById("nlProd").value.trim(),
+        variant_id: document.getElementById("nlVar").value.trim(),
+        product_title: document.getElementById("nlTitle").value.trim(),
+        variant_title: document.getElementById("nlVarTitle").value.trim() || "Default",
+        sku: document.getElementById("nlSku").value.trim(),
+        sale_price: parseFloat(document.getElementById("nlPrice").value) || 0
+      };
+      if (!row.product_id || !row.variant_id) return KST.showToast("Product ID & Variant ID required.", "error");
+      KST.showLoader("Saving listing...");
+      try {
+        const res = await KST.apiCall({ action: "save_listings", rows: [row] });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast("Listing saved.", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    // --- Bulk CSV Import Drawer ---
+    function openBulkCsvDrawer() {
+      KST.openDrawer("Bulk CSV Import (Listings / BOM)", `
+        <p class="text-muted" style="font-size:11.5px;margin-bottom:8px;">
+          Upload CSV for either <strong>Listings</strong> or <strong>Fabric BOM</strong>.
+        </p>
+        <label style="font-size:11px;font-weight:600;">Import Type</label>
+        <select id="bulkType" class="sel" style="width:100%;margin:4px 0 8px;">
+          <option value="bom">Fabric BOM (channel_product_id, sku, fabric_name, part_name, avg_qty)</option>
+          <option value="listings">Listings (product_id, variant_id, product_title, variant_title, sku, sale_price)</option>
+        </select>
+        <input type="file" id="bulkFile" accept=".csv" class="inp" style="width:100%;padding-top:4px;margin-bottom:8px;" />
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <button type="button" class="btn btn-xs" onclick="downloadTemplate('bom')">BOM Template</button>
+          <button type="button" class="btn btn-xs" onclick="downloadTemplate('listings')">Listings Template</button>
+        </div>
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="runBulkImport()">Upload &amp; Save</button>
+      `);
+    }
+
+    function downloadTemplate(kind) {
+      if (kind === "bom") {
+        KST.downloadCsv("bom_template.csv", ["channel_product_id", "sku", "fabric_name", "part_name", "avg_qty"], [["88123-46123", "SKU-1", "Cotton Floral", "Main", "2.5"]]);
+      } else {
+        KST.downloadCsv("listings_template.csv", ["product_id", "variant_id", "product_title", "variant_title", "sku", "sale_price"], [["88123", "46123", "Kurta Set", "Red / M", "SKU-1", "1299"]]);
+      }
+    }
+
+    async function runBulkImport() {
+      const file = document.getElementById("bulkFile").files[0];
+      const kind = document.getElementById("bulkType").value;
+      if (!file) return KST.showToast("Please select a CSV file.", "error");
+      const text = await file.text();
+      const { rows } = KST.parseCsv(text);
+      if (!rows.length) return KST.showToast("CSV file is empty.", "error");
+
+      KST.showLoader(`Importing ${rows.length} ${kind} row(s)...`);
+      try {
+        const res = await KST.apiCall({ action: kind === "bom" ? "save_bom" : "save_listings", rows });
+        if (!res || !res.success) throw new Error((res && res.message) || "Import failed.");
+        KST.closeDrawer();
+        KST.showToast(`Imported successfully (${res.mapped_count || res.count || rows.length}).`, "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    function exportCatalogCsv() {
+      const list = getFilteredRows();
+      if (!list.length) return KST.showToast("Nothing to export.", "error");
+      const headers = ["Channel Product ID", "Product ID", "Variant ID", "Product Title", "Variant Title", "SKU", "Master SKU", "Sale Price", "BOM Status", "BOM Details"];
+      const rows = list.map(l => {
+        const boms = (bomsByChId[l.channel_product_id] || []).map(b => `${b.fabric_name} (${b.part_name}: ${b.avg_qty})`).join(" | ");
+        return [l.channel_product_id, l.product_id, l.variant_id, l.product_title, l.variant_title, l.sku, l.master_sku || "", l.sale_price || 0, boms ? "Mapped" : "Unmapped", boms];
+      });
+      KST.downloadCsv(`catalog_bom_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    }
+
+    init(false);
+  </script>
+</body>
+</html>
