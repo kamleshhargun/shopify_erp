@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings &amp; Webhook — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .settings-grid { grid-template-columns: 1fr; } }
+    .wh-box {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .field-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Settings &amp; Webhook</h1>
+          <span class="page-subtitle">Shopify integration, account status &amp; GST/shipping defaults</span>
+        </div>
+        <div class="topbar-right">
+          <span id="statusBadge" class="badge badge-gray">Checking...</span>
+        </div>
+      </header>
+
+      <main class="page-body scrollable">
+        <div class="settings-grid">
+          <!-- Webhook Setup Card -->
+          <section class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <h2 style="font-size:13.5px;">Shopify 1-Way Webhook (<code>orders/updated</code>)</h2>
+              <span id="whStatusPill" class="badge badge-teal">Active Endpoint</span>
+            </div>
+            <p class="text-muted" style="font-size:11.5px;">
+              Paste this URL in your Shopify Admin to sync orders, fulfillments, AWB, cancellations, GST, and Meta UTMs automatically.
+            </p>
+            <div class="wh-box">
+              <input type="text" id="webhookUrl" class="inp mono" style="flex:1;background:#f8fafc;" readonly placeholder="Webhook URL loads after sync..." />
+              <button type="button" class="btn btn-primary" onclick="copyWebhook()">Copy URL</button>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-top:8px;font-size:11.5px;">
+              <div class="fw-700" style="margin-bottom:5px;">Shopify Setup Steps:</div>
+              <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
+                <li>Shopify Admin → <strong>Settings → Notifications → Webhooks</strong></li>
+                <li>Click <strong>Create webhook</strong></li>
+                <li>Event: <strong>Order update</strong> (<code>orders/updated</code>) &bull; Format: <strong>JSON</strong></li>
+                <li>Paste the URL above and click <strong>Save</strong></li>
+                <li>Send a test or contact support to activate your account.</li>
+              </ol>
+            </div>
+
+            <div id="pendingHint" class="hidden" style="margin-top:10px;padding:9px 11px;background:var(--warning-bg);border:1px solid var(--warning-border);border-radius:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:11.5px;color:var(--warning);font-weight:600;">Account pending activation — message support after adding webhook.</span>
+              <a id="waActivateBtn" target="_blank" rel="noopener" class="btn btn-amber btn-xs">Request Activation on WhatsApp</a>
+            </div>
+          </section>
+
+          <!-- Business & GST Defaults Card -->
+          <section class="card">
+            <h2 style="font-size:13.5px;margin-bottom:4px;">Business, GST &amp; Shipping Defaults</h2>
+            <p class="text-muted" style="font-size:11.5px;margin-bottom:10px;">
+              Used automatically in <strong>Accounts &amp; GST</strong> and <strong>Marketing &amp; Sources</strong> calculations (saved locally on this browser).
+            </p>
+
+            <div class="field-row">
+              <div>
+                <label class="field-lbl">Home State (CGST / SGST)</label>
+                <input type="text" id="homeState" class="inp" style="width:100%;" placeholder="e.g. Rajasthan" />
+              </div>
+              <div>
+                <label class="field-lbl">Store Domain</label>
+                <input type="text" id="storeDomain" class="inp" style="width:100%;background:#f8fafc;" readonly />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div>
+                <label class="field-lbl">Default Forward Ship Cost (₹)</label>
+                <input type="number" id="fwdCost" class="inp" style="width:100%;" min="0" step="1" />
+              </div>
+              <div>
+                <label class="field-lbl">Default RTO Reverse Ship Cost (₹)</label>
+                <input type="number" id="rtoCost" class="inp" style="width:100%;" min="0" step="1" />
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px;">
+              <button type="button" class="btn" onclick="resetDefaults()">Reset Defaults</button>
+              <button type="button" class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+            </div>
+          </section>
+
+          <!-- Account & Cache Maintenance Card -->
+          <section class="card" style="grid-column:1 / -1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h2 style="font-size:13.5px;">Data Cache &amp; Session</h2>
+                <p class="text-muted" style="font-size:11.5px;">Workspace data is cached for 15 minutes to save Google Apps Script daily API quota.</p>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn" onclick="syncNow()">↻ Force Sync Latest Data</button>
+                <button type="button" class="btn btn-danger" onclick="clearLocalCache()">Clear Browser Cache</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script>
+    const session = KST.renderShell("settings", { onSync: () => syncNow() });
+
+    (async function init() {
+      if (!session) return;
+      loadLocalForm();
+      renderAccountMeta(session);
+      try {
+        const ws = await KST.loadWorkspace(false);
+        if (ws) renderAccountMeta(Object.assign({}, session, ws));
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      }
+    })();
+
+    function loadLocalForm() {
+      const st = KST.getLocalSettings();
+      document.getElementById("homeState").value = st.home_state || "Rajasthan";
+      document.getElementById("fwdCost").value = st.forward_ship_cost ?? 65;
+      document.getElementById("rtoCost").value = st.rto_rev_ship_cost ?? 65;
+    }
+
+    function renderAccountMeta(data) {
+      const isAct = String(data.status || "").toLowerCase() === "active";
+      const badge = document.getElementById("statusBadge");
+      badge.className = "badge " + (isAct ? "badge-ok" : "badge-warn");
+      badge.textContent = isAct ? "ACCOUNT ACTIVE" : "PENDING ACTIVATION";
+
+      document.getElementById("storeDomain").value = data.store_domain || "";
+      document.getElementById("webhookUrl").value = data.webhook_url || "";
+
+      const pendingHint = document.getElementById("pendingHint");
+      pendingHint.classList.toggle("hidden", isAct);
+      if (!isAct) {
+        const msg = encodeURIComponent(`Hi, please activate my Kone Soft Tech ERP account for store: ${data.store_domain || ""}`);
+        document.getElementById("waActivateBtn").href = `https://wa.me/${window.KST_CONFIG.SUPPORT_WHATSAPP}?text=${msg}`;
+      }
+    }
+
+    function saveSettings() {
+      KST.saveLocalSettings({
+        home_state: document.getElementById("homeState").value.trim() || "Rajasthan",
+        forward_ship_cost: parseFloat(document.getElementById("fwdCost").value) || 0,
+        rto_rev_ship_cost: parseFloat(document.getElementById("rtoCost").value) || 0
+      });
+      KST.showToast("Settings saved successfully.", "success");
+    }
+
+    function resetDefaults() {
+      const d = window.KST_CONFIG.DEFAULTS;
+      KST.saveLocalSettings(d);
+      loadLocalForm();
+      KST.showToast("Defaults restored.");
+    }
+
+    function copyWebhook() {
+      const val = document.getElementById("webhookUrl").value.trim();
+      if (!val) return KST.showToast("Webhook URL not loaded yet. Click Force Sync.", "error");
+      navigator.clipboard.writeText(val).then(() => KST.showToast("Webhook URL copied!", "success"));
+    }
+
+    async function syncNow() {
+      try {
+        const ws = await KST.loadWorkspace(true);
+        if (ws) renderAccountMeta(Object.assign({}, session, ws));
+        KST.showToast("Workspace synced.", "success");
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      }
+    }
+
+    function clearLocalCache() {
+      KST.invalidateWorkspaceCache();
+      KST.showToast("Browser cache cleared. Next page load will fetch fresh data.", "success");
+    }
+  </script>
+</body>
+</html>
