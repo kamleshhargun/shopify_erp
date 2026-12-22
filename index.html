@@ -3,1034 +3,274 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kone Soft Tech — Commerce Operations Portal</title>
+  <title>Sign In — Kone Soft Tech ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
   <style>
-    :root {
-      /* Amazon Seller Central Light Theme Palette (Matched with dashboard.html) */
-      --bg-page: #eaeded;
-      --bg-card: #ffffff;
-      --bg-subtle: #f7fafa;
-      --border-light: #d5d9d9;
-      --border-strong: #adb1b8;
-      --border-focus: #007185;
-      --text-primary: #0f1111;
-      --text-secondary: #565959;
-      --text-muted: #767676;
-
-      --sc-teal: #007185;
-      --sc-teal-dark: #005f73;
-      --sc-teal-soft: #e6f4f7;
-      --sc-navy: #232f3e;
-      --sc-amber: #ff9900;
-      --sc-amber-btn: #ffd814;
-      --sc-amber-btn-hover: #f7ca00;
-      --sc-amber-border: #fcd200;
-
-      --success: #067d62;
-      --success-bg: #e7f6f2;
-      --success-border: #b3e2d5;
-      --danger: #b12704;
-      --danger-bg: #fdf0ed;
-      --danger-border: #f1c4b8;
-
-      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
-      --shadow-card: 0 2px 8px rgba(15, 17, 17, 0.08);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      -webkit-font-smoothing: antialiased;
+      background: #eaeded;
+      height: 100vh;
+      overflow: hidden;
     }
-
-    /* Clean Seller Central Top Strip */
-    .sc-topbar {
-      background: var(--bg-card);
-      border-bottom: 1px solid var(--border-light);
-      box-shadow: var(--shadow-sm);
-      padding: 0 24px;
-      height: 54px;
+    .auth-topbar {
+      height: 44px;
+      background: #1e293b;
+      color: #fff;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      padding: 0 20px;
+      border-bottom: 1px solid #0f172a;
+      flex-shrink: 0;
     }
-    .topbar-brand {
-      display: inline-flex;
+    .auth-brand {
+      display: flex;
       align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--text-primary);
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
     }
-    .brand-logo-box {
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      background: var(--sc-navy);
-      color: #ffffff;
+    .auth-wrap {
+      flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 700;
-      font-size: 15px;
-      flex-shrink: 0;
+      padding: 12px;
+      overflow: hidden;
     }
-    .brand-logo-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background-color: var(--sc-amber);
-      margin-left: 1px;
+    .auth-card {
+      width: 390px;
+      max-width: 96vw;
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      box-shadow: 0 6px 22px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
     }
-    .brand-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-primary);
-      letter-spacing: -0.01em;
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border-light);
     }
-    .topbar-divider {
-      width: 1px;
-      height: 18px;
-      background: var(--border-light);
-    }
-    .topbar-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-    }
-    .topbar-link {
+    .auth-tab {
+      height: 38px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
-      color: var(--sc-teal);
-      text-decoration: none;
-      padding: 5px 10px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .auth-tab.active {
+      background: #fff;
+      color: var(--sc-teal-dark);
+      border-bottom-color: var(--sc-teal);
+    }
+    .auth-body { padding: 18px 20px; }
+    .field { margin-bottom: 11px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+    .field .inp, .field .sel {
+      width: 100%;
+      height: 34px;
+      font-size: 12.5px;
+    }
+    .ch-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 11px;
+    }
+    .ch-btn {
+      height: 30px;
       border-radius: 5px;
       border: 1px solid var(--border-light);
       background: #fff;
-      transition: background-color 0.15s, border-color 0.15s;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
     }
-    .topbar-link:hover {
-      background: var(--bg-subtle);
+    .ch-btn.active {
+      background: var(--sc-teal-soft);
       border-color: var(--sc-teal);
       color: var(--sc-teal-dark);
     }
-
-    /* Full-Screen Blur Loader */
-    .fullscreen-loader {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: rgba(234, 237, 237, 0.78);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .loader-spinner {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 3px solid var(--border-light);
-      border-top-color: var(--sc-teal);
-      animation: spin 0.7s linear infinite;
-    }
-
-    /* Main Centered Container */
-    .auth-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 28px 16px 36px;
-    }
-    .auth-wrapper {
-      width: 100%;
-      max-width: 452px;
-    }
-
-    .auth-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      padding: 24px 26px;
-      box-shadow: var(--shadow-card);
-    }
-
-    /* Underline Tabs (Consistent with dashboard.html stage tabs) */
-    .mode-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border-bottom: 1px solid var(--border-light);
-      margin: -6px -4px 18px;
-    }
-    .mode-tab {
-      border: none;
-      border-bottom: 3px solid transparent;
-      background: transparent;
-      padding: 10px 12px 9px;
-      font-size: 13.5px;
-      font-weight: 600;
-      font-family: inherit;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    .mode-tab:hover { color: var(--sc-teal); }
-    .mode-tab.active {
-      color: var(--text-primary);
-      border-bottom-color: var(--sc-amber);
-    }
-
-    .card-heading { margin-bottom: 16px; }
-    .card-heading h1 {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--text-primary);
-      letter-spacing: -0.01em;
-    }
-    .card-heading p {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      margin-top: 3px;
-      line-height: 1.4;
-    }
-
-    .form-group { margin-bottom: 15px; }
-    .label-row {
+    .auth-foot {
+      padding: 9px 20px;
+      border-top: 1px solid #eef0f0;
+      background: #f9fbfb;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-    .field-label {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .field-badge {
       font-size: 11px;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-
-    .channel-pill {
-      display: inline-flex;
-      background: #f0f2f2;
-      border-radius: 5px;
-      padding: 2px;
-      border: 1px solid var(--border-light);
-    }
-    .channel-btn {
-      border: none;
-      background: transparent;
-      font-size: 11.5px;
-      font-weight: 600;
-      font-family: inherit;
-      color: var(--text-secondary);
-      padding: 3px 9px;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background-color 0.15s, color 0.15s;
-    }
-    .channel-btn.active {
-      background: var(--bg-card);
-      color: var(--sc-teal-dark);
-      box-shadow: 0 1px 2px rgba(15, 17, 17, 0.08);
-    }
-
-    .text-input {
-      width: 100%;
-      height: 38px;
-      padding: 0 11px;
-      font-size: 13px;
-      font-family: inherit;
-      color: var(--text-primary);
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    .text-input:focus {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    .url-input-group { display: flex; align-items: center; }
-    .url-prefix {
-      height: 38px;
-      padding: 0 10px;
-      background: #f0f2f2;
-      border: 1px solid var(--border-light);
-      border-right: none;
-      border-radius: 5px 0 0 5px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      user-select: none;
-      flex-shrink: 0;
-    }
-    .url-input-group .text-input { border-radius: 0 5px 5px 0; }
-
-    .email-split-group {
-      display: grid;
-      grid-template-columns: 1.15fr auto 1fr;
-      align-items: center;
-      gap: 6px;
-    }
-    .email-at-badge {
-      height: 38px;
-      padding: 0 10px;
-      background: #f0f2f2;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      user-select: none;
-    }
-
-    .mobile-box-wrapper { display: flex; align-items: center; gap: 5px; }
-    .country-prefix {
-      height: 38px;
-      padding: 0 8px;
-      background: #f0f2f2;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      user-select: none;
-    }
-    .mobile-digits-grid {
-      display: grid;
-      grid-template-columns: repeat(10, 1fr);
-      gap: 4px;
-      width: 100%;
-    }
-    .digit-box {
-      width: 100%;
-      height: 38px;
-      text-align: center;
-      font-size: 13.5px;
-      font-weight: 600;
-      font-family: inherit;
-      color: var(--text-primary);
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      outline: none;
-      padding: 0;
-      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
-    }
-    .digit-box:focus {
-      border-color: var(--border-focus);
-      background-color: var(--sc-teal-soft);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    .pin-row-wrapper { display: flex; align-items: center; gap: 8px; }
-    .pin-digits-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 7px;
-      flex: 1;
-    }
-    .pin-box {
-      width: 100%;
-      height: 42px;
-      text-align: center;
-      font-size: 16px;
-      font-weight: 700;
-      font-family: inherit;
-      color: var(--text-primary);
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
-    }
-    .pin-box:focus {
-      border-color: var(--border-focus);
-      background-color: var(--sc-teal-soft);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-    .pin-toggle-btn {
-      height: 42px;
-      padding: 0 12px;
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12px;
-      font-weight: 600;
-      font-family: inherit;
-      color: var(--text-primary);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.15s, border-color 0.15s;
-    }
-    .pin-toggle-btn:hover {
-      background: var(--bg-subtle);
-      border-color: var(--border-strong);
-    }
-
-    .helper-hint {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 5px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    /* Primary Seller Central Teal Button */
-    .submit-btn {
-      width: 100%;
-      height: 40px;
-      margin-top: 6px;
-      background: var(--sc-teal);
-      color: #ffffff;
-      border: 1px solid var(--sc-teal-dark);
-      border-radius: 6px;
-      font-size: 13.5px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background-color 0.15s, opacity 0.15s;
-    }
-    .submit-btn:hover:not(:disabled) { background: var(--sc-teal-dark); }
-    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .submit-btn .accent-bar {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--sc-amber);
-    }
-
-    .spinner {
-      width: 14px;
-      height: 14px;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .status-banner {
-      display: none;
-      margin-top: 14px;
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      font-weight: 500;
-    }
-    .status-banner.error {
-      display: block;
-      background: var(--danger-bg);
-      color: var(--danger);
-      border: 1px solid var(--danger-border);
-    }
-    .status-banner.success {
-      display: block;
-      background: var(--success-bg);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-    }
-
-    .switch-prompt {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border-light);
-      text-align: center;
-      font-size: 12.5px;
       color: var(--text-secondary);
     }
-    .switch-prompt button {
-      background: none;
-      border: none;
-      color: var(--sc-teal);
-      font-weight: 600;
-      cursor: pointer;
-      margin-left: 4px;
-      font-family: inherit;
-      font-size: 12.5px;
-    }
-    .switch-prompt button:hover {
-      color: var(--sc-teal-dark);
-      text-decoration: underline;
-    }
-
-    .trust-note {
-      margin-top: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      font-size: 11.5px;
-      color: var(--text-secondary);
-    }
-    .trust-note span {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .trust-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--sc-teal);
-    }
-
-    .footer-note {
-      text-align: center;
-      padding: 14px 16px;
-      font-size: 11.5px;
-      color: var(--text-secondary);
-      border-top: 1px solid var(--border-light);
-      background: #fafafa;
-    }
-    .footer-note a {
-      color: var(--sc-teal);
-      text-decoration: none;
-      font-weight: 600;
-    }
-    .footer-note a:hover { text-decoration: underline; }
-
-    .hidden { display: none !important; }
-
-    .chrome-cred-mirror {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0.01;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    @media (max-width: 520px) {
-      .sc-topbar { padding: 0 14px; }
-      .topbar-divider, .topbar-sub { display: none; }
-      .auth-card { padding: 20px 16px; }
-      .mobile-digits-grid { gap: 2.5px; }
-      .digit-box { height: 35px; font-size: 12.5px; }
-      .pin-digits-grid { gap: 5px; }
-      .pin-box { height: 38px; }
-    }
+    .auth-foot a { color: var(--sc-teal-dark); text-decoration: none; font-weight: 600; }
+    .auth-foot a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <!-- Full-Screen Blur Loader -->
-  <div id="fullScreenLoader" class="fullscreen-loader hidden">
-    <div class="loader-spinner"></div>
-    <div id="loaderText" style="font-size:13px;font-weight:600;color:var(--text-primary);">Connecting to workspace...</div>
-  </div>
-
-  <!-- Consistent Seller Central Header -->
-  <header class="sc-topbar">
-    <div style="display:flex;align-items:center;gap:12px;">
-      <a class="topbar-brand" href="index.html">
-        <span class="brand-logo-box">K<span class="brand-logo-dot"></span></span>
-        <span class="brand-name">Kone Soft Tech</span>
-      </a>
-      <span class="topbar-divider"></span>
-      <span class="topbar-sub">Multi-Channel Commerce &amp; Operations Suite</span>
+  <header class="auth-topbar">
+    <div class="auth-brand">
+      <div class="sb-logo" style="width:24px;height:24px;font-size:12px;">K<span class="sb-logo-dot"></span></div>
+      <span>Kone Soft Tech ERP</span>
     </div>
-    <a class="topbar-link" href="help.html">Help &amp; Guide</a>
+    <a href="admin.html" class="btn btn-xs" style="background:#0f172a;color:#cbd5e1;border-color:#334155;">Admin Console</a>
   </header>
 
-  <main class="auth-main">
-    <div class="auth-wrapper">
-      <section class="auth-card">
-        <div class="mode-tabs" role="tablist" aria-label="Authentication Mode">
-          <button type="button" class="mode-tab active" id="tabSignIn" onclick="setAuthMode('signin')">Sign In</button>
-          <button type="button" class="mode-tab" id="tabSignUp" onclick="setAuthMode('signup')">Create Account</button>
+  <main class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabSignin" onclick="switchMode('signin')">Sign In</button>
+        <button type="button" class="auth-tab" id="tabSignup" onclick="switchMode('signup')">Create Account</button>
+      </div>
+
+      <div class="auth-body">
+        <div id="signupExtra" class="hidden">
+          <div class="field">
+            <label>Brand / Store Name</label>
+            <input type="text" id="brandName" class="inp" placeholder="e.g. Gulabi Shehar" />
+          </div>
+          <div class="field">
+            <label>Shopify Store Domain</label>
+            <input type="text" id="storeDomain" class="inp" placeholder="yourbrand.com or yourbrand.myshopify.com" />
+          </div>
         </div>
 
-        <div class="card-heading">
-          <h1 id="formTitle">Sign in to your store</h1>
-          <p id="formSubtitle">Enter your registered credentials to open your merchant workspace.</p>
+        <div class="ch-toggle">
+          <button type="button" class="ch-btn active" id="chEmail" onclick="switchChannel('email')">Email Login</button>
+          <button type="button" class="ch-btn" id="chMobile" onclick="switchChannel('mobile')">Mobile Login</button>
         </div>
 
-        <form id="authForm" autocomplete="on" onsubmit="handleFormSubmit(event)" novalidate>
-          <!-- Chrome Password Manager Sync Inputs -->
-          <input type="text" id="chromeUsernameMirror" name="username" autocomplete="username" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
-          <input type="password" id="chromePasswordMirror" name="password" autocomplete="current-password" class="chrome-cred-mirror" tabindex="-1" aria-hidden="true" />
-
-          <div id="signupBrandSection" class="hidden">
-            <div class="form-group">
-              <div class="label-row">
-                <label class="field-label" for="brandOwnerName">Brand / Company Name</label>
-              </div>
-              <input type="text" id="brandOwnerName" class="text-input" placeholder="e.g. Gulabi Shehar" autocomplete="organization" />
-            </div>
-
-            <div class="form-group">
-              <div class="label-row">
-                <label class="field-label" for="storeWebsiteUrl">Store / Website URL</label>
-                <span class="field-badge">Used to identify store</span>
-              </div>
-              <div class="url-input-group">
-                <span class="url-prefix">https://</span>
-                <input type="text" id="storeWebsiteUrl" class="text-input" placeholder="yourbrand.com or store.myshopify.com" autocomplete="url" />
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div class="label-row">
-              <span class="field-label" id="identityLabel">Email Address</span>
-              <div class="channel-pill" role="group" aria-label="Login Method">
-                <button type="button" class="channel-btn active" id="btnChannelEmail" onclick="setIdentityChannel('email')">Email</button>
-                <button type="button" class="channel-btn" id="btnChannelMobile" onclick="setIdentityChannel('mobile')">10-Digit Mobile</button>
-              </div>
-            </div>
-
-            <div id="emailInputSection" class="email-split-group">
-              <input type="text" id="emailUser" class="text-input" placeholder="yourname" aria-label="Email username before @" oninput="syncChromeMirror()" />
-              <span class="email-at-badge">@</span>
-              <input type="text" id="emailDomain" class="text-input" placeholder="brand.com" aria-label="Email domain after @" oninput="syncChromeMirror()" />
-            </div>
-
-            <div id="mobileInputSection" class="mobile-box-wrapper hidden">
-              <span class="country-prefix">+91</span>
-              <div class="mobile-digits-grid" id="mobileDigitsContainer">
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 1" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 2" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 3" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 4" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 5" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 6" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 7" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 8" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 9" />
-                <input type="text" inputmode="numeric" maxlength="2" class="digit-box mobile-digit" aria-label="Mobile digit 10" />
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <div class="label-row">
-              <span class="field-label">6-Digit Numeric PIN</span>
-            </div>
-
-            <div class="pin-row-wrapper">
-              <div class="pin-digits-grid" id="pinDigitsContainer">
-                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 1" />
-                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 2" />
-                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 3" />
-                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 4" />
-                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 5" />
-                <input type="password" inputmode="numeric" maxlength="2" class="pin-box pin-digit" aria-label="PIN digit 6" />
-              </div>
-              <button type="button" class="pin-toggle-btn" id="togglePinBtn" onclick="togglePinVisibility()">Show</button>
-            </div>
-
-            <div class="helper-hint">
-              <span>Numbers only (0–9)</span>
-              <span id="pinCounter">0 / 6 digits</span>
-            </div>
-          </div>
-
-          <button type="submit" class="submit-btn" id="submitBtn">
-            <span class="accent-bar" id="btnDot"></span>
-            <span class="spinner hidden" id="btnSpinner"></span>
-            <span id="submitBtnText">Sign In to Workspace</span>
-          </button>
-
-          <div id="statusBanner" class="status-banner" role="alert"></div>
-        </form>
-
-        <div class="switch-prompt">
-          <span id="switchPromptText">New brand owner on Kone Soft Tech?</span>
-          <button type="button" id="switchPromptBtn" onclick="toggleAuthMode()">Create an account</button>
+        <div class="field" id="emailWrap">
+          <label>Email Address</label>
+          <input type="email" id="inpEmail" class="inp" autocomplete="username" placeholder="you@brand.com" />
         </div>
-      </section>
+        <div class="field hidden" id="mobileWrap">
+          <label>10-Digit Mobile Number</label>
+          <input type="tel" id="inpMobile" class="inp" maxlength="10" inputmode="numeric" placeholder="9876543210" />
+        </div>
 
-      <div class="trust-note">
-        <span><span class="trust-dot"></span>Secure Session Token</span>
-        <span><span class="trust-dot"></span>Multi-Store ERP Ready</span>
-        <span><span class="trust-dot"></span>Paste Support for Mobile &amp; PIN</span>
+        <div class="field">
+          <label>6-Digit Security PIN</label>
+          <input type="password" id="inpPin" class="inp" maxlength="6" inputmode="numeric" autocomplete="current-password" placeholder="••••••" />
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnSubmit" style="width:100%;height:36px;font-size:12.5px;margin-top:4px;" onclick="submitAuth()">Sign In to Workspace</button>
+        <div id="authMsg" style="margin-top:8px;font-size:11.5px;color:var(--danger);min-height:16px;text-align:center;"></div>
+      </div>
+
+      <div class="auth-foot">
+        <span>Multi-Tenant Shopify ERP</span>
+        <a href="help.html">Need Help?</a>
       </div>
     </div>
   </main>
 
-  <footer class="footer-note">
-    &copy; 2026 Kone Soft Tech &bull; Enterprise Store Management &bull; <a href="help.html">Help &amp; Guide</a>
-  </footer>
-
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
   <script>
-    // =========================================================================
-    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
-    // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
-    const CACHE_KEY = "kst_workspace_cache_v2";
+    let mode = "signin";
+    let channel = "email";
 
-    let currentAuthMode = 'signin';
-    let currentChannel = 'email';
-    let isPinVisible = false;
-    let isSubmitting = false;
-
-    // Auto-redirect if already logged in with valid session_token
-    (function checkExistingSession() {
-      try {
-        const saved = localStorage.getItem('kst_client_session');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.client_id && parsed.store_domain && parsed.session_token) {
-            window.location.href = `dashboard.html?store=${encodeURIComponent(parsed.store_domain)}`;
-          }
-        }
-      } catch (e) {
-        localStorage.removeItem('kst_client_session');
+    (function autoRedirect() {
+      const s = KST.getSession();
+      if (s) {
+        const isAct = String(s.status || "").toLowerCase() === "active";
+        window.location.href = isAct ? "dashboard.html" : "settings.html";
       }
     })();
 
-    function showLoader(text = 'Connecting to workspace...') {
-      document.getElementById('loaderText').textContent = text;
-      document.getElementById('fullScreenLoader').classList.remove('hidden');
-    }
-    function hideLoader() {
-      document.getElementById('fullScreenLoader').classList.add('hidden');
+    function switchMode(next) {
+      mode = next;
+      document.getElementById("tabSignin").classList.toggle("active", mode === "signin");
+      document.getElementById("tabSignup").classList.toggle("active", mode === "signup");
+      document.getElementById("signupExtra").classList.toggle("hidden", mode !== "signup");
+      document.getElementById("btnSubmit").textContent = mode === "signin" ? "Sign In to Workspace" : "Register Store Account";
+      document.getElementById("authMsg").textContent = "";
     }
 
-    // Populate split boxes if Chrome autofills hidden username/password fields
-    function applyChromeAutofillToBoxes() {
-      const uVal = (document.getElementById('chromeUsernameMirror').value || '').trim();
-      const pVal = (document.getElementById('chromePasswordMirror').value || '').replace(/\D/g, '');
+    function switchChannel(next) {
+      channel = next;
+      document.getElementById("chEmail").classList.toggle("active", channel === "email");
+      document.getElementById("chMobile").classList.toggle("active", channel === "mobile");
+      document.getElementById("emailWrap").classList.toggle("hidden", channel !== "email");
+      document.getElementById("mobileWrap").classList.toggle("hidden", channel !== "mobile");
+    }
 
-      if (uVal) {
-        if (uVal.includes('@')) {
-          setIdentityChannel('email', true);
-          const parts = uVal.split('@');
-          document.getElementById('emailUser').value = parts[0] || '';
-          document.getElementById('emailDomain').value = parts[1] || '';
-        } else {
-          const digits = uVal.replace(/\D/g, '').slice(-10);
-          if (digits.length === 10) {
-            setIdentityChannel('mobile', true);
-            const mBoxes = Array.from(document.querySelectorAll('.mobile-digit'));
-            for (let i = 0; i < 10; i++) mBoxes[i].value = digits[i] || '';
-          }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitAuth();
+    });
+
+    async function submitAuth() {
+      const msgEl = document.getElementById("authMsg");
+      msgEl.textContent = "";
+
+      const email = document.getElementById("inpEmail").value.trim().toLowerCase();
+      const mobile = document.getElementById("inpMobile").value.replace(/\D/g, "").slice(-10);
+      const pin = document.getElementById("inpPin").value.trim();
+
+      if (channel === "email" && (!email || !email.includes("@"))) {
+        msgEl.textContent = "Please enter a valid email address.";
+        return;
+      }
+      if (channel === "mobile" && mobile.length !== 10) {
+        msgEl.textContent = "Please enter a valid 10-digit mobile number.";
+        return;
+      }
+      if (!/^\d{6}\$/.test(pin)) {
+        msgEl.textContent = "Please enter a 6-digit numeric PIN.";
+        return;
+      }
+
+      const payload = {
+        action: mode,
+        channel,
+        email: channel === "email" ? email : "",
+        mobile: channel === "mobile" ? mobile : "",
+        pin
+      };
+
+      if (mode === "signup") {
+        payload.brand_name = document.getElementById("brandName").value.trim();
+        payload.store_domain = document.getElementById("storeDomain").value.trim();
+        if (!payload.brand_name || !payload.store_domain) {
+          msgEl.textContent = "Enter Brand Name and Shopify Store Domain.";
+          return;
         }
       }
 
-      if (pVal.length === 6) {
-        const pBoxes = Array.from(document.querySelectorAll('.pin-digit'));
-        for (let i = 0; i < 6; i++) pBoxes[i].value = pVal[i] || '';
-        document.getElementById('pinCounter').textContent = '6 / 6 digits';
-      }
-    }
-
-    document.getElementById('chromeUsernameMirror').addEventListener('change', applyChromeAutofillToBoxes);
-    document.getElementById('chromePasswordMirror').addEventListener('change', applyChromeAutofillToBoxes);
-    window.addEventListener('DOMContentLoaded', () => {
-      setTimeout(applyChromeAutofillToBoxes, 300);
-      setTimeout(applyChromeAutofillToBoxes, 900);
-    });
-
-    function syncChromeMirror() {
-      const uMirror = document.getElementById('chromeUsernameMirror');
-      const pMirror = document.getElementById('chromePasswordMirror');
-
-      if (currentChannel === 'email') {
-        const u = document.getElementById('emailUser').value.trim().replace(/@/g, '');
-        const d = document.getElementById('emailDomain').value.trim().replace(/@/g, '');
-        uMirror.value = (u && d) ? `${u}@${d}`.toLowerCase() : '';
-      } else {
-        uMirror.value = Array.from(document.querySelectorAll('.mobile-digit')).map(b => b.value).join('');
-      }
-      pMirror.value = Array.from(document.querySelectorAll('.pin-digit')).map(b => b.value).join('');
-    }
-
-    async function promptChromeSavePassword(loginId, pin, displayName) {
+      KST.showLoader(mode === "signin" ? "Signing in..." : "Creating account...");
       try {
-        if (window.PasswordCredential && navigator.credentials) {
-          const cred = new PasswordCredential({ id: loginId, password: pin, name: displayName || loginId });
-          await navigator.credentials.store(cred);
+        const res = await KST.apiCall(payload, true);
+        if (!res || !res.success || !res.client) {
+          msgEl.textContent = (res && res.message) || "Authentication failed.";
+          return;
         }
-      } catch (e) {}
-    }
-
-    function setAuthMode(mode, keepBanner = false) {
-      currentAuthMode = mode;
-      if (!keepBanner) clearStatus();
-
-      const isSignup = mode === 'signup';
-      document.getElementById('tabSignIn').classList.toggle('active', !isSignup);
-      document.getElementById('tabSignUp').classList.toggle('active', isSignup);
-      document.getElementById('signupBrandSection').classList.toggle('hidden', !isSignup);
-      document.getElementById('chromePasswordMirror').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
-
-      document.getElementById('formTitle').textContent = isSignup ? 'Create your brand account' : 'Sign in to your store';
-      document.getElementById('formSubtitle').textContent = isSignup
-        ? 'Set up your merchant workspace to connect your Shopify store.'
-        : 'Enter your registered credentials to open your merchant workspace.';
-      document.getElementById('submitBtnText').textContent = isSignup ? 'Create Account' : 'Sign In to Workspace';
-      document.getElementById('switchPromptText').textContent = isSignup ? 'Already have an account?' : 'New brand owner on Kone Soft Tech?';
-      document.getElementById('switchPromptBtn').textContent = isSignup ? 'Sign in instead' : 'Create an account';
-    }
-
-    function toggleAuthMode() {
-      setAuthMode(currentAuthMode === 'signin' ? 'signup' : 'signin');
-    }
-
-    function setIdentityChannel(channel, skipFocus = false) {
-      currentChannel = channel;
-      clearStatus();
-
-      const isEmail = channel === 'email';
-      document.getElementById('btnChannelEmail').classList.toggle('active', isEmail);
-      document.getElementById('btnChannelMobile').classList.toggle('active', !isEmail);
-      document.getElementById('emailInputSection').classList.toggle('hidden', !isEmail);
-      document.getElementById('mobileInputSection').classList.toggle('hidden', isEmail);
-      document.getElementById('identityLabel').textContent = isEmail ? 'Email Address' : 'Mobile Number (10 Digits)';
-
-      syncChromeMirror();
-      if (!skipFocus) {
-        if (isEmail) document.getElementById('emailUser').focus();
-        else document.querySelector('.mobile-digit').focus();
-      }
-    }
-
-    function normalizeDomain(rawUrl) {
-      return rawUrl.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0].split('?')[0];
-    }
-
-    document.getElementById('storeWebsiteUrl').addEventListener('blur', (e) => {
-      if (e.target.value.trim()) e.target.value = normalizeDomain(e.target.value);
-    });
-
-    // Smooth digit box setup: supports instant overwrite without backspace + paste + arrow keys
-    function setupDigitBoxes(selector, onUpdateCallback) {
-      const boxes = Array.from(document.querySelectorAll(selector));
-      boxes.forEach((box, idx) => {
-        box.addEventListener('focus', (e) => {
-          setTimeout(() => { try { e.target.select(); } catch (err) {} }, 0);
-        });
-        box.addEventListener('input', (e) => {
-          const clean = e.target.value.replace(/\D/g, '');
-          // If box already had a digit and user typed another, keep the newest digit
-          e.target.value = clean ? clean.slice(-1) : '';
-          syncChromeMirror();
-          if (e.target.value && idx < boxes.length - 1) boxes[idx + 1].focus();
-          if (onUpdateCallback) onUpdateCallback(boxes);
-        });
-        box.addEventListener('keydown', (e) => {
-          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
-            boxes[idx - 1].focus();
-          } else if (e.key === 'ArrowLeft' && idx > 0) {
-            boxes[idx - 1].focus();
-          } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
-            boxes[idx + 1].focus();
-          } else if (e.key === 'Enter') {
-            e.preventDefault();
-            document.getElementById('authForm').requestSubmit();
-          }
-        });
-        box.addEventListener('paste', (e) => {
-          e.preventDefault();
-          const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
-          if (!pasted) return;
-          for (let i = 0; i < boxes.length; i++) boxes[i].value = pasted[i] || '';
-          syncChromeMirror();
-          boxes[Math.min(pasted.length, boxes.length - 1)].focus();
-          if (onUpdateCallback) onUpdateCallback(boxes);
-        });
-      });
-    }
-
-    setupDigitBoxes('.mobile-digit');
-    setupDigitBoxes('.pin-digit', (boxes) => {
-      const filledCount = boxes.filter((b) => b.value !== '').length;
-      document.getElementById('pinCounter').textContent = `${filledCount} / 6 digits`;
-    });
-
-    function togglePinVisibility() {
-      isPinVisible = !isPinVisible;
-      document.querySelectorAll('.pin-digit').forEach((box) => { box.type = isPinVisible ? 'text' : 'password'; });
-      document.getElementById('togglePinBtn').textContent = isPinVisible ? 'Hide' : 'Show';
-    }
-
-    function setLoadingState(loading, labelText) {
-      isSubmitting = loading;
-      document.getElementById('submitBtn').disabled = loading;
-      document.getElementById('btnDot').classList.toggle('hidden', loading);
-      document.getElementById('btnSpinner').classList.toggle('hidden', !loading);
-      if (labelText) document.getElementById('submitBtnText').textContent = labelText;
-      if (loading) showLoader(labelText || 'Processing...');
-      else hideLoader();
-    }
-
-    // Safe GAS API call with timeout & non-JSON protection
-    async function callGasBackend(payload) {
-      if (!GAS_API_URL || GAS_API_URL === "-" || GAS_API_URL.includes("/s/-/exec") || GAS_API_URL.includes("/s//exec") || GAS_API_URL.includes("PASTE_YOUR_GOOGLE_APPS_SCRIPT")) {
-        throw new Error("GAS_API_URL is not configured in index.html yet.");
-      }
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000);
-      try {
-        const response = await fetch(GAS_API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        });
-        const text = await response.text();
-        try {
-          return JSON.parse(text);
-        } catch (parseErr) {
-          throw new Error("Server returned an unexpected response. Please verify the GAS Web App URL.");
-        }
+        KST.invalidateWorkspaceCache();
+        KST.saveSession(res.client);
+        const isAct = String(res.client.status || "").toLowerCase() === "active";
+        window.location.href = isAct ? "dashboard.html" : "settings.html";
       } catch (err) {
-        if (err && err.name === 'AbortError') {
-          throw new Error("Request timed out. Please check your internet connection and retry.");
-        }
-        throw err;
+        msgEl.textContent = err.message || "Request failed.";
       } finally {
-        clearTimeout(timeoutId);
+        KST.hideLoader();
       }
     }
-
-    async function handleFormSubmit(event) {
-      event.preventDefault();
-      if (isSubmitting) return;
-      clearStatus();
-
-      let brandName = '';
-      let cleanDomain = '';
-
-      if (currentAuthMode === 'signup') {
-        brandName = document.getElementById('brandOwnerName').value.trim();
-        if (!brandName) return showStatus('Please enter your Brand or Company Name.', 'error');
-
-        const rawUrl = document.getElementById('storeWebsiteUrl').value;
-        cleanDomain = normalizeDomain(rawUrl);
-        if (!cleanDomain || !cleanDomain.includes('.') || cleanDomain.length < 4) {
-          return showStatus('Please enter a valid Store / Website URL (e.g. yourbrand.com).', 'error');
-        }
-        document.getElementById('storeWebsiteUrl').value = cleanDomain;
-      }
-
-      let emailFull = '';
-      let mobileDigits = '';
-
-      if (currentChannel === 'email') {
-        const userPart = document.getElementById('emailUser').value.trim().replace(/@/g, '');
-        const domainPart = document.getElementById('emailDomain').value.trim().replace(/@/g, '');
-        if (!userPart || !domainPart || !domainPart.includes('.')) {
-          return showStatus('Please enter both parts of your email (e.g. name @ domain.com).', 'error');
-        }
-        emailFull = `${userPart}@${domainPart}`.toLowerCase();
-      } else {
-        mobileDigits = Array.from(document.querySelectorAll('.mobile-digit')).map((b) => b.value).join('');
-        if (mobileDigits.length !== 10) return showStatus('Please enter all 10 digits of your mobile number.', 'error');
-      }
-
-      const pinValue = Array.from(document.querySelectorAll('.pin-digit')).map((b) => b.value).join('');
-      if (pinValue.length !== 6) return showStatus('Please enter your complete 6-digit numeric PIN.', 'error');
-
-      syncChromeMirror();
-      const loginIdForChrome = currentChannel === 'email' ? emailFull : mobileDigits;
-
-      try {
-        if (currentAuthMode === 'signup') {
-          setLoadingState(true, 'Creating Account...');
-          const res = await callGasBackend({
-            action: 'signup',
-            brand_name: brandName,
-            store_domain: cleanDomain,
-            channel: currentChannel,
-            email: emailFull,
-            mobile: mobileDigits,
-            pin: pinValue
-          });
-          if (!res.success || !res.client) return showStatus(res.message || 'Signup failed. Please try again.', 'error');
-
-          await promptChromeSavePassword(loginIdForChrome, pinValue, res.client.brand_name);
-          sessionStorage.removeItem(CACHE_KEY);
-          localStorage.setItem('kst_client_session', JSON.stringify(res.client));
-          showStatus(`Account created for ${res.client.store_domain}! Opening your dashboard...`, 'success');
-
-          setTimeout(() => {
-            window.location.href = `dashboard.html?store=${encodeURIComponent(res.client.store_domain)}`;
-          }, 300);
-        } else {
-          setLoadingState(true, 'Signing In...');
-          const res = await callGasBackend({
-            action: 'signin',
-            channel: currentChannel,
-            email: emailFull,
-            mobile: mobileDigits,
-            pin: pinValue
-          });
-          if (!res.success || !res.client) return showStatus(res.message || 'Invalid login credentials.', 'error');
-
-          await promptChromeSavePassword(loginIdForChrome, pinValue, res.client.brand_name);
-          sessionStorage.removeItem(CACHE_KEY);
-          localStorage.setItem('kst_client_session', JSON.stringify(res.client));
-          showStatus(`Welcome back, ${res.client.brand_name}! Opening ${res.client.store_domain}...`, 'success');
-
-          setTimeout(() => {
-            window.location.href = `dashboard.html?store=${encodeURIComponent(res.client.store_domain)}`;
-          }, 300);
-        }
-      } catch (err) {
-        showStatus('Connection error: ' + err.message, 'error');
-      } finally {
-        setLoadingState(false, currentAuthMode === 'signup' ? 'Create Account' : 'Sign In to Workspace');
-      }
-    }
-
-    function showStatus(message, type) {
-      const banner = document.getElementById('statusBanner');
-      banner.textContent = message;
-      banner.className = `status-banner ${type}`;
-    }
-    function clearStatus() {
-      const banner = document.getElementById('statusBanner');
-      banner.textContent = '';
-      banner.className = 'status-banner';
-    }
-
-    document.getElementById('emailUser').addEventListener('input', (e) => {
-      if (e.target.value.includes('@')) {
-        const parts = e.target.value.split('@');
-        e.target.value = parts[0];
-        const domainInput = document.getElementById('emailDomain');
-        if (parts[1]) domainInput.value = parts[1];
-        syncChromeMirror();
-        domainInput.focus();
-      }
-    });
   </script>
 </body>
 </html>
