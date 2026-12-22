@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fabric Stock — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Fabric Stock</h1>
+          <span class="page-subtitle" id="subMeta">Physical, Hold, Available &amp; Fabric Ledger</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" onclick="openAddFabricDrawer()">+ Add Fabric</button>
+          <button type="button" class="btn" onclick="openBulkFabricDrawer()">Bulk CSV</button>
+          <button type="button" class="btn btn-amber" onclick="exportFabricCsv()">Export CSV</button>
+        </div>
+      </header>
+
+      <main class="page-body" id="pageBody">
+        <section class="kpi-strip" id="kpiStrip"></section>
+        <nav class="tabs-bar" id="fabTabs"></nav>
+
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search fabric name, category, note (/)" />
+            <select id="fFilter" class="sel">
+              <option value="all">All</option>
+              <option value="low">Low Stock Only</option>
+              <option value="hold">Has Hold Stock</option>
+            </select>
+            <button type="button" class="btn btn-xs" onclick="document.getElementById('fSearch').value='';document.getElementById('fFilter').value='all';currentPage=1;renderTable();">Reset</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="tblHead"></thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="fabPagination"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script>
+    const session = KST.renderShell("fabrics", { onSync: () => init(true) });
+    let ws = null;
+    let activeTab = "master";
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
+
+    async function init(forceSync = false) {
+      if (!session) return;
+      try {
+        ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
+          return;
+        }
+        renderAll();
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      }
+    }
+
+    function renderAll() {
+      const fabs = ws.fabrics || [];
+      const ledg = ws.ledger || [];
+      const totalPhys = fabs.reduce((s, f) => s + parseFloat(f.physical_stock || 0), 0);
+      const totalHold = fabs.reduce((s, f) => s + parseFloat(f.hold_stock || 0), 0);
+      const lowCount = fabs.filter(f => (parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0)) <= parseFloat(f.min_alert_qty || 0)).length;
+
+      document.getElementById("subMeta").textContent = `${fabs.length} fabrics • ${ledg.length} ledger transactions`;
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">Total Fabrics</span><span class="kpi-val">${fabs.length}</span><span class="kpi-sub">Active SKUs</span></div>
+        <div class="kpi-card"><span class="kpi-label">Physical Stock</span><span class="kpi-val">${KST.formatNum(totalPhys, 2)}</span><span class="kpi-sub">Total meters/units</span></div>
+        <div class="kpi-card"><span class="kpi-label">On Hold (Picklist)</span><span class="kpi-val" style="color:var(--info);">${KST.formatNum(totalHold, 2)}</span><span class="kpi-sub">Reserved for cutting</span></div>
+        <div class="kpi-card"><span class="kpi-label">Low Stock Alerts</span><span class="kpi-val" style="color:${lowCount ? "var(--danger)" : "var(--success)"};">${lowCount}</span><span class="kpi-sub">Available ≤ Min alert</span></div>
+      `;
+
+      document.getElementById("fabTabs").innerHTML = `
+        <button type="button" class="tab-btn ${activeTab === "master" ? "active" : ""}" onclick="switchTab('master')">Fabric Master<span class="tab-cnt">${fabs.length}</span></button>
+        <button type="button" class="tab-btn ${activeTab === "ledger" ? "active" : ""}" onclick="switchTab('ledger')">Fabric Ledger<span class="tab-cnt">${ledg.length}</span></button>
+      `;
+
+      renderTable();
+    }
+
+    function switchTab(id) {
+      activeTab = id;
+      currentPage = 1;
+      renderAll();
+    }
+
+    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
+    document.getElementById("fFilter").addEventListener("change", () => { currentPage = 1; renderTable(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
+      }
+    });
+
+    function getFilteredData() {
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      const fl = document.getElementById("fFilter").value;
+      if (activeTab === "master") {
+        return (ws.fabrics || []).filter(f => {
+          const avail = parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0);
+          if (fl === "low" && avail > parseFloat(f.min_alert_qty || 0)) return false;
+          if (fl === "hold" && parseFloat(f.hold_stock || 0) <= 0) return false;
+          if (!q) return true;
+          return `${f.fabric_name} ${f.category || ""} ${f.uom || ""}`.toLowerCase().includes(q);
+        });
+      }
+      return (ws.ledger || []).filter(l => {
+        if (!q) return true;
+        return `${l.fabric_name} ${l.txn_type} ${l.reference_note || ""}`.toLowerCase().includes(q);
+      });
+    }
+
+    function renderTable() {
+      const list = getFilteredData();
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+      if (activeTab === "master") {
+        document.getElementById("tblHead").innerHTML = `
+          <tr>
+            <th>Fabric Name</th>
+            <th>Category / Width</th>
+            <th class="text-right">Physical</th>
+            <th class="text-right">Hold</th>
+            <th class="text-right">Available</th>
+            <th>Status</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        `;
+        document.getElementById("tblBody").innerHTML = slice.length
+          ? slice.map(f => {
+              const phys = parseFloat(f.physical_stock || 0);
+              const hold = parseFloat(f.hold_stock || 0);
+              const avail = parseFloat((phys - hold).toFixed(3));
+              const isLow = avail <= parseFloat(f.min_alert_qty || 0);
+              return `
+                <tr>
+                  <td class="fw-700">${KST.esc(f.fabric_name)}</td>
+                  <td class="text-muted">${KST.esc(f.category || "General")} &bull; ${f.width_inch || 44}" &bull; ${KST.esc(f.uom || "Meter")}</td>
+                  <td class="text-right fw-600">${phys.toFixed(2)}</td>
+                  <td class="text-right" style="color:var(--info);">${hold.toFixed(2)}</td>
+                  <td class="text-right fw-700" style="color:${isLow ? "var(--danger)" : "var(--success)"};">${avail.toFixed(2)}</td>
+                  <td>${isLow ? '<span class="badge badge-danger">Low Stock</span>' : '<span class="badge badge-ok">Healthy</span>'}</td>
+                  <td class="text-right" style="white-space:nowrap;">
+                    <button type="button" class="btn btn-xs btn-primary" onclick="openAdjustDrawer('${KST.esc(f.fabric_name)}')">Inward / Adjust</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")
+          : '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No fabrics found.</td></tr>';
+      } else {
+        document.getElementById("tblHead").innerHTML = `
+          <tr>
+            <th>Date</th>
+            <th>Fabric</th>
+            <th>Type</th>
+            <th class="text-right">Change</th>
+            <th class="text-right">Balance After</th>
+            <th>Reference Note</th>
+            <th class="text-right">Action</th>
+          </tr>
+        `;
+        document.getElementById("tblBody").innerHTML = slice.length
+          ? slice.map(l => {
+              const ch = parseFloat(l.qty_change || 0);
+              const canRev = !l.is_reversed && l.txn_type !== "REVERSAL" && (l.txn_type === "INWARD" || l.txn_type === "MANUAL_ADJ");
+              return `
+                <tr>
+                  <td style="white-space:nowrap;" class="text-muted">${KST.formatIST(l.created_at)}</td>
+                  <td class="fw-600">${KST.esc(l.fabric_name)}</td>
+                  <td><span class="badge ${l.is_reversed ? 'badge-gray' : 'badge-info'}">${KST.esc(l.txn_type)}</span></td>
+                  <td class="text-right fw-700" style="color:${ch >= 0 ? "var(--success)" : "var(--danger)"};">${ch >= 0 ? "+" : ""}${ch.toFixed(2)}</td>
+                  <td class="text-right">${parseFloat(l.balance_after || 0).toFixed(2)}</td>
+                  <td style="font-size:11px;">${KST.esc(l.reference_note || "—")} ${l.is_reversed ? '<span class="badge badge-gray">Reversed</span>' : ""}</td>
+                  <td class="text-right">${canRev ? `<button type="button" class="btn btn-xs btn-danger" onclick="reverseEntry('${KST.esc(l.ledger_id)}')">Reverse</button>` : "—"}</td>
+                </tr>
+              `;
+            }).join("")
+          : '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No ledger entries found.</td></tr>';
+      }
+
+      KST.renderPaginationBar("fabPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
+      );
+    }
+
+    function openAddFabricDrawer() {
+      KST.openDrawer("Add New Fabric", `
+        <div style="display:grid;gap:8px;">
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Fabric Name *</label><input id="nfName" class="inp" style="width:100%;" placeholder="e.g. Cotton Floral Pink" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Category</label><input id="nfCat" class="inp" style="width:100%;" value="Cotton" /></div>
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">UOM</label><select id="nfUom" class="sel" style="width:100%;"><option value="Meter">Meter</option><option value="Yard">Yard</option><option value="Kg">Kg</option><option value="Piece">Piece</option></select></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Width (in)</label><input id="nfWidth" type="number" class="inp" style="width:100%;" value="44" /></div>
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Opening Qty</label><input id="nfQty" type="number" step="0.01" class="inp" style="width:100%;" value="0" /></div>
+            <div><label class="text-muted" style="font-size:11px;font-weight:600;">Min Alert</label><input id="nfMin" type="number" class="inp" style="width:100%;" value="50" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:6px;" onclick="saveNewFabric()">Save Fabric</button>
+        </div>
+      `);
+    }
+
+    async function saveNewFabric() {
+      const row = {
+        fabric_name: document.getElementById("nfName").value.trim(),
+        category: document.getElementById("nfCat").value.trim() || "General",
+        uom: document.getElementById("nfUom").value,
+        width_inch: parseFloat(document.getElementById("nfWidth").value) || 44,
+        physical_stock: parseFloat(document.getElementById("nfQty").value) || 0,
+        min_alert_qty: parseFloat(document.getElementById("nfMin").value) || 50
+      };
+      if (!row.fabric_name) return KST.showToast("Fabric name required.", "error");
+      KST.showLoader("Saving fabric...");
+      try {
+        const res = await KST.apiCall({ action: "save_fabrics", rows: [row] });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast("Fabric saved.", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    function openAdjustDrawer(fabName) {
+      KST.openDrawer(`Inward / Adjust — ${fabName}`, `
+        <div style="display:grid;gap:8px;">
+          <div>
+            <label class="text-muted" style="font-size:11px;font-weight:600;">Quantity (+ for Inward, - for Deduction)</label>
+            <input id="adjQty" type="number" step="0.01" class="inp" style="width:100%;" placeholder="e.g. 50 or -10" />
+          </div>
+          <div>
+            <label class="text-muted" style="font-size:11px;font-weight:600;">Note / Supplier / Invoice #</label>
+            <input id="adjNote" class="inp" style="width:100%;" placeholder="e.g. Bill #1042" />
+          </div>
+          <button type="button" class="btn btn-primary" onclick="submitAdjust('${KST.esc(fabName)}')">Update Stock</button>
+        </div>
+      `);
+    }
+
+    async function submitAdjust(fabName) {
+      const qty = parseFloat(document.getElementById("adjQty").value);
+      const note = document.getElementById("adjNote").value.trim();
+      if (isNaN(qty) || qty === 0) return KST.showToast("Enter a non-zero quantity.", "error");
+      KST.showLoader("Updating stock...");
+      try {
+        const res = await KST.apiCall({ action: "adjust_fabric_stock", fabric_name: fabName, qty, note });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast(`Updated! New balance: ${res.new_balance}`, "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    function reverseEntry(ledgerId) {
+      KST.showConfirm({
+        title: "Reverse Ledger Entry",
+        message: "This will reverse the stock quantity change and add a reversal audit entry.",
+        confirmText: "Reverse",
+        danger: true,
+        onConfirm: async () => {
+          KST.showLoader("Reversing...");
+          try {
+            const res = await KST.apiCall({ action: "reverse_fabric_ledger", ledger_id: ledgerId });
+            if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+            KST.showToast("Entry reversed.", "success");
+            await init(true);
+          } catch (err) {
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
+    }
+
+    function openBulkFabricDrawer() {
+      KST.openDrawer("Bulk Fabric CSV Import", `
+        <p class="text-muted" style="font-size:11.5px;margin-bottom:8px;">Columns: <code>fabric_name, category, width_inch, uom, physical_stock, min_alert_qty</code></p>
+        <input type="file" id="bfFile" accept=".csv" class="inp" style="width:100%;padding-top:4px;margin-bottom:8px;" />
+        <button type="button" class="btn btn-xs" style="margin-bottom:10px;" onclick="KST.downloadCsv('fabrics_template.csv',['fabric_name','category','width_inch','uom','physical_stock','min_alert_qty'],[['Rayon Print','Rayon','44','Meter','120','30']])">Download Template</button>
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="runBulkFabrics()">Upload &amp; Save</button>
+      `);
+    }
+
+    async function runBulkFabrics() {
+      const f = document.getElementById("bfFile").files[0];
+      if (!f) return KST.showToast("Select a CSV file.", "error");
+      const { rows } = KST.parseCsv(await f.text());
+      if (!rows.length) return KST.showToast("Empty CSV.", "error");
+      KST.showLoader(`Importing ${rows.length} fabrics...`);
+      try {
+        const res = await KST.apiCall({ action: "save_fabrics", rows });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed.");
+        KST.closeDrawer();
+        KST.showToast(`Imported ${res.count} fabrics.`, "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    function exportFabricCsv() {
+      const list = getFilteredData();
+      if (!list.length) return KST.showToast("Nothing to export.", "error");
+      if (activeTab === "master") {
+        KST.downloadCsv(`fabrics_${new Date().toISOString().slice(0, 10)}.csv`,
+          ["Fabric Name", "Category", "Width (in)", "UOM", "Physical", "Hold", "Available", "Min Alert"],
+          list.map(f => [f.fabric_name, f.category, f.width_inch, f.uom, f.physical_stock, f.hold_stock, (parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0)).toFixed(3), f.min_alert_qty])
+        );
+      } else {
+        KST.downloadCsv(`fabric_ledger_${new Date().toISOString().slice(0, 10)}.csv`,
+          ["Date", "Fabric", "Type", "Change", "Balance After", "Reference Note", "Reversed"],
+          list.map(l => [KST.formatIST(l.created_at), l.fabric_name, l.txn_type, l.qty_change, l.balance_after, l.reference_note || "", l.is_reversed ? "Yes" : "No"])
+        );
+      }
+    }
+
+    init(false);
+  </script>
+</body>
+</html>
