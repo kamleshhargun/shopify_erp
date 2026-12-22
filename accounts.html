@@ -3,1426 +3,282 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Accounts &amp; GST Reconciliation — Kone Soft Tech</title>
+  <title>Accounts &amp; GST — Kone Soft Tech ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  <style>
-    :root {
-      /* Amazon Seller Central Light Theme Palette (Matched with dashboard.html) */
-      --bg-page: #eaeded;
-      --bg-card: #ffffff;
-      --bg-subtle: #f7fafa;
-      --bg-hover: #f2f7f8;
-      --border-light: #d5d9d9;
-      --border-strong: #adb1b8;
-      --border-focus: #007185;
-      --text-primary: #0f1111;
-      --text-secondary: #565959;
-      --text-muted: #767676;
-
-      --sc-teal: #007185;
-      --sc-teal-dark: #005f73;
-      --sc-teal-soft: #e6f4f7;
-      --sc-navy: #232f3e;
-      --sc-amber: #ff9900;
-      --sc-amber-btn: #ffd814;
-      --sc-amber-btn-hover: #f7ca00;
-      --sc-amber-border: #fcd200;
-
-      --success: #067d62;
-      --success-bg: #e7f6f2;
-      --success-border: #b3e2d5;
-      --warning: #b45309;
-      --warning-bg: #fef7e6;
-      --warning-border: #f5d896;
-      --danger: #b12704;
-      --danger-bg: #fdf0ed;
-      --danger-border: #f1c4b8;
-
-      --shadow-sm: 0 1px 2px rgba(15, 17, 17, 0.08);
-      --shadow-card: 0 1px 4px rgba(15, 17, 17, 0.08);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-primary);
-      min-height: 100vh;
-      font-size: 13px;
-      line-height: 1.4;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Two-Row Seller Central Header */
-    .sc-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--bg-card);
-      box-shadow: var(--shadow-sm);
-    }
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 10px 24px;
-      border-bottom: 1px solid var(--border-light);
-      min-height: 54px;
-    }
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-logo-box {
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      background: var(--sc-navy);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 15px;
-      flex-shrink: 0;
-    }
-    .brand-logo-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--sc-amber);
-      margin-left: 1px;
-    }
-    .store-title-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
-    .header-divider { width: 1px; height: 18px; background: var(--border-light); }
-    .domain-pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 4px;
-      background: var(--sc-teal-soft);
-      color: var(--sc-teal-dark);
-      border: 1px solid #b8dce4;
-      white-space: nowrap;
-    }
-    .status-pill {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      background: var(--success-bg);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-      white-space: nowrap;
-    }
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .subnav-bar {
-      background: #fafafa;
-      border-bottom: 1px solid var(--border-light);
-      padding: 0 24px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .subnav-bar::-webkit-scrollbar { height: 4px; }
-    .subnav-bar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .main-nav {
-      display: flex;
-      align-items: stretch;
-      gap: 4px;
-      min-height: 42px;
-      white-space: nowrap;
-    }
-    .main-tab {
-      border: none;
-      border-bottom: 3px solid transparent;
-      background: transparent;
-      padding: 10px 14px 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: inherit;
-      transition: color 0.15s, border-color 0.15s, background-color 0.15s;
-      flex-shrink: 0;
-    }
-    .main-tab:hover { color: var(--sc-teal); background: rgba(0, 113, 133, 0.04); }
-    .main-tab.active {
-      color: var(--sc-teal-dark);
-      border-bottom-color: var(--sc-teal);
-      background: #ffffff;
-    }
-
-    /* Buttons */
-    .btn-primary, .btn-secondary {
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      text-decoration: none;
-      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
-    }
-    .btn-primary {
-      background: var(--sc-teal);
-      color: #fff;
-      border: 1px solid var(--sc-teal-dark);
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--sc-teal-dark); }
-    .btn-secondary {
-      background: #fff;
-      color: var(--text-primary);
-      border: 1px solid var(--border-light);
-      box-shadow: 0 1px 1px rgba(15, 17, 17, 0.04);
-    }
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--bg-subtle);
-      border-color: var(--border-strong);
-    }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-xs { height: 26px; padding: 0 9px; font-size: 11.5px; border-radius: 5px; }
-    .btn-group { display: flex; gap: 7px; flex-wrap: wrap; }
-
-    /* Layout & Cards */
-    .container {
-      max-width: 1520px;
-      margin: 0 auto;
-      padding: 16px 20px 44px;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow-card);
-      margin-bottom: 14px;
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-    .card-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-    .card-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
-
-    /* KPI Grid */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-left: 3px solid var(--sc-teal);
-      border-radius: 6px;
-      padding: 12px 14px;
-      box-shadow: var(--shadow-sm);
-    }
-    .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
-    .kpi-val { font-size: 19px; font-weight: 700; margin-top: 3px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-    .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
-
-    /* Underline Sub-Tabs */
-    .sub-tabs {
-      display: flex;
-      gap: 2px;
-      overflow-x: auto;
-      margin-bottom: 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      border-radius: 8px;
-      padding: 0 10px;
-      box-shadow: var(--shadow-sm);
-    }
-    .sub-tab {
-      border: none;
-      border-bottom: 3px solid transparent;
-      background: transparent;
-      padding: 11px 14px 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      font-family: inherit;
-      white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    .sub-tab:hover { color: var(--sc-teal); }
-    .sub-tab.active {
-      color: var(--text-primary);
-      border-bottom-color: var(--sc-amber);
-    }
-
-    /* Filter Bar & Cost Strip */
-    .filter-bar {
-      display: flex;
-      gap: 7px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .cost-strip {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-top: 11px;
-      padding: 9px 12px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      border-radius: 6px;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-    .cost-field { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
-    .cost-field input, .cost-field select {
-      height: 29px;
-      padding: 0 8px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12px;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text-primary);
-      outline: none;
-    }
-    .cost-field input:focus {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    .input-sm, .select-sm {
-      height: 32px;
-      padding: 0 9px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      font-size: 12.5px;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text-primary);
-      outline: none;
-    }
-    .input-sm:focus, .select-sm:focus {
-      border-color: var(--border-focus);
-      box-shadow: 0 0 0 2px rgba(0, 113, 133, 0.18);
-    }
-
-    /* Results Meta Bar & Active Filter Chips */
-    .results-meta-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 8px 12px;
-      background: #f9fbfb;
-      border: 1px solid var(--border-light);
-      border-radius: 6px;
-      margin-top: 11px;
-      font-size: 12px;
-    }
-    .results-count-text { color: var(--text-secondary); font-weight: 500; }
-    .results-count-text strong { color: var(--text-primary); font-weight: 700; }
-    .active-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .filter-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--sc-teal-soft);
-      border: 1px solid #b8dce4;
-      color: var(--sc-teal-dark);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .filter-chip button {
-      border: none;
-      background: transparent;
-      color: var(--sc-teal-dark);
-      cursor: pointer;
-      font-size: 13px;
-      line-height: 1;
-      padding: 0 1px;
-      font-weight: 700;
-    }
-    .filter-chip button:hover { color: var(--danger); }
-
-    /* Tables */
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border-light);
-      border-radius: 6px 6px 0 0;
-      background: #fff;
-    }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
-    thead th {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: #f0f2f2;
-      color: #333c3d;
-      font-weight: 700;
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-      padding: 9px 11px;
-      border-bottom: 1px solid var(--border-light);
-      white-space: nowrap;
-    }
-    tbody td {
-      padding: 9px 11px;
-      border-bottom: 1px solid #e7e9ec;
-      vertical-align: top;
-    }
-    tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover td { background: var(--bg-hover); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-
-    /* Pagination Bar */
-    .pagination-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 10px 12px;
-      background: #f7fafa;
-      border: 1px solid var(--border-light);
-      border-top: none;
-      border-radius: 0 0 6px 6px;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .page-indicator { font-weight: 600; color: var(--text-primary); padding: 0 6px; white-space: nowrap; }
-
-    /* Badges */
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      background: #f0f2f2;
-      color: var(--text-secondary);
-      border: 1px solid #d5d9d9;
-      line-height: 1.35;
-    }
-    .badge-green { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
-    .badge-red { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
-    .badge-info { background: var(--sc-teal-soft); color: var(--sc-teal-dark); border-color: #b8dce4; }
-    .badge-amber { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
-
-    /* Full-Screen Loader & Toast */
-    .fullscreen-loader {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: rgba(234, 237, 237, 0.78);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .loader-spinner {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: 3px solid var(--border-light);
-      border-top-color: var(--sc-teal);
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .toast-bar {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 120;
-      background: var(--sc-navy);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      border-left: 4px solid var(--sc-amber);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-      display: none;
-      max-width: 400px;
-    }
-
-    .empty-state {
-      text-align: center;
-      color: var(--text-secondary);
-      padding: 28px 16px;
-      font-size: 13px;
-    }
-    .hidden { display: none !important; }
-
-    @media (max-width: 768px) {
-      .topbar { padding: 10px 14px; flex-wrap: wrap; }
-      .subnav-bar { padding: 0 10px; }
-      .container { padding: 12px 10px 40px; }
-      .header-divider { display: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="fullScreenLoader" class="fullscreen-loader hidden">
-    <div class="loader-spinner"></div>
-    <div style="font-size:13px;font-weight:600;color:var(--text-primary);">Syncing accounts data...</div>
+  <div class="app-shell" id="appShell">
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Accounts &amp; GST</h1>
+          <span class="page-subtitle" id="subMeta">Order ledger, State-wise GST &amp; SKU reconciliation</span>
+        </div>
+        <div class="topbar-right">
+          <a href="settings.html" class="btn">GST / Ship Defaults</a>
+          <button type="button" class="btn btn-amber" onclick="exportAccountsCsv()">Export CSV (GSTR-1)</button>
+        </div>
+      </header>
+
+      <main class="page-body" id="pageBody">
+        <section class="kpi-strip" id="kpiStrip"></section>
+        <nav class="tabs-bar" id="accTabs"></nav>
+
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="width:220px;" placeholder="Search Order #, State, SKU, Gateway (/)" />
+            <input type="date" id="fFrom" class="inp" />
+            <input type="date" id="fTo" class="inp" />
+            <select id="fPay" class="sel">
+              <option value="all">All Payments</option>
+              <option value="Prepaid">Prepaid</option>
+              <option value="COD">COD</option>
+            </select>
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead id="tblHead"></thead>
+              <tbody id="tblBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="accPagination"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- Consistent Amazon Seller Central Two-Row Header -->
-  <header class="sc-header">
-    <div class="topbar">
-      <div class="topbar-left">
-        <div class="brand-logo-box">K<span class="brand-logo-dot"></span></div>
-        <div class="store-title-group">
-          <span class="brand-title" id="navBrandName">Kone Soft Tech</span>
-          <span class="header-divider"></span>
-          <span class="domain-pill" id="navStoreDomain">loading...</span>
-          <span class="status-pill">Active</span>
-        </div>
-      </div>
-
-      <div class="topbar-actions">
-        <button type="button" class="btn-secondary" id="syncBtn" onclick="initAccounts(true)">Sync Data</button>
-        <button type="button" class="btn-secondary" onclick="logoutClient()">Sign Out</button>
-      </div>
-    </div>
-
-    <div class="subnav-bar">
-      <nav class="main-nav" aria-label="Workspace Navigation">
-        <a class="main-tab" href="dashboard.html">Orders &amp; Production</a>
-        <a class="main-tab" href="sources.html">Order Sources</a>
-        <a class="main-tab" href="shelves.html">Shelves</a>
-        <a class="main-tab active" href="accounts.html">Accounts</a>
-        <a class="main-tab" href="help.html">Help</a>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- TOP FILTER BAR -->
-    <div class="card">
-      <div class="filter-bar">
-        <input type="month" class="input-sm" id="accMonth" onchange="onMonthChange()" title="Filter by Month (IST)" />
-        <input type="date" class="input-sm" id="accFrom" onchange="onDateRangeChange()" title="From Date (IST)" />
-        <input type="date" class="input-sm" id="accTo" onchange="onDateRangeChange()" title="To Date (IST)" />
-        <select class="select-sm" id="accStateFilter" onchange="onAccFilterChange()">
-          <option value="all">All States</option>
-        </select>
-        <select class="select-sm" id="accPayFilter" onchange="onAccFilterChange()">
-          <option value="all">All Payment Modes</option>
-          <option value="Prepaid">Prepaid</option>
-          <option value="COD">COD</option>
-        </select>
-        <select class="select-sm" id="accOutcomeFilter" onchange="onAccFilterChange()">
-          <option value="all">All Outcomes</option>
-          <option value="Delivered">Delivered</option>
-          <option value="Return / RTO">Return / RTO</option>
-          <option value="Cancelled">Cancelled</option>
-          <option value="In-Transit / Open">In-Transit / Open</option>
-        </select>
-        <input class="input-sm" style="min-width:190px;flex:1;" id="accSearch" placeholder="Search Order #, Customer, or SKU..." oninput="onAccFilterChange()" />
-        <button type="button" class="btn-secondary" onclick="resetAccFilters()">Clear Filters</button>
-      </div>
-
-      <!-- GST Home State & Optional Shipping Cost Estimator Strip -->
-      <div class="cost-strip">
-        <span style="font-weight:700;color:var(--text-primary);">GST &amp; Cost Assumptions:</span>
-        <label class="cost-field">
-          Home State (CGST/SGST):
-          <input type="text" id="homeStateInput" value="Rajasthan" style="width:120px;" oninput="recomputeAll()" />
-        </label>
-        <label class="cost-field">
-          Forward Ship / Order (&#8377;):
-          <input type="number" id="fwdShipCost" value="0" min="0" step="1" style="width:76px;" oninput="recomputeAll()" />
-        </label>
-        <label class="cost-field">
-          RTO Rev. Ship / Order (&#8377;):
-          <input type="number" id="rtoShipCost" value="0" min="0" step="1" style="width:76px;" oninput="recomputeAll()" />
-        </label>
-      </div>
-
-      <!-- Live Filtered Count & Active Filter Chips -->
-      <div class="results-meta-bar">
-        <div class="results-count-text" id="accResultsCount">Showing 0 orders</div>
-        <div class="active-chips" id="accActiveChips"></div>
-      </div>
-    </div>
-
-    <!-- FINANCIAL SUMMARY KPIS -->
-    <div class="kpi-grid" id="accKpis"></div>
-
-    <!-- RECONCILIATION VIEW TABS -->
-    <div class="sub-tabs" role="tablist">
-      <button type="button" class="sub-tab active" id="tabLedger" onclick="switchAccTab('ledger')">Order-Wise Financial Ledger</button>
-      <button type="button" class="sub-tab" id="tabState" onclick="switchAccTab('state')">State-Wise GST (CGST/SGST/IGST)</button>
-      <button type="button" class="sub-tab" id="tabSku" onclick="switchAccTab('sku')">SKU-Wise Sales &amp; Return Reconciliation</button>
-      <button type="button" class="sub-tab" id="tabPayment" onclick="switchAccTab('payment')">Payment Gateway &amp; Outcome Summary</button>
-    </div>
-
-    <!-- VIEW 1: ORDER LEDGER -->
-    <div class="card" id="viewLedger">
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">Order-Wise Financial &amp; Tax Ledger</h3>
-          <p class="card-subtitle">Order-by-order subtotal, discount, shipping, CGST/SGST vs IGST split, and delivery outcome.</p>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportLedgerPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportLedgerCsv()">Export CSV</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Order #</th>
-              <th>Date (IST)</th>
-              <th>State</th>
-              <th>Payment</th>
-              <th>Status</th>
-              <th>Outcome</th>
-              <th class="num">Subtotal</th>
-              <th class="num">Discount</th>
-              <th class="num">Shipping</th>
-              <th class="num">CGST</th>
-              <th class="num">SGST</th>
-              <th class="num">IGST</th>
-              <th class="num">Net Total</th>
-            </tr>
-          </thead>
-          <tbody id="ledgerBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="ledgerPagination"></div>
-    </div>
-
-    <!-- VIEW 2: STATE-WISE GST -->
-    <div class="card hidden" id="viewState">
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">State-Wise GST Reconciliation Summary (Tally / GSTR-1 Ready)</h3>
-          <p class="card-subtitle">Excludes Cancelled orders. Splits tax into CGST + SGST for Home State and IGST for all other states.</p>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportStatePdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportStateCsv()">Export CSV</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer State</th>
-              <th>Tax Type</th>
-              <th class="num">Active</th>
-              <th class="num">Delivered</th>
-              <th class="num">RTO</th>
-              <th class="num">Taxable Value</th>
-              <th class="num">CGST</th>
-              <th class="num">SGST</th>
-              <th class="num">IGST</th>
-              <th class="num">Gross Invoice</th>
-            </tr>
-          </thead>
-          <tbody id="stateBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="statePagination"></div>
-    </div>
-
-    <!-- VIEW 3: SKU-WISE RECONCILIATION -->
-    <div class="card hidden" id="viewSku">
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">SKU-Wise Sold, Delivered, Cancelled &amp; Return Reconciliation</h3>
-          <p class="card-subtitle">Unit-level reconciliation using Master SKU (if linked) or Shopify SKU from order_items.</p>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportSkuPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportSkuCsv()">Export CSV</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>SKU / Master SKU</th>
-              <th>Product Title</th>
-              <th class="num">Ordered</th>
-              <th class="num">Delivered</th>
-              <th class="num">Open</th>
-              <th class="num">RTO</th>
-              <th class="num">Cancelled</th>
-              <th class="num">Net Sold</th>
-              <th class="num">RTO %</th>
-            </tr>
-          </thead>
-          <tbody id="skuBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="skuPagination"></div>
-    </div>
-
-    <!-- VIEW 4: PAYMENT & OUTCOME -->
-    <div class="card hidden" id="viewPayment">
-      <div class="card-header">
-        <div>
-          <h3 class="card-title">Payment Mode &amp; Delivery Outcome Reconciliation</h3>
-          <p class="card-subtitle">Gateway-wise collection grouped by Delivered, Return/RTO, Cancelled, and Open orders.</p>
-        </div>
-        <div class="btn-group">
-          <button type="button" class="btn-secondary" onclick="exportPaymentPdf()">Export PDF</button>
-          <button type="button" class="btn-primary" onclick="exportPaymentCsv()">Export CSV</button>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Payment Gateway / Mode</th>
-              <th>Order Outcome</th>
-              <th class="num">Order Count</th>
-              <th class="num">Total Order Value</th>
-              <th class="num">Total GST</th>
-            </tr>
-          </thead>
-          <tbody id="paymentBody"></tbody>
-        </table>
-      </div>
-      <div class="pagination-bar" id="paymentPagination"></div>
-    </div>
-  </main>
-
-  <div id="toastBar" class="toast-bar"></div>
-
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
   <script>
-    // =========================================================================
-    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (.exec) BELOW:
-    // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxXUo7jSDGLGsDJg0-r-onnbeHw-IyOXAjxjUlShWGIVbb8p6T7gVdi2C-Lb6JZszciVw/exec";
-    const CACHE_KEY = "kst_workspace_cache_v2";
-    const PAGE_SIZE_OPTIONS = [25, 50, 100, 250, 500];
+    const session = KST.renderShell("accounts", { onSync: () => init(true) });
+    let ws = null;
+    let activeTab = "ledger";
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
+    let itemsByOrder = {};
 
-    let clientSession = null;
-    let RAW_ORDERS = [];
-    let ORDER_ITEMS = [];
-    let AD_SPEND = [];
-    let FILTERED = [];
-
-    // Independent pagination state for all 4 tables
-    const paging = {
-      ledger: { page: 1, pageSize: 50 },
-      state: { page: 1, pageSize: 50 },
-      sku: { page: 1, pageSize: 50 },
-      payment: { page: 1, pageSize: 50 }
-    };
-
-    function showToast(msg) {
-      const el = document.getElementById('toastBar');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(window._t);
-      window._t = setTimeout(() => { el.style.display = 'none'; }, 3500);
-    }
-
-    function showLoader(show) {
-      document.getElementById('fullScreenLoader').classList.toggle('hidden', !show);
-    }
-
-    async function logoutClient() {
+    async function init(forceSync = false) {
+      if (!session) return;
       try {
-        const raw = localStorage.getItem('kst_client_session');
-        const sess = clientSession || (raw ? JSON.parse(raw) : null);
-
-        localStorage.removeItem('kst_client_session');
-        sessionStorage.removeItem(CACHE_KEY);
-        sessionStorage.clear();
-
-        if (sess && sess.client_id && sess.session_token && GAS_API_URL.startsWith('http') && !GAS_API_URL.includes('/s/-/exec')) {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 1500);
-          try {
-            await fetch(GAS_API_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'signout',
-                client_id: sess.client_id,
-                session_token: sess.session_token
-              }),
-              keepalive: true,
-              signal: controller.signal
-            });
-          } catch (e) {}
-          clearTimeout(timer);
+        ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
+          return;
         }
+        itemsByOrder = {};
+        (ws.order_items || []).forEach(it => {
+          if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+          itemsByOrder[it.order_id].push(it);
+        });
+        renderAll();
       } catch (err) {
-        console.error('Logout error:', err);
-      } finally {
-        window.location.replace('index.html');
+        KST.showToast(err.message, "error");
       }
     }
 
-    function getRawObj(o) {
-      if (!o || !o.rawjs) return {};
-      if (typeof o.rawjs === 'object') return o.rawjs;
-      try { return JSON.parse(o.rawjs) || {}; } catch (e) { return {}; }
+    function getOrderNumber(o) {
+      const its = itemsByOrder[o.order_id] || [];
+      return (its[0] && its[0].order_number) || ("#" + o.order_id);
     }
 
-    function getISTDateString(isoStr) {
-      if (!isoStr) return '';
-      const d = new Date(isoStr);
-      if (isNaN(d.getTime())) return '';
-      const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
-      }).formatToParts(d);
-      const m = {};
-      parts.forEach(p => { m[p.type] = p.value; });
-      return `${m.year}-${m.month}-${m.day}`;
+    function getFilteredOrders() {
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      const f = document.getElementById("fFrom").value;
+      const t = document.getElementById("fTo").value;
+      const p = document.getElementById("fPay").value;
+      return (ws.orders || []).filter(o => {
+        if (o.erp_stage === "cancelled") return false;
+        const d = o.order_created_at ? o.order_created_at.slice(0, 10) : "";
+        if (f && d < f) return false;
+        if (t && d > t) return false;
+        if (p !== "all" && o.payment_mode !== p) return false;
+        if (!q) return true;
+        return `${getOrderNumber(o)} ${o.shipping_state || ""} ${o.payment_gateway || ""} ${o.erp_stage}`.toLowerCase().includes(q);
+      });
     }
 
-    function classifyOrder(o, itemsMap) {
-      const raw = getRawObj(o);
-      const items = itemsMap[String(o.order_id)] || [];
-      const ss = String(o.shipment_status || '').toLowerCase();
-
-      let outcome = 'In-Transit / Open';
-      if (raw.cancelled_at || o.erp_stage === 'cancelled') outcome = 'Cancelled';
-      else if (ss.includes('rto') || ss === 'return_to_origin' || ss === 'failure' || Boolean(o.rto_received) || o.erp_stage === 'return' || o.erp_stage === 'rto_received') outcome = 'Return / RTO';
-      else if (ss === 'delivered' || o.erp_stage === 'delivered') outcome = 'Delivered';
-
-      const gateways = String(o.payment_gateway || (Array.isArray(raw.payment_gateway_names) ? raw.payment_gateway_names.join(', ') : ''));
-      const fin = String(o.financial_status || raw.financial_status || '').toLowerCase();
-      const payMode = o.payment_mode || ((gateways.toLowerCase().includes('cash on delivery') || gateways.toLowerCase().includes('cod') || fin === 'pending') ? 'COD' : 'Prepaid');
-
-      const addr = raw.shipping_address || raw.billing_address || {};
-      const state = String(o.shipping_state || addr.province || 'Unknown State').trim();
-      const custName = String(o.customer_name || (raw.shipping_address && raw.shipping_address.name) || (raw.billing_address && raw.billing_address.name) || (raw.customer ? `${raw.customer.first_name || ''} ${raw.customer.last_name || ''}`.trim() : '') || '').trim();
-
-      const total = Number(o.total_price ?? raw.total_price ?? 0);
-      const tax = Number(o.total_tax ?? raw.total_tax ?? 0);
-      const discount = Number(o.total_discounts ?? raw.total_discounts ?? 0);
-      const shipping = Number(o.shipping_charge ?? (Array.isArray(raw.shipping_lines) ? raw.shipping_lines.reduce((s, x) => s + Number(x.price || 0), 0) : 0));
-      const subtotal = Number(o.subtotal_price ?? raw.subtotal_price ?? (total - tax - shipping));
-      const ordName = String(raw.name || (items[0] && items[0].order_number) || ('#' + o.order_id));
-
+    function calcGst(o, homeState) {
+      const total = parseFloat(o.total_price || 0);
+      const tax = parseFloat(o.total_tax || 0);
+      const taxable = Math.max(0, total - tax);
+      const st = String(o.shipping_state || "").trim();
+      const isIntra = st && st.toLowerCase() === String(homeState || "Rajasthan").trim().toLowerCase();
       return {
-        order_id: String(o.order_id),
-        order_name: ordName,
-        customer_name: custName,
-        date: getISTDateString(o.order_created_at),
-        state,
-        payMode,
-        gateway: gateways || payMode,
-        financial_status: o.financial_status || raw.financial_status || '',
-        outcome,
-        subtotal,
-        discount,
-        shipping,
+        taxable,
         tax,
-        total,
-        items
+        cgst: isIntra ? tax / 2 : 0,
+        sgst: isIntra ? tax / 2 : 0,
+        igst: isIntra ? 0 : tax,
+        state: st || "Unknown",
+        isIntra
       };
     }
 
-    function applyBundle(data) {
-      ORDER_ITEMS = data.order_items || [];
-      AD_SPEND = data.ad_spend || [];
+    function renderAll() {
+      const st = KST.getLocalSettings();
+      const orders = getFilteredOrders();
+      const gross = orders.reduce((s, o) => s + parseFloat(o.total_price || 0), 0);
+      const totalTax = orders.reduce((s, o) => s + parseFloat(o.total_tax || 0), 0);
+      const rtoCnt = orders.filter(o => o.erp_stage === "return" || o.erp_stage === "rto_received").length;
+      const shipEst = orders.length * parseFloat(st.forward_ship_cost || 0) + rtoCnt * parseFloat(st.rto_rev_ship_cost || 0);
 
-      const itemsMap = {};
-      ORDER_ITEMS.forEach(it => {
-        const k = String(it.order_id);
-        if (!itemsMap[k]) itemsMap[k] = [];
-        itemsMap[k].push(it);
-      });
-
-      RAW_ORDERS = (data.orders || []).map(o => classifyOrder(o, itemsMap));
-
-      const prevState = document.getElementById('accStateFilter').value;
-      const states = Array.from(new Set(RAW_ORDERS.map(x => x.state))).sort();
-      document.getElementById('accStateFilter').innerHTML =
-        '<option value="all">All States</option>' +
-        states.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-      if (states.includes(prevState)) document.getElementById('accStateFilter').value = prevState;
-
-      recomputeAll();
-    }
-
-    async function initAccounts(forceSync = false) {
-      const btn = document.getElementById('syncBtn');
-      try {
-        const rawSes = localStorage.getItem('kst_client_session');
-        if (!rawSes) { window.location.replace('index.html'); return; }
-        clientSession = JSON.parse(rawSes);
-        if (!clientSession || !clientSession.client_id || !clientSession.session_token) {
-          localStorage.removeItem('kst_client_session');
-          window.location.replace('index.html');
-          return;
-        }
-
-        document.title = `${clientSession.brand_name} — Accounts & GST — Kone Soft Tech`;
-        document.getElementById('navBrandName').textContent = clientSession.brand_name;
-        document.getElementById('navStoreDomain').textContent = clientSession.store_domain;
-
-        if (!forceSync) {
-          const cached = sessionStorage.getItem(CACHE_KEY);
-          if (cached) {
-            try {
-              const parsed = JSON.parse(cached);
-              if (parsed && parsed.client_id === clientSession.client_id && parsed.data) {
-                applyBundle(parsed.data);
-                return;
-              }
-            } catch (e) {}
-          }
-        }
-
-        if (!GAS_API_URL || GAS_API_URL.includes('/s/-/exec') || GAS_API_URL.includes('/s//exec')) {
-          showToast('Please paste your valid GAS_API_URL in accounts.html');
-          return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = 'Syncing...';
-        showLoader(true);
-
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000);
-        let data;
-        try {
-          const res = await fetch(GAS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              action: 'get_workspace_data',
-              client_id: clientSession.client_id,
-              session_token: clientSession.session_token
-            }),
-            signal: controller.signal
-          });
-          const text = await res.text();
-          try {
-            data = JSON.parse(text);
-          } catch (e) {
-            throw new Error('Server returned an unexpected response. Please retry.');
-          }
-        } finally {
-          clearTimeout(timeoutId);
-        }
-
-        if (!data.success) {
-          if (data.message && data.message.toLowerCase().includes('session')) { logoutClient(); return; }
-          showToast(data.message || 'Failed to sync accounts data.');
-          return;
-        }
-        if (data.locked || String(data.status || '').toLowerCase() !== 'active') {
-          window.location.replace('dashboard.html');
-          return;
-        }
-
-        sessionStorage.setItem(CACHE_KEY, JSON.stringify({ client_id: clientSession.client_id, ts: Date.now(), data }));
-        applyBundle(data);
-      } catch (err) {
-        if (err && err.name === 'AbortError') showToast('Request timed out. Please retry.');
-        else showToast('Error: ' + err.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Sync Data'; }
-        showLoader(false);
-      }
-    }
-
-    function resetAllPages() {
-      Object.keys(paging).forEach(k => { paging[k].page = 1; });
-    }
-
-    function onAccFilterChange() {
-      resetAllPages();
-      recomputeAll();
-    }
-    function onMonthChange() {
-      if (document.getElementById('accMonth').value) {
-        document.getElementById('accFrom').value = '';
-        document.getElementById('accTo').value = '';
-      }
-      onAccFilterChange();
-    }
-    function onDateRangeChange() {
-      if (document.getElementById('accFrom').value || document.getElementById('accTo').value) {
-        document.getElementById('accMonth').value = '';
-      }
-      onAccFilterChange();
-    }
-    function resetAccFilters() {
-      ['accMonth', 'accFrom', 'accTo', 'accSearch'].forEach(id => document.getElementById(id).value = '');
-      ['accStateFilter', 'accPayFilter', 'accOutcomeFilter'].forEach(id => document.getElementById(id).value = 'all');
-      onAccFilterChange();
-    }
-    function clearSingleFilter(key) {
-      if (key === 'month') document.getElementById('accMonth').value = '';
-      else if (key === 'from') document.getElementById('accFrom').value = '';
-      else if (key === 'to') document.getElementById('accTo').value = '';
-      else if (key === 'state') document.getElementById('accStateFilter').value = 'all';
-      else if (key === 'pay') document.getElementById('accPayFilter').value = 'all';
-      else if (key === 'outcome') document.getElementById('accOutcomeFilter').value = 'all';
-      else if (key === 'search') document.getElementById('accSearch').value = '';
-      onAccFilterChange();
-    }
-
-    function renderFilterMeta() {
-      const m = document.getElementById('accMonth').value;
-      const from = document.getElementById('accFrom').value;
-      const to = document.getElementById('accTo').value;
-      const st = document.getElementById('accStateFilter').value;
-      const pm = document.getElementById('accPayFilter').value;
-      const oc = document.getElementById('accOutcomeFilter').value;
-      const q = document.getElementById('accSearch').value.trim();
-
-      const chips = [];
-      if (m) chips.push({ k: 'month', t: `Month: ${m}` });
-      if (from) chips.push({ k: 'from', t: `From: ${from}` });
-      if (to) chips.push({ k: 'to', t: `To: ${to}` });
-      if (st !== 'all') chips.push({ k: 'state', t: `State: ${st}` });
-      if (pm !== 'all') chips.push({ k: 'pay', t: `Pay: ${pm}` });
-      if (oc !== 'all') chips.push({ k: 'outcome', t: `Outcome: ${oc}` });
-      if (q) chips.push({ k: 'search', t: `Search: "${q}"` });
-
-      const isFiltered = chips.length > 0 || FILTERED.length !== RAW_ORDERS.length;
-      document.getElementById('accResultsCount').innerHTML = isFiltered
-        ? `<strong>${FILTERED.length}</strong> filtered order(s) <span style="color:var(--text-muted);">(out of ${RAW_ORDERS.length} total)</span>`
-        : `<strong>${FILTERED.length}</strong> order(s) loaded`;
-
-      document.getElementById('accActiveChips').innerHTML = chips.map(c =>
-        `<span class="filter-chip">${esc(c.t)} <button type="button" aria-label="Remove filter" onclick="clearSingleFilter('${c.k}')">&times;</button></span>`
-      ).join('');
-    }
-
-    function splitTax(stateName, taxAmt) {
-      const home = (document.getElementById('homeStateInput').value || 'Rajasthan').trim().toLowerCase();
-      const isIntra = String(stateName || '').trim().toLowerCase() === home;
-      if (isIntra) return { type: 'CGST+SGST', cgst: taxAmt / 2, sgst: taxAmt / 2, igst: 0 };
-      return { type: 'IGST', cgst: 0, sgst: 0, igst: taxAmt };
-    }
-
-    function getFilteredAdSpend() {
-      const m = document.getElementById('accMonth').value;
-      const from = document.getElementById('accFrom').value;
-      const to = document.getElementById('accTo').value;
-      return AD_SPEND.reduce((sum, a) => {
-        const d = String(a.spend_date || '').slice(0, 10);
-        if (m && !d.startsWith(m)) return sum;
-        if (from && d < from) return sum;
-        if (to && d > to) return sum;
-        return sum + Number(a.spend || 0);
-      }, 0);
-    }
-
-    function recomputeAll() {
-      const m = document.getElementById('accMonth').value;
-      const from = document.getElementById('accFrom').value;
-      const to = document.getElementById('accTo').value;
-      const st = document.getElementById('accStateFilter').value;
-      const pm = document.getElementById('accPayFilter').value;
-      const oc = document.getElementById('accOutcomeFilter').value;
-      const q = document.getElementById('accSearch').value.trim().toLowerCase();
-
-      FILTERED = RAW_ORDERS.filter(o => {
-        if (m && !o.date.startsWith(m)) return false;
-        if (from && o.date < from) return false;
-        if (to && o.date > to) return false;
-        if (st !== 'all' && o.state !== st) return false;
-        if (pm !== 'all' && o.payMode !== pm) return false;
-        if (oc !== 'all' && o.outcome !== oc) return false;
-        if (q) {
-          const skus = o.items.map(it => `${it.sku || ''} ${it.master_sku || ''}`).join(' ');
-          if (!`${o.order_name} ${o.customer_name} ${skus}`.toLowerCase().includes(q)) return false;
-        }
-        return true;
-      });
-
-      renderFilterMeta();
-      renderKpis();
-      renderLedger();
-      renderStateGst();
-      renderSkuRecon();
-      renderPaymentSummary();
-    }
-
-    function fmtInr(n) {
-      return '\u20B9' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function renderKpis() {
-      let gross = 0, gst = 0, delivered = 0, rto = 0, cancelled = 0, prepaid = 0, cod = 0;
-      let activeCnt = 0, rtoCnt = 0;
-      FILTERED.forEach(o => {
-        if (o.outcome === 'Cancelled') { cancelled += o.total; return; }
-        activeCnt++;
-        gross += o.total;
-        gst += o.tax;
-        if (o.outcome === 'Delivered') delivered += o.total;
-        if (o.outcome === 'Return / RTO') { rto += o.total; rtoCnt++; }
-        if (o.payMode === 'Prepaid') prepaid += o.total;
-        else cod += o.total;
-      });
-
-      const fwdCost = Number(document.getElementById('fwdShipCost').value || 0);
-      const rtoCost = Number(document.getElementById('rtoShipCost').value || 0);
-      const estShipLoss = (activeCnt * fwdCost) + (rtoCnt * rtoCost);
-      const adSpend = getFilteredAdSpend();
-      const netRealized = gross - rto - estShipLoss - adSpend;
-      const netRoas = adSpend > 0 ? (delivered / adSpend).toFixed(2) + 'x' : '—';
-
-      document.getElementById('accKpis').innerHTML = `
-        <div class="kpi-card"><div class="kpi-label">Active Gross Sales</div><div class="kpi-val">${fmtInr(gross)}</div><div class="kpi-sub">${activeCnt} Active | Canc: ${fmtInr(cancelled)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Delivered Revenue</div><div class="kpi-val" style="color:var(--success);">${fmtInr(delivered)}</div><div class="kpi-sub">Net ROAS: ${netRoas}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Return / RTO Value</div><div class="kpi-val" style="color:var(--danger);">${fmtInr(rto)}</div><div class="kpi-sub">${rtoCnt} RTO | Ship Loss: ${fmtInr(estShipLoss)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Net Expected Realization</div><div class="kpi-val">${fmtInr(netRealized)}</div><div class="kpi-sub">After RTO, Ship &amp; Ad Spend</div></div>
-        <div class="kpi-card"><div class="kpi-label">Total GST Collected</div><div class="kpi-val">${fmtInr(gst)}</div><div class="kpi-sub">Ad Spend: ${fmtInr(adSpend)}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Prepaid vs. COD</div><div class="kpi-val" style="font-size:16px;">${fmtInr(prepaid)}</div><div class="kpi-sub">COD: ${fmtInr(cod)}</div></div>
+      document.getElementById("subMeta").textContent = `Home State: ${st.home_state} • Fwd ₹${st.forward_ship_cost} / RTO ₹${st.rto_rev_ship_cost}`;
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">Gross Sales</span><span class="kpi-val">${KST.formatCurrency(gross)}</span><span class="kpi-sub">${orders.length} active orders</span></div>
+        <div class="kpi-card"><span class="kpi-label">Taxable Value</span><span class="kpi-val">${KST.formatCurrency(gross - totalTax)}</span><span class="kpi-sub">Excl. GST</span></div>
+        <div class="kpi-card"><span class="kpi-label">Total GST</span><span class="kpi-val" style="color:var(--sc-teal);">${KST.formatCurrency(totalTax)}</span><span class="kpi-sub">CGST + SGST + IGST</span></div>
+        <div class="kpi-card"><span class="kpi-label">Est. Shipping Cost</span><span class="kpi-val" style="color:var(--warning);">${KST.formatCurrency(shipEst)}</span><span class="kpi-sub">${rtoCnt} RTO orders</span></div>
       `;
-    }
 
-    function switchAccTab(tab) {
-      ['viewLedger', 'viewState', 'viewSku', 'viewPayment'].forEach(id => document.getElementById(id).classList.add('hidden'));
-      ['tabLedger', 'tabState', 'tabSku', 'tabPayment'].forEach(id => document.getElementById(id).classList.remove('active'));
-      if (tab === 'ledger') { document.getElementById('viewLedger').classList.remove('hidden'); document.getElementById('tabLedger').classList.add('active'); }
-      if (tab === 'state') { document.getElementById('viewState').classList.remove('hidden'); document.getElementById('tabState').classList.add('active'); }
-      if (tab === 'sku') { document.getElementById('viewSku').classList.remove('hidden'); document.getElementById('tabSku').classList.add('active'); }
-      if (tab === 'payment') { document.getElementById('viewPayment').classList.remove('hidden'); document.getElementById('tabPayment').classList.add('active'); }
-    }
-
-    // Reusable Pagination Controls
-    function renderPaginationBar(containerId, key, totalItems) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      const p = paging[key];
-      const totalPages = Math.max(1, Math.ceil(totalItems / p.pageSize));
-      const safePage = Math.min(Math.max(1, p.page), totalPages);
-      p.page = safePage;
-      const start = totalItems === 0 ? 0 : (safePage - 1) * p.pageSize + 1;
-      const end = Math.min(totalItems, safePage * p.pageSize);
-      const opts = PAGE_SIZE_OPTIONS.map(n => `<option value="${n}" ${n === p.pageSize ? 'selected' : ''}>${n} / page</option>`).join('');
-
-      el.innerHTML = `
-        <div>Showing <strong>${start}–${end}</strong> of <strong>${totalItems}</strong></div>
-        <div class="pagination-controls">
-          <select class="select-sm" style="height:28px;font-size:12px;" onchange="changeTablePageSize('${key}', Number(this.value))">${opts}</select>
-          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', 1)">&laquo;</button>
-          <button type="button" class="btn-secondary btn-xs" ${safePage <= 1 ? 'disabled' : ''} onclick="changeTablePage('${key}', ${safePage - 1})">Prev</button>
-          <span class="page-indicator">Page ${safePage} / ${totalPages}</span>
-          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${safePage + 1})">Next</button>
-          <button type="button" class="btn-secondary btn-xs" ${safePage >= totalPages ? 'disabled' : ''} onclick="changeTablePage('${key}', ${totalPages})">&raquo;</button>
-        </div>
+      document.getElementById("accTabs").innerHTML = `
+        <button type="button" class="tab-btn ${activeTab === "ledger" ? "active" : ""}" onclick="switchTab('ledger')">Order Ledger</button>
+        <button type="button" class="tab-btn ${activeTab === "gst" ? "active" : ""}" onclick="switchTab('gst')">State-wise GST</button>
+        <button type="button" class="tab-btn ${activeTab === "payments" ? "active" : ""}" onclick="switchTab('payments')">Payment Summary</button>
+        <button type="button" class="tab-btn ${activeTab === "sku" ? "active" : ""}" onclick="switchTab('sku')">SKU Reconciliation</button>
       `;
+
+      renderTable(orders, st);
     }
 
-    function changeTablePage(key, page) {
-      paging[key].page = page;
-      if (key === 'ledger') renderLedger();
-      else if (key === 'state') renderStateGst();
-      else if (key === 'sku') renderSkuRecon();
-      else if (key === 'payment') renderPaymentSummary();
-    }
-    function changeTablePageSize(key, sz) {
-      paging[key].pageSize = sz;
-      paging[key].page = 1;
-      changeTablePage(key, 1);
+    function switchTab(id) { activeTab = id; currentPage = 1; renderAll(); }
+    function resetFilters() {
+      ["fSearch", "fFrom", "fTo"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("fPay").value = "all";
+      currentPage = 1;
+      renderAll();
     }
 
-    function renderLedger() {
-      const p = paging.ledger;
-      const totalPages = Math.max(1, Math.ceil(FILTERED.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      const slice = FILTERED.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
+    ["fSearch", "fFrom", "fTo", "fPay"].forEach(id => {
+      document.getElementById(id).addEventListener(id === "fSearch" ? "input" : "change", () => { currentPage = 1; renderAll(); });
+    });
 
-      document.getElementById('ledgerBody').innerHTML = slice.map(o => {
-        let cls = 'badge';
-        if (o.outcome === 'Delivered') cls = 'badge badge-green';
-        if (o.outcome === 'Return / RTO' || o.outcome === 'Cancelled') cls = 'badge badge-red';
-        const tx = splitTax(o.state, o.tax);
-        return `
-          <tr>
-            <td><strong>${esc(o.order_name)}</strong>${o.customer_name ? `<div style="font-size:11px;color:var(--text-secondary);">${esc(o.customer_name)}</div>` : ''}</td>
-            <td style="white-space:nowrap;">${esc(o.date || '—')}</td>
-            <td>${esc(o.state)}</td>
-            <td>${esc(o.payMode)}</td>
-            <td>${esc(o.financial_status || '—')}</td>
-            <td><span class="${cls}">${esc(o.outcome)}</span></td>
-            <td class="num">${o.subtotal.toFixed(2)}</td>
-            <td class="num">${o.discount.toFixed(2)}</td>
-            <td class="num">${o.shipping.toFixed(2)}</td>
-            <td class="num">${tx.cgst.toFixed(2)}</td>
-            <td class="num">${tx.sgst.toFixed(2)}</td>
-            <td class="num">${tx.igst.toFixed(2)}</td>
-            <td class="num"><strong>${o.total.toFixed(2)}</strong></td>
-          </tr>
-        `;
-      }).join('') || '<tr><td colspan="13" class="empty-state">No records found.</td></tr>';
-
-      renderPaginationBar('ledgerPagination', 'ledger', FILTERED.length);
-    }
-
-    function getStateRows() {
-      const map = {};
-      FILTERED.forEach(o => {
-        if (o.outcome === 'Cancelled') return;
-        const tx = splitTax(o.state, o.tax);
-        if (!map[o.state]) map[o.state] = { state: o.state, type: tx.type, orders: 0, delivered: 0, rto: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, gross: 0 };
-        const r = map[o.state];
-        r.orders += 1;
-        if (o.outcome === 'Delivered') r.delivered += 1;
-        if (o.outcome === 'Return / RTO') r.rto += 1;
-        r.taxable += (o.total - o.tax);
-        r.cgst += tx.cgst;
-        r.sgst += tx.sgst;
-        r.igst += tx.igst;
-        r.gross += o.total;
-      });
-      return Object.values(map).sort((a, b) => b.gross - a.gross);
-    }
-
-    function renderStateGst() {
-      const rows = getStateRows();
-      const p = paging.state;
-      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
-
-      document.getElementById('stateBody').innerHTML = slice.map(r => `
-        <tr>
-          <td><strong>${esc(r.state)}</strong></td>
-          <td><span class="badge ${r.type === 'IGST' ? 'badge-info' : 'badge-amber'}">${r.type}</span></td>
-          <td class="num">${r.orders}</td>
-          <td class="num">${r.delivered}</td>
-          <td class="num">${r.rto}</td>
-          <td class="num">${r.taxable.toFixed(2)}</td>
-          <td class="num">${r.cgst.toFixed(2)}</td>
-          <td class="num">${r.sgst.toFixed(2)}</td>
-          <td class="num">${r.igst.toFixed(2)}</td>
-          <td class="num"><strong>${r.gross.toFixed(2)}</strong></td>
-        </tr>
-      `).join('') || '<tr><td colspan="10" class="empty-state">No state data available.</td></tr>';
-
-      renderPaginationBar('statePagination', 'state', rows.length);
-    }
-
-    function getSkuRows() {
-      const map = {};
-      FILTERED.forEach(o => {
-        o.items.forEach(it => {
-          const sku = String(it.master_sku || it.sku || 'NO-SKU').trim().toUpperCase();
-          if (!map[sku]) map[sku] = { sku, title: it.title || '', ordered: 0, delivered: 0, open: 0, rto: 0, cancelled: 0 };
-          const r = map[sku];
-          const q = Number(it.ordered_qty || 0);
-          r.ordered += q;
-          if (o.outcome === 'Delivered') r.delivered += q;
-          else if (o.outcome === 'Return / RTO') r.rto += q;
-          else if (o.outcome === 'Cancelled') r.cancelled += q;
-          else r.open += q;
+    function renderTable(orders = getFilteredOrders(), st = KST.getLocalSettings()) {
+      let list = [];
+      if (activeTab === "ledger") {
+        list = orders;
+        document.getElementById("tblHead").innerHTML = `<tr><th>Order #</th><th>Date</th><th>State</th><th>Pay / Stage</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Total</th></tr>`;
+      } else if (activeTab === "gst") {
+        const m = {};
+        orders.forEach(o => {
+          const g = calcGst(o, st.home_state);
+          if (!m[g.state]) m[g.state] = { state: g.state, orders: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0 };
+          m[g.state].orders++;
+          m[g.state].taxable += g.taxable;
+          m[g.state].cgst += g.cgst;
+          m[g.state].sgst += g.sgst;
+          m[g.state].igst += g.igst;
+          m[g.state].total += parseFloat(o.total_price || 0);
         });
-      });
-      return Object.values(map).sort((a, b) => b.ordered - a.ordered);
+        list = Object.values(m).sort((a, b) => b.total - a.total);
+        document.getElementById("tblHead").innerHTML = `<tr><th>Place of Supply (State)</th><th class="text-right">Orders</th><th class="text-right">Taxable Value</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Gross Total</th></tr>`;
+      } else if (activeTab === "payments") {
+        const m = {};
+        orders.forEach(o => {
+          const k = `${o.payment_mode || "Prepaid"}|||${o.payment_gateway || "Standard"}`;
+          if (!m[k]) m[k] = { mode: o.payment_mode || "Prepaid", gw: o.payment_gateway || "Standard", orders: 0, total: 0, rto: 0 };
+          m[k].orders++;
+          m[k].total += parseFloat(o.total_price || 0);
+          if (o.erp_stage === "return" || o.erp_stage === "rto_received") m[k].rto++;
+        });
+        list = Object.values(m).sort((a, b) => b.total - a.total);
+        document.getElementById("tblHead").innerHTML = `<tr><th>Payment Mode</th><th>Gateway</th><th class="text-right">Orders</th><th class="text-right">Gross Amount</th><th class="text-right">RTO Count</th></tr>`;
+      } else {
+        const m = {};
+        const ordMap = {};
+        orders.forEach(o => { ordMap[o.order_id] = o; });
+        (ws.order_items || []).forEach(it => {
+          const o = ordMap[it.order_id];
+          if (!o) return;
+          const k = String(it.master_sku || it.sku || "NO-SKU").toUpperCase();
+          if (!m[k]) m[k] = { sku: k, qty: 0, del: 0, rto: 0, orders: new Set() };
+          m[k].qty += Number(it.ordered_qty || 0);
+          m[k].orders.add(it.order_id);
+          if (o.erp_stage === "delivered") m[k].del += Number(it.ordered_qty || 0);
+          if (o.erp_stage === "return" || o.erp_stage === "rto_received") m[k].rto += Number(it.ordered_qty || 0);
+        });
+        list = Object.values(m).map(x => ({ sku: x.sku, qty: x.qty, del: x.del, rto: x.rto, ordCnt: x.orders.size })).sort((a, b) => b.qty - a.qty);
+        document.getElementById("tblHead").innerHTML = `<tr><th>Master / Shopify SKU</th><th class="text-right">Orders</th><th class="text-right">Total Qty</th><th class="text-right">Delivered Qty</th><th class="text-right">RTO Qty</th><th class="text-right">RTO %</th></tr>`;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+      const tbody = document.getElementById("tblBody");
+
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted" style="padding:26px;">No records found.</td></tr>';
+      } else if (activeTab === "ledger") {
+        tbody.innerHTML = slice.map(o => {
+          const g = calcGst(o, st.home_state);
+          return `<tr>
+            <td class="fw-700">${KST.esc(getOrderNumber(o))}</td>
+            <td class="text-muted">${KST.formatIST(o.order_created_at, true)}</td>
+            <td>${KST.esc(g.state)}</td>
+            <td><span class="badge ${o.payment_mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(o.payment_mode)}</span> <span class="text-muted">${KST.esc(o.erp_stage)}</span></td>
+            <td class="text-right">${g.taxable.toFixed(2)}</td>
+            <td class="text-right">${g.cgst.toFixed(2)}</td>
+            <td class="text-right">${g.sgst.toFixed(2)}</td>
+            <td class="text-right">${g.igst.toFixed(2)}</td>
+            <td class="text-right fw-700">${parseFloat(o.total_price || 0).toFixed(2)}</td>
+          </tr>`;
+        }).join("");
+      } else if (activeTab === "gst") {
+        tbody.innerHTML = slice.map(r => `<tr>
+          <td class="fw-700">${KST.esc(r.state)}</td>
+          <td class="text-right">${r.orders}</td>
+          <td class="text-right">${r.taxable.toFixed(2)}</td>
+          <td class="text-right">${r.cgst.toFixed(2)}</td>
+          <td class="text-right">${r.sgst.toFixed(2)}</td>
+          <td class="text-right">${r.igst.toFixed(2)}</td>
+          <td class="text-right fw-700">${KST.formatCurrency(r.total)}</td>
+        </tr>`).join("");
+      } else if (activeTab === "payments") {
+        tbody.innerHTML = slice.map(r => `<tr>
+          <td><span class="badge ${r.mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(r.mode)}</span></td>
+          <td class="fw-600">${KST.esc(r.gw)}</td>
+          <td class="text-right">${r.orders}</td>
+          <td class="text-right fw-700">${KST.formatCurrency(r.total)}</td>
+          <td class="text-right">${r.rto}</td>
+        </tr>`).join("");
+      } else {
+        tbody.innerHTML = slice.map(r => `<tr>
+          <td class="mono fw-700">${KST.esc(r.sku)}</td>
+          <td class="text-right">${r.ordCnt}</td>
+          <td class="text-right fw-700">${r.qty}</td>
+          <td class="text-right" style="color:var(--success);">${r.del}</td>
+          <td class="text-right" style="color:var(--danger);">${r.rto}</td>
+          <td class="text-right">${r.qty ? ((r.rto / r.qty) * 100).toFixed(1) : "0"}%</td>
+        </tr>`).join("");
+      }
+
+      KST.renderPaginationBar("accPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
+      );
     }
 
-    function renderSkuRecon() {
-      const rows = getSkuRows();
-      const p = paging.sku;
-      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
-
-      document.getElementById('skuBody').innerHTML = slice.map(r => {
-        const netSold = Math.max(0, r.ordered - r.cancelled - r.rto);
-        const rtoPct = (r.delivered + r.rto) > 0 ? ((r.rto / (r.delivered + r.rto)) * 100).toFixed(1) + '%' : '—';
-        return `
-          <tr>
-            <td><strong>${esc(r.sku)}</strong></td>
-            <td>${esc(r.title)}</td>
-            <td class="num">${r.ordered}</td>
-            <td class="num" style="color:var(--success);font-weight:600;">${r.delivered}</td>
-            <td class="num">${r.open}</td>
-            <td class="num" style="color:var(--danger);font-weight:600;">${r.rto}</td>
-            <td class="num">${r.cancelled}</td>
-            <td class="num"><strong>${netSold}</strong></td>
-            <td class="num">${rtoPct}</td>
-          </tr>
-        `;
-      }).join('') || '<tr><td colspan="9" class="empty-state">No SKU data available.</td></tr>';
-
-      renderPaginationBar('skuPagination', 'sku', rows.length);
+    function exportAccountsCsv() {
+      const st = KST.getLocalSettings();
+      const orders = getFilteredOrders();
+      if (!orders.length) return KST.showToast("Nothing to export.", "error");
+      KST.downloadCsv(`gstr1_order_ledger_${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Order #", "Date", "Place of Supply", "Payment Mode", "Gateway", "Stage", "Taxable Value", "CGST", "SGST", "IGST", "Total GST", "Invoice Total"],
+        orders.map(o => {
+          const g = calcGst(o, st.home_state);
+          return [getOrderNumber(o), KST.formatIST(o.order_created_at, true), g.state, o.payment_mode || "", o.payment_gateway || "", o.erp_stage, g.taxable.toFixed(2), g.cgst.toFixed(2), g.sgst.toFixed(2), g.igst.toFixed(2), g.tax.toFixed(2), parseFloat(o.total_price || 0).toFixed(2)];
+        })
+      );
+      KST.showToast(`Exported ${orders.length} ledger rows.`, "success");
     }
 
-    function getPaymentRows() {
-      const map = {};
-      FILTERED.forEach(o => {
-        const k = o.gateway + '||' + o.outcome;
-        if (!map[k]) map[k] = { gateway: o.gateway, outcome: o.outcome, count: 0, total: 0, tax: 0 };
-        map[k].count += 1;
-        map[k].total += o.total;
-        map[k].tax += o.tax;
-      });
-      return Object.values(map).sort((a, b) => b.total - a.total);
-    }
-
-    function renderPaymentSummary() {
-      const rows = getPaymentRows();
-      const p = paging.payment;
-      const totalPages = Math.max(1, Math.ceil(rows.length / p.pageSize));
-      if (p.page > totalPages) p.page = totalPages;
-      const slice = rows.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
-
-      document.getElementById('paymentBody').innerHTML = slice.map(r => `
-        <tr>
-          <td><strong>${esc(r.gateway)}</strong></td>
-          <td>${esc(r.outcome)}</td>
-          <td class="num">${r.count}</td>
-          <td class="num"><strong>${r.total.toFixed(2)}</strong></td>
-          <td class="num">${r.tax.toFixed(2)}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="5" class="empty-state">No payment records.</td></tr>';
-
-      renderPaginationBar('paymentPagination', 'payment', rows.length);
-    }
-
-    // CSV & PDF Exports (Full Filtered Dataset)
-    function downloadCsv(name, rows) {
-      const csv = rows.map(r => r.map(v => '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\n');
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      link.download = name;
-      link.click();
-    }
-
-    function downloadPdf(title, filename, head, body) {
-      if (!window.jspdf || !window.jspdf.jsPDF) return showToast('PDF library still loading.');
-      if (!body || !body.length) return showToast('No data available to export.');
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-      doc.setFontSize(13);
-      doc.text(`${clientSession.brand_name || 'ERP'} — ${title}`, 28, 30);
-      doc.setFontSize(8.5);
-      doc.text(`Store: ${clientSession.store_domain} | Generated: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 28, 44);
-      doc.autoTable({ head: [head], body, startY: 56, styles: { fontSize: 7.5 }, headStyles: { fillColor: [35, 47, 62] } });
-      doc.save(filename);
-    }
-
-    function exportLedgerCsv() {
-      if (!FILTERED.length) return showToast('No ledger records to export.');
-      const rows = [['Order #', 'Customer', 'Date (IST)', 'State', 'Payment', 'Status', 'Outcome', 'Subtotal', 'Discount', 'Shipping', 'CGST', 'SGST', 'IGST', 'Total']];
-      FILTERED.forEach(o => {
-        const tx = splitTax(o.state, o.tax);
-        rows.push([o.order_name, o.customer_name, o.date, o.state, o.payMode, o.financial_status, o.outcome, o.subtotal.toFixed(2), o.discount.toFixed(2), o.shipping.toFixed(2), tx.cgst.toFixed(2), tx.sgst.toFixed(2), tx.igst.toFixed(2), o.total.toFixed(2)]);
-      });
-      downloadCsv(`accounts_order_ledger_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-    }
-    function exportLedgerPdf() {
-      const head = ['Order #', 'Date', 'State', 'Pay', 'Outcome', 'Subtotal', 'Disc', 'Ship', 'CGST', 'SGST', 'IGST', 'Total'];
-      const body = FILTERED.map(o => {
-        const tx = splitTax(o.state, o.tax);
-        return [o.order_name, o.date, o.state, o.payMode, o.outcome, o.subtotal.toFixed(2), o.discount.toFixed(2), o.shipping.toFixed(2), tx.cgst.toFixed(2), tx.sgst.toFixed(2), tx.igst.toFixed(2), o.total.toFixed(2)];
-      });
-      downloadPdf('Order-Wise Financial Ledger', `accounts_ledger_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
-    }
-
-    function exportStateCsv() {
-      const data = getStateRows();
-      if (!data.length) return showToast('No state records to export.');
-      const rows = [['State', 'Tax Type', 'Active', 'Delivered', 'RTO', 'Taxable Value', 'CGST', 'SGST', 'IGST', 'Gross Value']];
-      data.forEach(r => rows.push([r.state, r.type, r.orders, r.delivered, r.rto, r.taxable.toFixed(2), r.cgst.toFixed(2), r.sgst.toFixed(2), r.igst.toFixed(2), r.gross.toFixed(2)]));
-      downloadCsv(`state_gst_summary_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-    }
-    function exportStatePdf() {
-      const head = ['State', 'Type', 'Active', 'Delivered', 'RTO', 'Taxable', 'CGST', 'SGST', 'IGST', 'Gross'];
-      const body = getStateRows().map(r => [r.state, r.type, r.orders, r.delivered, r.rto, r.taxable.toFixed(2), r.cgst.toFixed(2), r.sgst.toFixed(2), r.igst.toFixed(2), r.gross.toFixed(2)]);
-      downloadPdf('State-Wise GST Summary', `state_gst_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
-    }
-
-    function exportSkuCsv() {
-      const data = getSkuRows();
-      if (!data.length) return showToast('No SKU records to export.');
-      const rows = [['SKU', 'Title', 'Ordered', 'Delivered', 'Open', 'RTO', 'Cancelled', 'Net Sold', 'RTO %']];
-      data.forEach(r => {
-        const net = Math.max(0, r.ordered - r.cancelled - r.rto);
-        const pct = (r.delivered + r.rto) > 0 ? ((r.rto / (r.delivered + r.rto)) * 100).toFixed(1) + '%' : '';
-        rows.push([r.sku, r.title, r.ordered, r.delivered, r.open, r.rto, r.cancelled, net, pct]);
-      });
-      downloadCsv(`sku_reconciliation_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-    }
-    function exportSkuPdf() {
-      const head = ['SKU', 'Title', 'Ord', 'Deliv', 'Open', 'RTO', 'Canc', 'Net', 'RTO %'];
-      const body = getSkuRows().map(r => {
-        const net = Math.max(0, r.ordered - r.cancelled - r.rto);
-        const pct = (r.delivered + r.rto) > 0 ? ((r.rto / (r.delivered + r.rto)) * 100).toFixed(1) + '%' : '-';
-        return [r.sku, r.title, r.ordered, r.delivered, r.open, r.rto, r.cancelled, net, pct];
-      });
-      downloadPdf('SKU Reconciliation', `sku_recon_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
-    }
-
-    function exportPaymentCsv() {
-      const data = getPaymentRows();
-      if (!data.length) return showToast('No payment records to export.');
-      const rows = [['Gateway', 'Outcome', 'Order Count', 'Total Value', 'Total GST']];
-      data.forEach(r => rows.push([r.gateway, r.outcome, r.count, r.total.toFixed(2), r.tax.toFixed(2)]));
-      downloadCsv(`payment_summary_${new Date().toISOString().slice(0, 10)}.csv`, rows);
-    }
-    function exportPaymentPdf() {
-      const head = ['Payment Gateway', 'Outcome', 'Orders', 'Total Value', 'Total GST'];
-      const body = getPaymentRows().map(r => [r.gateway, r.outcome, r.count, r.total.toFixed(2), r.tax.toFixed(2)]);
-      downloadPdf('Payment & Outcome Summary', `payment_summary_${new Date().toISOString().slice(0, 10)}.pdf`, head, body);
-    }
-
-    function esc(s) {
-      return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    initAccounts(false);
+    init(false);
   </script>
 </body>
 </html>
