@@ -1,6 +1,21 @@
 /**
  * KONE SOFT TECH ERP — SHARED LAYOUT, API, CACHE & UI HELPERS
  */
+(function setFavicon() {
+  if (document.querySelector("link[rel*='icon']")) return;
+  const link = document.createElement("link");
+  link.rel = "icon";
+  link.type = "image/svg+xml";
+  link.href = "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#007185"/>
+      <text x="14" y="23" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">K</text>
+      <circle cx="24" cy="21" r="2.6" fill="#f59e0b"/>
+    </svg>`
+  );
+  document.head.appendChild(link);
+})();
+
 (function () {
   const CFG = window.KST_CONFIG;
   if (!CFG) {
