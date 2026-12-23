@@ -35,6 +35,19 @@
     }
     .row-selected { background: #ecfeff !important; }
     .hidden { display: none !important; }
+    .sug-btn {
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      background: #fff;
+      cursor: pointer;
+      width: 100%;
+    }
+    .sug-btn:hover {
+      border-color: var(--sc-teal);
+      background: #f0fdfa;
+    }
   </style>
 </head>
 <body style="background:#f5f7f8;">
@@ -68,7 +81,7 @@
       <section class="card" style="padding:12px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
           <input type="text" id="fSearch" class="inp" style="flex:1;min-width:190px;" placeholder="Common text search (title, variant, SKU, master SKU)..." />
-          <select id="fSize" class="sel hidden" style="min-width:120px;" title="Filter by Size">
+          <select id="fSize" class="sel hidden" style="min-width:125px;" title="Dynamic Size Count (Search + Status)">
             <option value="all">All Sizes</option>
           </select>
           <select id="fStatus" class="sel" style="min-width:140px;"></select>
@@ -132,19 +145,31 @@
       <!-- Right Panel: Bulk Master SKU Map -->
       <section class="card side-panel hidden" id="panelMap" style="padding:14px;">
         <h2 style="font-size:14px;margin:0 0 4px;">Apply / Edit Master SKU</h2>
-        <p class="text-muted" style="font-size:11.5px;margin:0 0 12px;">
-          Filter by <strong>common text + Size</strong> on the left so sizes never mix, then link all selected listings to one Master SKU. Saving overwrites old mapping.
+        <p class="text-muted" style="font-size:11.5px;margin:0 0 10px;">
+          Search ke saath <strong>Size</strong> count live update hota hai. Existing Master SKU (with title) click karke select karein ya naya code type karein.
         </p>
 
-        <div style="display:grid;gap:8px;margin-bottom:12px;">
+        <div style="display:grid;gap:8px;margin-bottom:10px;">
           <div>
-            <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master SKU Code *</label>
-            <input type="text" id="inpMasterSku" list="masterSkuList" class="inp mono" style="width:100%;margin-top:4px;text-transform:uppercase;" placeholder="e.g. GS-ANARKALI-PINK-M" />
-            <datalist id="masterSkuList"></datalist>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master SKU Code *</label>
+              <button type="button" class="btn btn-xs" onclick="fillMasterFromFirstSelected()" title="Copy SKU &amp; Title from first checked listing">From 1st Selected</button>
+            </div>
+            <input type="text" id="inpMasterSku" class="inp mono" style="width:100%;margin-top:4px;text-transform:uppercase;" placeholder="Type SKU or title to search..." oninput="renderMasterSuggestions()" onfocus="renderMasterSuggestions()" autocomplete="off" />
           </div>
+
           <div>
-            <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master Title (optional)</label>
-            <input type="text" id="inpMasterTitle" class="inp" style="width:100%;margin-top:4px;" placeholder="Leave blank to keep listing title" />
+            <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master Title</label>
+            <input type="text" id="inpMasterTitle" class="inp" style="width:100%;margin-top:4px;" placeholder="Auto-fills on suggestion click" />
+          </div>
+
+          <!-- Clickable Suggestions Box (Master SKU + Title) -->
+          <div style="border:1px solid var(--border-light);border-radius:6px;background:#f8fafc;padding:6px;">
+            <div style="font-size:10.5px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;display:flex;justify-content:space-between;">
+              <span>Existing Master SKU Suggestions</span>
+              <span id="sugCount">0</span>
+            </div>
+            <div id="masterSugBox" style="max-height:185px;overflow-y:auto;display:grid;gap:4px;"></div>
           </div>
         </div>
 
@@ -170,6 +195,7 @@
     let bomsByChId = {};
     let aliasByChId = {};
     let sizeByChId = {};
+    let masterCatalog = []; // [{ sku, title }]
     let selectedIds = new Set();
     let bomLines = [{ fabric_name: "", part_name: "Main", avg_qty: "" }];
 
@@ -183,7 +209,6 @@
           const up = parts[i].toUpperCase();
           if (KNOWN_SIZES.includes(up)) return up;
         }
-        // Fallback: if single short token like "Free Size" or custom size
         const lastUp = parts[parts.length - 1].toUpperCase();
         if (lastUp.length <= 10) return lastUp;
       }
@@ -210,15 +235,16 @@
           return;
         }
         indexAll();
-        populateSizeDropdown();
-        populateMasterSkuDatalist();
+        buildMasterCatalog();
         if (!bomLines[0].fabric_name && ws.fabrics && ws.fabrics.length) {
           bomLines[0].fabric_name = ws.fabrics[0].fabric_name;
         }
         document.getElementById("storeMeta").textContent =
-          `${ws.brand_name || "Store"} (${ws.store_domain}) • ${(ws.fabrics || []).length} fabrics • ${(ws.master_skus || []).length} master SKUs`;
+          `${ws.brand_name || "Store"} (${ws.store_domain}) • ${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs`;
         renderBomLines();
         syncModeUi();
+        populateSizeDropdown();
+        renderMasterSuggestions();
         renderTable();
       } catch (err) {
         KST.showToast(err.message || "Failed to load data.", "error");
@@ -243,12 +269,53 @@
       });
     }
 
-    function populateSizeDropdown() {
-      const counts = {};
+    function getMasterSkuOf(l) {
+      return l.master_sku || (aliasByChId[l.channel_product_id] && aliasByChId[l.channel_product_id].master_sku) || "";
+    }
+
+    // Build searchable Master SKU catalog with Titles
+    function buildMasterCatalog() {
+      const map = new Map();
+      (ws.master_skus || []).forEach(m => {
+        const sku = String(m.master_sku || "").trim().toUpperCase();
+        if (!sku) return;
+        map.set(sku, { sku, title: String(m.title || "").trim() });
+      });
       (ws.listings || []).forEach(l => {
-        const s = sizeByChId[l.channel_product_id] || "UNSPECIFIED";
+        const sku = String(getMasterSkuOf(l) || "").trim().toUpperCase();
+        if (!sku) return;
+        const prev = map.get(sku);
+        if (!prev) {
+          map.set(sku, { sku, title: String(l.product_title || "").trim() });
+        } else if (!prev.title && l.product_title) {
+          prev.title = String(l.product_title).trim();
+        }
+      });
+      masterCatalog = Array.from(map.values()).sort((a, b) => a.sku.localeCompare(b.sku));
+    }
+
+    // Dynamic Size Dropdown — counts ALWAYS reflect current Search + Status filter
+    function populateSizeDropdown() {
+      const q = (document.getElementById("fSearch").value || "").trim().toLowerCase();
+      const st = document.getElementById("fStatus").value;
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      const counts = {};
+
+      (ws && ws.listings ? ws.listings : []).forEach(l => {
+        const chId = l.channel_product_id;
+        if (mode === "map") {
+          const hasMaster = Boolean(getMasterSkuOf(l));
+          if (st === "Linked" && !hasMaster) return;
+          if (st === "Unlinked" && hasMaster) return;
+        }
+        if (terms.length) {
+          const hay = `${l.product_title || ""} ${l.variant_title || ""} ${l.sku || ""} ${getMasterSkuOf(l)} ${chId}`.toLowerCase();
+          if (!terms.every(t => hay.includes(t))) return;
+        }
+        const s = sizeByChId[chId] || "UNSPECIFIED";
         counts[s] = (counts[s] || 0) + 1;
       });
+
       const sel = document.getElementById("fSize");
       const prev = sel.value || "all";
       const sizes = Object.keys(counts).sort((a, b) => {
@@ -259,17 +326,82 @@
         if (ib !== -1) return 1;
         return a.localeCompare(b);
       });
+
       sel.innerHTML = '<option value="all">All Sizes</option>' +
         sizes.map(s => `<option value="${KST.esc(s)}">${KST.esc(s)} (${counts[s]})</option>`).join("");
-      if (sizes.includes(prev)) sel.value = prev;
+
+      sel.value = sizes.includes(prev) ? prev : "all";
     }
 
-    function populateMasterSkuDatalist() {
-      const set = new Set();
-      (ws.master_skus || []).forEach(m => { if (m.master_sku) set.add(String(m.master_sku).toUpperCase()); });
-      (ws.listings || []).forEach(l => { if (l.master_sku) set.add(String(l.master_sku).toUpperCase()); });
-      document.getElementById("masterSkuList").innerHTML = Array.from(set).sort()
-        .map(s => `<option value="${KST.esc(s)}">`).join("");
+    function renderMasterSuggestions() {
+      const box = document.getElementById("masterSugBox");
+      const cntEl = document.getElementById("sugCount");
+      if (!box) return;
+
+      const typed = (document.getElementById("inpMasterSku").value || "").trim().toLowerCase();
+      const searchBox = (document.getElementById("fSearch").value || "").trim().toLowerCase();
+      const activeSize = (document.getElementById("fSize").value || "all").toUpperCase();
+
+      let list = masterCatalog;
+      if (typed) {
+        const terms = typed.split(/\s+/).filter(Boolean);
+        list = list.filter(item => {
+          const hay = (item.sku + " " + item.title).toLowerCase();
+          return terms.every(t => hay.includes(t));
+        });
+      }
+
+      // Prioritize matching Size and Search keywords
+      const scored = list.map(item => {
+        let score = 0;
+        const upSku = item.sku.toUpperCase();
+        const hay = (item.sku + " " + item.title).toLowerCase();
+        if (activeSize !== "ALL" && upSku.endsWith("-" + activeSize)) score += 6;
+        else if (activeSize !== "ALL" && upSku.includes(activeSize)) score += 2;
+        if (searchBox) {
+          searchBox.split(/\s+/).filter(Boolean).forEach(t => {
+            if (hay.includes(t)) score += 3;
+          });
+        }
+        return { item, score };
+      }).sort((a, b) => b.score - a.score || a.item.sku.localeCompare(b.item.sku));
+
+      const top = scored.slice(0, 40);
+      if (cntEl) cntEl.textContent = scored.length;
+
+      if (!top.length) {
+        box.innerHTML = '<div class="text-muted" style="font-size:11px;padding:6px;text-align:center;">No matching Master SKU found — type a new code above to create.</div>';
+        return;
+      }
+
+      box.innerHTML = top.map(({ item }) => {
+        const safeSku = KST.esc(item.sku);
+        const safeTitle = KST.esc(item.title || "No title");
+        return `<button type="button" class="sug-btn" onclick="pickMasterSuggestion('${safeSku}')">
+          <div class="mono fw-600" style="font-size:11px;color:var(--sc-teal-dark);">${safeSku}</div>
+          <div class="text-muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeTitle}</div>
+        </button>`;
+      }).join("");
+    }
+
+    function pickMasterSuggestion(sku) {
+      const found = masterCatalog.find(x => x.sku === sku);
+      document.getElementById("inpMasterSku").value = sku;
+      if (found && found.title) {
+        document.getElementById("inpMasterTitle").value = found.title;
+      }
+      KST.showToast(`Selected ${sku}`, "success");
+    }
+
+    function fillMasterFromFirstSelected() {
+      const firstId = Array.from(selectedIds)[0];
+      if (!firstId) return KST.showToast("Select at least 1 listing first.", "error");
+      const l = (ws.listings || []).find(x => x.channel_product_id === firstId);
+      if (!l) return;
+      const skuVal = String(getMasterSkuOf(l) || l.sku || "").trim().toUpperCase();
+      document.getElementById("inpMasterSku").value = skuVal;
+      document.getElementById("inpMasterTitle").value = String(l.product_title || "").trim();
+      renderMasterSuggestions();
     }
 
     function switchMode(nextMode) {
@@ -277,6 +409,10 @@
       mode = nextMode;
       selectedIds.clear();
       syncModeUi();
+      if (mode === "map") {
+        populateSizeDropdown();
+        renderMasterSuggestions();
+      }
       renderTable();
     }
 
@@ -302,10 +438,6 @@
           <option value="Linked">Linked Only</option>
         `;
       }
-    }
-
-    function getMasterSkuOf(l) {
-      return l.master_sku || (aliasByChId[l.channel_product_id] && aliasByChId[l.channel_product_id].master_sku) || "";
     }
 
     function getFilteredListings() {
@@ -440,6 +572,10 @@
     function clearFilters() {
       document.getElementById("fSearch").value = "";
       document.getElementById("fSize").value = "all";
+      if (mode === "map") {
+        populateSizeDropdown();
+        renderMasterSuggestions();
+      }
       renderTable();
     }
 
@@ -628,9 +764,25 @@
       }
     }
 
-    document.getElementById("fSearch").addEventListener("input", renderTable);
-    document.getElementById("fStatus").addEventListener("change", renderTable);
-    document.getElementById("fSize").addEventListener("change", renderTable);
+    // Dynamic Listeners
+    document.getElementById("fSearch").addEventListener("input", () => {
+      if (mode === "map") {
+        populateSizeDropdown();
+        renderMasterSuggestions();
+      }
+      renderTable();
+    });
+    document.getElementById("fStatus").addEventListener("change", () => {
+      if (mode === "map") {
+        populateSizeDropdown();
+        renderMasterSuggestions();
+      }
+      renderTable();
+    });
+    document.getElementById("fSize").addEventListener("change", () => {
+      renderTable();
+      if (mode === "map") renderMasterSuggestions();
+    });
 
     init(false);
   </script>
