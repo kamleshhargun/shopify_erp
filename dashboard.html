@@ -649,7 +649,7 @@
             </div>
             <div class="text-muted" style="font-size:11px;">Variant: ${KST.esc(it.variant_title)} &bull; Qty: <strong>${it.ordered_qty}</strong></div>
             <div class="mono" style="font-size:10.5px;margin-top:2px;">SKU: ${KST.esc(it.sku || "—")} | Master: ${KST.esc(it.master_sku || "—")}</div>
-            \${bomList ? `<div style="font-size:10.5px;color:var(--sc-teal-dark);margin-top:2px;">BOM: ${KST.esc(bomList)}</div>` : '<div style="font-size:10.5px;color:var(--warning);margin-top:2px;">BOM: Not Mapped</div>'}
+            ${bomList ? '<div style="font-size:10.5px;color:var(--sc-teal-dark);margin-top:2px;">BOM: ' + KST.esc(bomList) + '</div>' : '<div style="font-size:10.5px;color:var(--warning);margin-top:2px;">BOM: Not Mapped</div>'}
             <div style="display:flex;align-items:center;gap:5px;margin-top:6px;">
               <span style="font-size:10.5px;color:var(--text-secondary);">Shelf:</span>
               <select id="ovrShelf_${KST.esc(it.line_item_id)}" class="sel" style="height:24px;font-size:10.5px;flex:1;">${shelfOptions.join("")}</select>
