@@ -15,7 +15,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 class="page-title">Fabric Stock</h1>
-          <span class="page-subtitle" id="subMeta">Physical, Hold, Available &amp; Fabric Ledger</span>
+          <span class="page-subtitle" id="subMeta">Physical, Hold, Available, Shortfall &amp; Ledger</span>
         </div>
         <div class="topbar-right">
           <button type="button" class="btn btn-primary" onclick="openAddFabricDrawer()">+ Add Fabric</button>
@@ -33,6 +33,7 @@
             <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search fabric name, category, note (/)" />
             <select id="fFilter" class="sel">
               <option value="all">All</option>
+              <option value="shortfall">Shortfall (Negative Only)</option>
               <option value="low">Low Stock Only</option>
               <option value="hold">Has Hold Stock</option>
             </select>
@@ -81,14 +82,18 @@
       const ledg = ws.ledger || [];
       const totalPhys = fabs.reduce((s, f) => s + parseFloat(f.physical_stock || 0), 0);
       const totalHold = fabs.reduce((s, f) => s + parseFloat(f.hold_stock || 0), 0);
-      const lowCount = fabs.filter(f => (parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0)) <= parseFloat(f.min_alert_qty || 0)).length;
+      const shortfallCnt = fabs.filter(f => parseFloat(f.physical_stock || 0) < 0 || (parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0)) < 0).length;
+      const lowCount = fabs.filter(f => {
+        const avail = parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0);
+        return avail >= 0 && avail <= parseFloat(f.min_alert_qty || 0);
+      }).length;
 
       document.getElementById("subMeta").textContent = `${fabs.length} fabrics • ${ledg.length} ledger transactions`;
       document.getElementById("kpiStrip").innerHTML = `
         <div class="kpi-card"><span class="kpi-label">Total Fabrics</span><span class="kpi-val">${fabs.length}</span><span class="kpi-sub">Active SKUs</span></div>
-        <div class="kpi-card"><span class="kpi-label">Physical Stock</span><span class="kpi-val">${KST.formatNum(totalPhys, 2)}</span><span class="kpi-sub">Total meters/units</span></div>
+        <div class="kpi-card"><span class="kpi-label">Physical Stock</span><span class="kpi-val" style="color:${totalPhys < 0 ? "var(--danger)" : "inherit"};">${KST.formatNum(totalPhys, 2)}</span><span class="kpi-sub">Total meters/units</span></div>
         <div class="kpi-card"><span class="kpi-label">On Hold (Picklist)</span><span class="kpi-val" style="color:var(--info);">${KST.formatNum(totalHold, 2)}</span><span class="kpi-sub">Reserved for cutting</span></div>
-        <div class="kpi-card"><span class="kpi-label">Low Stock Alerts</span><span class="kpi-val" style="color:${lowCount ? "var(--danger)" : "var(--success)"};">${lowCount}</span><span class="kpi-sub">Available ≤ Min alert</span></div>
+        <div class="kpi-card"><span class="kpi-label">Shortfall / Low</span><span class="kpi-val" style="color:${shortfallCnt || lowCount ? "var(--danger)" : "var(--success)"};">${shortfallCnt} / ${lowCount}</span><span class="kpi-sub">${shortfallCnt} negative balance</span></div>
       `;
 
       document.getElementById("fabTabs").innerHTML = `
@@ -119,7 +124,9 @@
       const fl = document.getElementById("fFilter").value;
       if (activeTab === "master") {
         return (ws.fabrics || []).filter(f => {
-          const avail = parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0);
+          const phys = parseFloat(f.physical_stock || 0);
+          const avail = phys - parseFloat(f.hold_stock || 0);
+          if (fl === "shortfall" && !(phys < 0 || avail < 0)) return false;
           if (fl === "low" && avail > parseFloat(f.min_alert_qty || 0)) return false;
           if (fl === "hold" && parseFloat(f.hold_stock || 0) <= 0) return false;
           if (!q) return true;
@@ -155,15 +162,21 @@
               const phys = parseFloat(f.physical_stock || 0);
               const hold = parseFloat(f.hold_stock || 0);
               const avail = parseFloat((phys - hold).toFixed(3));
-              const isLow = avail <= parseFloat(f.min_alert_qty || 0);
+              const isShortfall = phys < 0 || avail < 0;
+              const isLow = !isShortfall && avail <= parseFloat(f.min_alert_qty || 0);
+              const statusBadge = isShortfall
+                ? '<span class="badge badge-danger">Shortfall</span>'
+                : isLow ? '<span class="badge badge-warn">Low Stock</span>'
+                : '<span class="badge badge-ok">Healthy</span>';
+
               return `
                 <tr>
                   <td class="fw-700">${KST.esc(f.fabric_name)}</td>
                   <td class="text-muted">${KST.esc(f.category || "General")} &bull; ${f.width_inch || 44}" &bull; ${KST.esc(f.uom || "Meter")}</td>
-                  <td class="text-right fw-600">${phys.toFixed(2)}</td>
+                  <td class="text-right fw-600" style="color:${phys < 0 ? "var(--danger)" : "inherit"};">${phys.toFixed(2)}</td>
                   <td class="text-right" style="color:var(--info);">${hold.toFixed(2)}</td>
-                  <td class="text-right fw-700" style="color:${isLow ? "var(--danger)" : "var(--success)"};">${avail.toFixed(2)}</td>
-                  <td>${isLow ? '<span class="badge badge-danger">Low Stock</span>' : '<span class="badge badge-ok">Healthy</span>'}</td>
+                  <td class="text-right fw-700" style="color:${isShortfall ? "var(--danger)" : isLow ? "var(--warning)" : "var(--success)"};">${avail.toFixed(2)}</td>
+                  <td>${statusBadge}</td>
                   <td class="text-right" style="white-space:nowrap;">
                     <button type="button" class="btn btn-xs btn-primary" onclick="openAdjustDrawer('${KST.esc(f.fabric_name)}')">Inward / Adjust</button>
                   </td>
@@ -186,6 +199,7 @@
         document.getElementById("tblBody").innerHTML = slice.length
           ? slice.map(l => {
               const ch = parseFloat(l.qty_change || 0);
+              const bal = parseFloat(l.balance_after || 0);
               const canRev = !l.is_reversed && l.txn_type !== "REVERSAL" && (l.txn_type === "INWARD" || l.txn_type === "MANUAL_ADJ");
               return `
                 <tr>
@@ -193,7 +207,7 @@
                   <td class="fw-600">${KST.esc(l.fabric_name)}</td>
                   <td><span class="badge ${l.is_reversed ? 'badge-gray' : 'badge-info'}">${KST.esc(l.txn_type)}</span></td>
                   <td class="text-right fw-700" style="color:${ch >= 0 ? "var(--success)" : "var(--danger)"};">${ch >= 0 ? "+" : ""}${ch.toFixed(2)}</td>
-                  <td class="text-right">${parseFloat(l.balance_after || 0).toFixed(2)}</td>
+                  <td class="text-right" style="color:${bal < 0 ? "var(--danger)" : "inherit"};font-weight:${bal < 0 ? "700" : "400"};">${bal.toFixed(2)}</td>
                   <td style="font-size:11px;">${KST.esc(l.reference_note || "—")} ${l.is_reversed ? '<span class="badge badge-gray">Reversed</span>' : ""}</td>
                   <td class="text-right">${canRev ? `<button type="button" class="btn btn-xs btn-danger" onclick="reverseEntry('${KST.esc(l.ledger_id)}')">Reverse</button>` : "—"}</td>
                 </tr>
