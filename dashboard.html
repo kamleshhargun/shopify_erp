@@ -359,8 +359,8 @@
                 <div style="font-size:10px;"><span class="badge ${o.payment_mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(o.payment_mode || "Prepaid")}</span></div>
               </td>
               <td style="font-size:10.5px;white-space:nowrap;">
-                <div class="mono">\${KST.esc(o.awb_number || "—")}</div>
-                <div class="text-muted">\${KST.esc(o.detected_channel || "Direct / Organic")}</div>
+                <div class="mono">${KST.esc(o.awb_number || "—")}</div>
+                <div class="text-muted">${KST.esc(o.detected_channel || "Direct / Organic")}</div>
               </td>
             </tr>
           `;
@@ -410,12 +410,12 @@
       document.getElementById("tblBody").innerHTML = rows.length
         ? rows.map(r => `
             <tr>
-              <td class="mono fw-700">\${KST.esc(r.sku)}</td>
-              <td class="text-right">\${r.unfulfilled}</td>
-              <td class="text-right">\${r.picklist}</td>
-              <td class="text-right fw-700">\${r.unfulfilled + r.picklist}</td>
-              <td class="text-right">\${r.fabMtr ? r.fabMtr.toFixed(2) : "—"}</td>
-              <td>\${r.shelves.length ? KST.esc(r.shelves.join(", ")) : '<span class="text-muted">None</span>'}</td>
+              <td class="mono fw-700">${KST.esc(r.sku)}</td>
+              <td class="text-right">${r.unfulfilled}</td>
+              <td class="text-right">${r.picklist}</td>
+              <td class="text-right fw-700">${r.unfulfilled + r.picklist}</td>
+              <td class="text-right">${r.fabMtr ? r.fabMtr.toFixed(2) : "—"}</td>
+              <td>${r.shelves.length ? KST.esc(r.shelves.join(", ")) : '<span class="text-muted">None</span>'}</td>
             </tr>
           `).join("")
         : '<tr><td colspan="6" class="text-center text-muted" style="padding:24px;">No pending SKUs to cut.</td></tr>';
@@ -436,7 +436,7 @@
         cancelled: ["badge-gray", "Cancelled"]
       };
       const [cls, lbl] = map[stage] || ["badge-gray", stage || "Unknown"];
-      return `<span class="badge \${cls}">${KST.esc(lbl)}</span>`;
+      return `<span class="badge ${cls}">${KST.esc(lbl)}</span>`;
     }
 
     function toggleOrder(id, checked) {
@@ -502,7 +502,7 @@
       const ids = Array.from(selectedOrderIds);
       KST.showConfirm({
         title: "Create Cutting Picklist",
-        message: `Move <strong>\${ids.length}</strong> order(s) into a new Cutting Issue (CUT-XXXX) slip? FIFO ready shelf will be auto-assigned and required fabric will be placed on hold.`,
+        message: `Move <strong>${ids.length}</strong> order(s) into a new Cutting Issue (CUT-XXXX) slip? FIFO ready shelf will be auto-assigned and required fabric will be placed on hold.`,
         confirmText: "Create Picklist",
         onConfirm: () => runOrderAction("create_picklist", { order_ids: ids }, "Picklist created!")
       });
@@ -515,7 +515,7 @@
       if (!liIds.length) return KST.showToast("No picklist items found in selected orders.", "error");
       KST.showConfirm({
         title: "Mark Items Ready",
-        message: `Mark <strong>\${liIds.length}</strong> line item(s) as Ready to Process and consume held fabric?`,
+        message: `Mark <strong>${liIds.length}</strong> line item(s) as Ready to Process and consume held fabric?`,
         confirmText: "Mark Ready",
         onConfirm: () => runOrderAction("mark_items_ready", { line_item_ids: liIds }, "Marked Ready!")
       });
@@ -528,7 +528,7 @@
       if (!liIds.length) return KST.showToast("No pending line items found.", "error");
       KST.showConfirm({
         title: "Apply Pending Fabric Deduction",
-        message: `Deduct mapped fabric for <strong>\${liIds.length}</strong> pending item(s)? Items without a BOM will be skipped safely.`,
+        message: `Deduct mapped fabric for <strong>${liIds.length}</strong> pending item(s)? Items without a BOM will be skipped safely.`,
         confirmText: "Apply Deduction",
         onConfirm: () => runOrderAction("apply_pending_deduction", { line_item_ids: liIds }, "Pending deduction applied!")
       });
@@ -540,7 +540,7 @@
       ids.forEach(oid => (itemsByOrder[oid] || []).forEach(it => { if (it.item_stage === "ready_to_process") liIds.push(it.line_item_id); }));
       KST.showConfirm({
         title: "Undo Ready → Cutting",
-        message: `Revert <strong>\${liIds.length}</strong> item(s) back to Cutting Issue and restore fabric hold?`,
+        message: `Revert <strong>${liIds.length}</strong> item(s) back to Cutting Issue and restore fabric hold?`,
         confirmText: "Undo Ready",
         danger: true,
         onConfirm: () => runOrderAction("undo_ready_items", { line_item_ids: liIds }, "Reverted to Cutting Issue.")
@@ -551,7 +551,7 @@
       const ids = Array.from(selectedOrderIds);
       KST.showConfirm({
         title: "Undo Picklist",
-        message: `Move <strong>\${ids.length}</strong> order(s) back to Unfulfilled and release held fabric?`,
+        message: `Move <strong>${ids.length}</strong> order(s) back to Unfulfilled and release held fabric?`,
         confirmText: "Undo Picklist",
         danger: true,
         onConfirm: () => runOrderAction("undo_picklist", { order_ids: ids }, "Picklist undone.")
@@ -572,7 +572,7 @@
           .join("");
         return `
           <div style="border:1px solid var(--border-light);border-radius:5px;padding:6px 8px;margin-bottom:6px;background:#f9fbfb;">
-            <div style="font-size:11px;margin-bottom:4px;"><strong>\${KST.esc(it.order_number)}</strong> &bull; <span class="mono">${KST.esc(it.sku || it.master_sku || "SKU")}</span> × ${it.ordered_qty}</div>
+            <div style="font-size:11px;margin-bottom:4px;"><strong>${KST.esc(it.order_number)}</strong> &bull; <span class="mono">${KST.esc(it.sku || it.master_sku || "SKU")}</span> × ${it.ordered_qty}</div>
             <select class="sel rto-item-shelf" data-li="${KST.esc(it.line_item_id)}" style="width:100%;height:26px;font-size:11px;">${opts}</select>
           </div>
         `;
@@ -605,7 +605,7 @@
 
     // --- Manual Shelf Change inside Order Drawer ---
     async function saveItemShelfOverride(lineItemId, orderId) {
-      const el = document.getElementById(`ovrShelf_\${lineItemId}`);
+      const el = document.getElementById(`ovrShelf_${lineItemId}`);
       if (!el) return;
       const shelf_code = el.value;
       KST.showLoader("Updating assigned shelf...");
@@ -661,46 +661,46 @@
 
       const html = `
         <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-          \${getStageBadge(o.erp_stage)}
+          ${getStageBadge(o.erp_stage)}
           <span class="badge ${o.payment_mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(o.payment_mode || "Prepaid")}</span>
-          \${o.picklist_code ? `<span class="badge badge-info">${KST.esc(o.picklist_code)}</span>` : ""}
+          ${o.picklist_code ? `<span class="badge badge-info">${KST.esc(o.picklist_code)}</span>` : ""}
           <span class="badge ${o.inventory_eligible ? 'badge-teal' : 'badge-gray'}">${o.inventory_eligible ? "Live Eligible" : "Historical"}</span>
         </div>
 
         <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Customer Details</h4>
         <div style="border:1px solid var(--border-light);border-radius:6px;padding:9px;margin-bottom:12px;">
-          <div class="fw-700" style="font-size:13px;">\${KST.esc(cust.name)}</div>
-          <div style="font-size:11.5px;margin-top:3px;">Phone: <strong>\${KST.esc(cust.phone || "—")}</strong>
-            \${waLink ? ` &nbsp;<a href="${waLink}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : ""}
+          <div class="fw-700" style="font-size:13px;">${KST.esc(cust.name)}</div>
+          <div style="font-size:11.5px;margin-top:3px;">Phone: <strong>${KST.esc(cust.phone || "—")}</strong>
+            ${waLink ? ` &nbsp;<a href="${waLink}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : ""}
           </div>
-          <div style="font-size:11.5px;margin-top:2px;">Email: \${KST.esc(cust.email || "—")}</div>
+          <div style="font-size:11.5px;margin-top:2px;">Email: ${KST.esc(cust.email || "—")}</div>
           <div style="font-size:11.5px;margin-top:4px;color:var(--text-secondary);">
-            \${KST.esc(cust.address || "Address not available")}<br/>
-            \${KST.esc([cust.city, cust.state, cust.zip].filter(Boolean).join(", "))}
+            ${KST.esc(cust.address || "Address not available")}<br/>
+            ${KST.esc([cust.city, cust.state, cust.zip].filter(Boolean).join(", "))}
           </div>
         </div>
 
-        <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Items &amp; Shelf Assignment (\${its.length})</h4>
-        <div style="margin-bottom:12px;">\${itemsHtml || "—"}</div>
+        <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Items &amp; Shelf Assignment (${its.length})</h4>
+        <div style="margin-bottom:12px;">${itemsHtml || "—"}</div>
 
         <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Financials &amp; Tracking</h4>
         <div style="border:1px solid var(--border-light);border-radius:6px;padding:9px;margin-bottom:12px;font-size:11.5px;display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-          <div>Total: <strong>\${KST.formatCurrency(o.total_price)}</strong></div>
-          <div>Tax (GST): <strong>\${KST.formatCurrency(o.total_tax)}</strong></div>
-          <div>Discount: <strong>\${KST.formatCurrency(o.total_discounts)}</strong></div>
-          <div>Shipping: <strong>\${KST.formatCurrency(o.shipping_charge)}</strong></div>
-          <div>AWB: <span class="mono">\${KST.esc(o.awb_number || "—")}</span></div>
-          <div>Courier: \${KST.esc(cust.tracking_company || "—")}</div>
-          \${cust.tracking_url ? `<div style="grid-column:1/-1;"><a href="${KST.esc(cust.tracking_url)}" target="_blank" rel="noopener" style="color:var(--sc-teal-dark);font-weight:600;">Open Tracking Link ↗</a></div>` : ""}
+          <div>Total: <strong>${KST.formatCurrency(o.total_price)}</strong></div>
+          <div>Tax (GST): <strong>${KST.formatCurrency(o.total_tax)}</strong></div>
+          <div>Discount: <strong>${KST.formatCurrency(o.total_discounts)}</strong></div>
+          <div>Shipping: <strong>${KST.formatCurrency(o.shipping_charge)}</strong></div>
+          <div>AWB: <span class="mono">${KST.esc(o.awb_number || "—")}</span></div>
+          <div>Courier: ${KST.esc(cust.tracking_company || "—")}</div>
+          ${cust.tracking_url ? `<div style="grid-column:1/-1;"><a href="${KST.esc(cust.tracking_url)}" target="_blank" rel="noopener" style="color:var(--sc-teal-dark);font-weight:600;">Open Tracking Link ↗</a></div>` : ""}
         </div>
 
         <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Marketing &amp; Tags</h4>
         <div style="border:1px solid var(--border-light);border-radius:6px;padding:9px;font-size:11px;color:var(--text-secondary);line-height:1.5;">
-          <div><strong>Channel:</strong> \${KST.esc(o.detected_channel || "Direct / Organic")}</div>
-          <div><strong>UTM Source:</strong> \${KST.esc(o.utm_source || "—")}</div>
-          <div><strong>UTM Campaign:</strong> \${KST.esc(o.utm_campaign || "—")}</div>
-          <div><strong>UTM Content:</strong> \${KST.esc(o.utm_content || "—")}</div>
-          <div><strong>Order Tags:</strong> \${KST.esc(cust.tags || "—")}</div>
+          <div><strong>Channel:</strong> ${KST.esc(o.detected_channel || "Direct / Organic")}</div>
+          <div><strong>UTM Source:</strong> ${KST.esc(o.utm_source || "—")}</div>
+          <div><strong>UTM Campaign:</strong> ${KST.esc(o.utm_campaign || "—")}</div>
+          <div><strong>UTM Content:</strong> ${KST.esc(o.utm_content || "—")}</div>
+          <div><strong>Order Tags:</strong> ${KST.esc(cust.tags || "—")}</div>
         </div>
       `;
       KST.openDrawer(`Order ${getOrderNumber(o)}`, html);
@@ -751,25 +751,25 @@
         }).join("");
 
         return `<tr>
-          <td><strong>\${KST.esc(getOrderNumber(o))}</strong><br/><span style="font-size:10px;color:#666;">\${KST.esc(o.picklist_code || o.erp_stage)}</span></td>
-          <td>\${KST.esc(c.name)}<br/><span style="font-size:10px;color:#666;">\${KST.esc(c.city)}</span></td>
-          <td>\${detail}</td>
-          <td style="text-align:right;">\${KST.formatCurrency(o.total_price)}<br/><span style="font-size:10px;">\${KST.esc(o.payment_mode)}</span></td>
+          <td><strong>${KST.esc(getOrderNumber(o))}</strong><br/><span style="font-size:10px;color:#666;">${KST.esc(o.picklist_code || o.erp_stage)}</span></td>
+          <td>${KST.esc(c.name)}<br/><span style="font-size:10px;color:#666;">${KST.esc(c.city)}</span></td>
+          <td>${detail}</td>
+          <td style="text-align:right;">${KST.formatCurrency(o.total_price)}<br/><span style="font-size:10px;">${KST.esc(o.payment_mode)}</span></td>
         </tr>`;
       }).join("");
 
-      const fabRows = Object.entries(fabSummary).map(([f, q]) => `<tr><td>\${KST.esc(f)}</td><td style="text-align:right;"><strong>\${q.toFixed(2)} m</strong></td></tr>`).join("");
+      const fabRows = Object.entries(fabSummary).map(([f, q]) => `<tr><td>${KST.esc(f)}</td><td style="text-align:right;"><strong>${q.toFixed(2)} m</strong></td></tr>`).join("");
       const w = window.open("", "_blank");
       w.document.write(`
         <html><head><title>Dispatch / Cutting Slip</title>
         <style>body{font-family:Arial,sans-serif;font-size:11.5px;padding:18px;color:#111}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f1f5f9}</style>
         </head><body>
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div><h2 style="margin:0;">\${KST.esc(ws.brand_name || "Store")} — Dispatch / Cutting Slip</h2><div style="color:#555;">Orders: ${source.length} &bull; Printed:${KST.formatIST(new Date().toISOString())}</div></div>
+          <div><h2 style="margin:0;">${KST.esc(ws.brand_name || "Store")} — Dispatch / Cutting Slip</h2><div style="color:#555;">Orders: ${source.length} &bull; Printed: ${KST.formatIST(new Date().toISOString())}</div></div>
           <button onclick="window.print()" style="padding:7px 14px;cursor:pointer;">Print / Save PDF</button>
         </div>
-        \${fabRows ? `<h4 style="margin:14px 0 4px;">Total Fabric Requirement</h4><table style="max-width:420px;"><tr><th>Fabric</th><th style="text-align:right;">Total</th></tr>${fabRows}</table>` : ""}
-        <table><thead><tr><th>Order #</th><th>Customer</th><th>SKU, Qty, Shelf &amp; BOM Fabric</th><th style="text-align:right;">Amount</th></tr></thead><tbody>\${bodyRows}</tbody></table>
+        ${fabRows ? `<h4 style="margin:14px 0 4px;">Total Fabric Requirement</h4><table style="max-width:420px;"><tr><th>Fabric</th><th style="text-align:right;">Total</th></tr>${fabRows}</table>` : ""}
+        <table><thead><tr><th>Order #</th><th>Customer</th><th>SKU, Qty, Shelf &amp; BOM Fabric</th><th style="text-align:right;">Amount</th></tr></thead><tbody>${bodyRows}</tbody></table>
         </body></html>
       `);
       w.document.close();
