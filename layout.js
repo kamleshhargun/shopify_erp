@@ -26,8 +26,10 @@
   // Minimal clean SVG icons for sidebar
   const ICONS = {
     orders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
     customers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     catalog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+    bulk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>',
     fabrics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
     shelves: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/></svg>',
     sources: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
@@ -293,7 +295,6 @@
       if (!res || !res.success) {
         throw new Error((res && res.message) || "Failed to load workspace.");
       }
-      // Keep local session status aligned with server
       if (res.status && res.status !== s.status) {
         s.status = res.status;
         if (res.brand_name) s.brand_name = res.brand_name;
@@ -329,6 +330,18 @@
         }
       } catch (e) {}
     }
+
+    // Update Urgent Desk open count badge in sidebar if present
+    const badgeEl = document.getElementById("sbUrgentBadge");
+    if (badgeEl && ws && Array.isArray(ws.orders)) {
+      const openFlags = ws.orders.filter(o => String(o.flag_status || "").toLowerCase() === "open").length;
+      if (openFlags > 0) {
+        badgeEl.textContent = openFlags;
+        badgeEl.classList.remove("hidden");
+      } else {
+        badgeEl.classList.add("hidden");
+      }
+    }
   }
 
   // --- Customer Helper (reads updated RPC fields + rawjs fallback) ---
@@ -354,22 +367,62 @@
     return { name: name || "—", phone, email, address, city, state, zip, tags, tracking_company, tracking_url };
   }
 
-  // --- Render Fixed Dark Left Sidebar Shell ---
+  // Build effective Nav Groups with Urgent Desk & Bulk Actions included automatically
+  function getEnhancedNavGroups() {
+    const groups = (CFG.NAV_GROUPS || []).map(g => ({
+      label: g.label,
+      items: (g.items || []).slice()
+    }));
+
+    const hasId = (id) => groups.some(g => g.items.some(it => it.id === id));
+
+    // 1) Add Urgent Desk right after Orders / Dashboard
+    if (!hasId("flags")) {
+      const targetG = groups.find(g => g.items.some(it => it.id === "dashboard")) || groups[0];
+      if (targetG) {
+        const dashIdx = targetG.items.findIndex(it => it.id === "dashboard");
+        const flagItem = { id: "flags", label: "Urgent Desk", href: "flags.html", icon: "flag", badgeId: "sbUrgentBadge" };
+        if (dashIdx !== -1) targetG.items.splice(dashIdx + 1, 0, flagItem);
+        else targetG.items.unshift(flagItem);
+      }
+    }
+
+    // 2) Add Bulk Actions right after Catalog & BOM
+    if (!hasId("bulk_action")) {
+      const catG = groups.find(g => g.items.some(it => it.id === "catalog")) || groups[0];
+      if (catG) {
+        const catIdx = catG.items.findIndex(it => it.id === "catalog");
+        const bulkItem = { id: "bulk_action", label: "Bulk Actions", href: "bulk_action.html", icon: "bulk" };
+        if (catIdx !== -1) catG.items.splice(catIdx + 1, 0, bulkItem);
+        else catG.items.push(bulkItem);
+      }
+    }
+
+    return groups;
+  }
+
+  // --- Render Fixed Dark Left Sidebar Shell + Mobile Drawer ---
   function renderShell(activePageId, { onSync } = {}) {
     const s = requireAuth();
     if (!s) return null;
 
     const isAct = String(s.status || "").toLowerCase() === "active";
-    const navHtml = CFG.NAV_GROUPS.map(g => {
+    const navGroups = getEnhancedNavGroups();
+
+    const navHtml = navGroups.map(g => {
       const items = g.items.map(it => {
         const cls = it.id === activePageId ? "sb-link active" : "sb-link";
-        return `<a class="${cls}" href="${it.href}">${ICONS[it.icon] || ""}<span>${esc(it.label)}</span></a>`;
+        const badgeHtml = it.badgeId
+          ? `<span id="${it.badgeId}" class="hidden" style="margin-left:auto;background:#ef4444;color:#fff;font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:999px;">0</span>`
+          : "";
+        return `<a class="${cls}" href="${it.href}">${ICONS[it.icon] || ""}<span>${esc(it.label)}</span>${badgeHtml}</a>`;
       }).join("");
       return `<div class="sb-group-label">${esc(g.label)}</div>${items}`;
     }).join("");
 
     const sidebarHtml = `
-      <aside class="sidebar">
+      <div class="mob-overlay" id="mobOverlay"></div>
+      <aside class="sidebar" id="appSidebar">
         <div class="sb-brand">
           <div class="sb-logo">K<span class="sb-logo-dot"></span></div>
           <div class="sb-brand-meta">
@@ -379,6 +432,7 @@
               <span id="sbStoreText">${esc(s.store_domain || "")}</span>
             </div>
           </div>
+          <button type="button" class="mob-close-btn" id="mobCloseMenu" aria-label="Close menu">✕</button>
         </div>
         <nav class="sb-nav">${navHtml}</nav>
         <div class="sb-footer">
@@ -397,6 +451,33 @@
     const existingShell = document.getElementById("appShell");
     if (existingShell) {
       existingShell.insertAdjacentHTML("afterbegin", sidebarHtml);
+
+      // Inject Mobile Hamburger button inside .topbar-left
+      const topLeft = existingShell.querySelector(".topbar-left");
+      if (topLeft && !topLeft.querySelector("#mobOpenMenu")) {
+        topLeft.insertAdjacentHTML(
+          "afterbegin",
+          '<button type="button" class="mob-menu-btn" id="mobOpenMenu" aria-label="Open menu">☰</button>'
+        );
+      }
+
+      const sbEl = document.getElementById("appSidebar");
+      const ovEl = document.getElementById("mobOverlay");
+      const openBtn = document.getElementById("mobOpenMenu");
+      const closeBtn = document.getElementById("mobCloseMenu");
+
+      const closeMenu = () => {
+        if (sbEl) sbEl.classList.remove("mob-open");
+        if (ovEl) ovEl.classList.remove("show");
+      };
+      if (openBtn) {
+        openBtn.onclick = () => {
+          if (sbEl) sbEl.classList.add("mob-open");
+          if (ovEl) ovEl.classList.add("show");
+        };
+      }
+      if (closeBtn) closeBtn.onclick = closeMenu;
+      if (ovEl) ovEl.onclick = closeMenu;
     }
 
     document.getElementById("sbBtnSync").onclick = async () => {
