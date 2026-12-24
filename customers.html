@@ -211,7 +211,7 @@
           return `<tr class="clickable" onclick="openCustomerDrawer('${safeKey}')">
             <td>
               <div class="fw-700">${KST.esc(c.name)}</div>
-              ${c.orders >= 2 ? `<span class="badge badge-ok">Repeat (\${c.orders})</span>` : ""}
+              ${c.orders >= 2 ? '<span class="badge badge-ok">Repeat (' + c.orders + ')</span>' : ''}
               ${c.rto > 0 ? `<span class="badge badge-danger">RTO Risk</span>` : ""}
             </td>
             <td style="font-size:11px;">
