@@ -27,6 +27,7 @@
   const ICONS = {
     orders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+    rto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
     customers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     catalog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
     bulk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>',
@@ -39,7 +40,6 @@
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
   };
 
-  // --- Formatting & Safety ---
   function esc(v) {
     return String(v ?? "")
       .replace(/&/g, "&amp;")
@@ -69,7 +69,6 @@
     return isNaN(n) ? "0" : n.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
 
-  // --- Local Preferences ---
   function getLocalSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(CFG.SETTINGS_KEY) || "{}");
@@ -95,7 +94,6 @@
     if (CFG.PAGE_SIZE_OPTIONS.includes(n)) localStorage.setItem(CFG.PAGE_SIZE_KEY, String(n));
   }
 
-  // --- Session ---
   function getSession() {
     try {
       const s = JSON.parse(localStorage.getItem(CFG.SESSION_KEY) || "null");
@@ -123,7 +121,6 @@
     return s;
   }
 
-  // --- Loader / Toast / Confirm / Drawer ---
   function ensureOverlays() {
     if (!document.getElementById("kstLoader")) {
       const l = document.createElement("div");
@@ -216,7 +213,6 @@
     if (el) el.remove();
   }
 
-  // --- API Call with Timeout & Safe JSON Parsing ---
   async function apiCall(payload, skipAuth = false) {
     const url = String(CFG.GAS_API_URL || "").trim();
     if (!url || url.includes("PASTE_YOUR_LIVE_DEPLOYMENT_ID")) {
@@ -257,7 +253,6 @@
     }
   }
 
-  // --- Shared Workspace Cache ---
   function getCachedWorkspace() {
     const s = getSession();
     if (!s) return null;
@@ -331,7 +326,7 @@
       } catch (e) {}
     }
 
-    // Update Urgent Desk open count badge in sidebar if present
+    // Urgent Desk open count badge
     const badgeEl = document.getElementById("sbUrgentBadge");
     if (badgeEl && ws && Array.isArray(ws.orders)) {
       const openFlags = ws.orders.filter(o => String(o.flag_status || "").toLowerCase() === "open").length;
@@ -342,9 +337,20 @@
         badgeEl.classList.add("hidden");
       }
     }
+
+    // RTO Pending count badge
+    const rtoBadgeEl = document.getElementById("sbRtoBadge");
+    if (rtoBadgeEl && ws && Array.isArray(ws.orders)) {
+      const rtoPending = ws.orders.filter(o => o.erp_stage === "return").length;
+      if (rtoPending > 0) {
+        rtoBadgeEl.textContent = rtoPending;
+        rtoBadgeEl.classList.remove("hidden");
+      } else {
+        rtoBadgeEl.classList.add("hidden");
+      }
+    }
   }
 
-  // --- Customer Helper (reads updated RPC fields + rawjs fallback) ---
   function getCustomerInfo(o) {
     if (!o) return { name: "—", phone: "", email: "", address: "", city: "", state: "", zip: "", tags: "", tracking_company: "", tracking_url: "" };
     let r = null;
@@ -367,7 +373,6 @@
     return { name: name || "—", phone, email, address, city, state, zip, tags, tracking_company, tracking_url };
   }
 
-  // Build effective Nav Groups with Urgent Desk & Bulk Actions included automatically
   function getEnhancedNavGroups() {
     const groups = (CFG.NAV_GROUPS || []).map(g => ({
       label: g.label,
@@ -376,7 +381,7 @@
 
     const hasId = (id) => groups.some(g => g.items.some(it => it.id === id));
 
-    // 1) Add Urgent Desk right after Orders / Dashboard
+    // 1) Urgent Desk right after Orders / Dashboard
     if (!hasId("flags")) {
       const targetG = groups.find(g => g.items.some(it => it.id === "dashboard")) || groups[0];
       if (targetG) {
@@ -387,7 +392,18 @@
       }
     }
 
-    // 2) Add Bulk Actions right after Catalog & BOM
+    // 2) RTO Reconcile right after Urgent Desk (or Dashboard)
+    if (!hasId("rto")) {
+      const targetG = groups.find(g => g.items.some(it => it.id === "flags" || it.id === "dashboard")) || groups[0];
+      if (targetG) {
+        const afterIdx = targetG.items.findIndex(it => it.id === "flags");
+        const dashIdx = targetG.items.findIndex(it => it.id === "dashboard");
+        const insertAt = afterIdx !== -1 ? afterIdx + 1 : (dashIdx !== -1 ? dashIdx + 1 : targetG.items.length);
+        targetG.items.splice(insertAt, 0, { id: "rto", label: "RTO Reconcile", href: "rto.html", icon: "rto", badgeId: "sbRtoBadge" });
+      }
+    }
+
+    // 3) Bulk Actions right after Catalog & BOM
     if (!hasId("bulk_action")) {
       const catG = groups.find(g => g.items.some(it => it.id === "catalog")) || groups[0];
       if (catG) {
@@ -401,7 +417,6 @@
     return groups;
   }
 
-  // --- Render Fixed Dark Left Sidebar Shell + Mobile Drawer ---
   function renderShell(activePageId, { onSync } = {}) {
     const s = requireAuth();
     if (!s) return null;
@@ -452,7 +467,6 @@
     if (existingShell) {
       existingShell.insertAdjacentHTML("afterbegin", sidebarHtml);
 
-      // Inject Mobile Hamburger button inside .topbar-left
       const topLeft = existingShell.querySelector(".topbar-left");
       if (topLeft && !topLeft.querySelector("#mobOpenMenu")) {
         topLeft.insertAdjacentHTML(
@@ -522,7 +536,6 @@
     `;
   }
 
-  // --- Reusable Pagination Bar ---
   function renderPaginationBar(containerId, totalItems, currentPage, pageSize, onPageChange, onSizeChange) {
     const el = document.getElementById(containerId);
     if (!el) return;
@@ -554,7 +567,6 @@
     el.querySelector(`#${containerId}_next`).onclick = () => onPageChange(safePage + 1);
   }
 
-  // --- CSV Helpers ---
   function downloadCsv(filename, headers, rows) {
     const lines = [headers, ...rows].map(row =>
       row.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")
@@ -595,7 +607,6 @@
     return { headers, rows };
   }
 
-  // Export global API
   window.KST = {
     esc,
     formatIST,
