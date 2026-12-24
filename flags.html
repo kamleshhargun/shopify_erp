@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urgent Desk — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    tr.row-urgent td:first-child { border-left: 3px solid #dc2626; }
+    .note-preview {
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+    .urgent-pill {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Urgent Desk</h1>
+          <span class="page-subtitle" id="subMeta">Internal order flags &amp; notes</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-xs" onclick="init(true)">↻ Sync</button>
+          <a href="dashboard.html" class="btn btn-xs">Orders</a>
+        </div>
+      </header>
+
+      <div class="page-body" id="pageBody">
+        <div class="kpi-strip" id="kpiStrip"></div>
+        <div class="tabs-bar" id="flagTabs"></div>
+
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="flex:1;min-width:200px;" placeholder="Search Order #, Order ID, Customer Name, Phone, or Note..." />
+            <button type="button" class="btn btn-xs" onclick="clearSearch()">Clear</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order # &amp; Date</th>
+                  <th>Stage</th>
+                  <th>Customer</th>
+                  <th>Flag / Status</th>
+                  <th>Internal Note</th>
+                  <th>Updated</th>
+                  <th class="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="tblBody">
+                <tr><td colspan="7" class="text-center text-muted" style="padding:26px;">Loading orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="flagsPagination"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script>
+    const session = KST.renderShell("flags", { onSync: () => init(true) });
+
+    const TABS = [
+      { id: "open", label: "Open Flags" },
+      { id: "urgent", label: "Urgent Only" },
+      { id: "done", label: "Done" },
+      { id: "all", label: "All Orders" }
+    ];
+
+    let ws = null;
+    let activeTab = "open";
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
+    let itemsByOrder = {};
+
+    async function init(forceSync = false) {
+      if (!session) return;
+      try {
+        ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
+          return;
+        }
+        itemsByOrder = {};
+        (ws.order_items || []).forEach(it => {
+          if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+          itemsByOrder[it.order_id].push(it);
+        });
+        renderAll();
+      } catch (err) {
+        KST.showToast(err.message || "Failed to load orders.", "error");
+      }
+    }
+
+    function getOrderNumber(o) {
+      const items = itemsByOrder[o.order_id] || [];
+      return (items[0] && items[0].order_number) || ("#" + o.order_id);
+    }
+
+    function getOrdersForTab(tabId) {
+      const all = ws.orders || [];
+      if (tabId === "open") return all.filter(o => String(o.flag_status || "").toLowerCase() === "open");
+      if (tabId === "urgent") return all.filter(o => Boolean(o.is_urgent) && String(o.flag_status || "").toLowerCase() === "open");
+      if (tabId === "done") return all.filter(o => String(o.flag_status || "").toLowerCase() === "done");
+      return all;
+    }
+
+    function getFilteredOrders() {
+      const q = (document.getElementById("fSearch").value || "").trim().toLowerCase();
+      return getOrdersForTab(activeTab).filter(o => {
+        if (!q) return true;
+        const c = KST.getCustomerInfo(o);
+        const hay = `${getOrderNumber(o)} ${o.order_id} ${c.name} ${c.phone} ${c.city} ${o.internal_note || ""} ${o.awb_number || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderAll() {
+      const all = ws.orders || [];
+      const openCnt = all.filter(o => String(o.flag_status || "").toLowerCase() === "open").length;
+      const urgentCnt = all.filter(o => Boolean(o.is_urgent) && String(o.flag_status || "").toLowerCase() === "open").length;
+      const doneCnt = all.filter(o => String(o.flag_status || "").toLowerCase() === "done").length;
+
+      document.getElementById("subMeta").textContent = `${openCnt} open • ${urgentCnt} urgent • ${all.length} total orders`;
+
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">Open Flags</span><span class="kpi-val" style="color:var(--warning);">${openCnt}</span><span class="kpi-sub">Needs attention</span></div>
+        <div class="kpi-card"><span class="kpi-label">Urgent Open</span><span class="kpi-val" style="color:var(--danger);">${urgentCnt}</span><span class="kpi-sub">Red tag priority</span></div>
+        <div class="kpi-card"><span class="kpi-label">Marked Done</span><span class="kpi-val" style="color:var(--success);">${doneCnt}</span><span class="kpi-sub">Resolved notes</span></div>
+        <div class="kpi-card"><span class="kpi-label">Total Orders</span><span class="kpi-val">${all.length.toLocaleString("en-IN")}</span><span class="kpi-sub">Search any order to flag</span></div>
+      `;
+
+      document.getElementById("flagTabs").innerHTML = TABS.map(t => {
+        const cnt = getOrdersForTab(t.id).length;
+        return `<button type="button" class="tab-btn ${activeTab === t.id ? "active" : ""}" onclick="switchTab('${t.id}')">${KST.esc(t.label)}<span class="tab-cnt">${cnt}</span></button>`;
+      }).join("");
+
+      renderTable();
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      currentPage = 1;
+      renderAll();
+    }
+
+    function clearSearch() {
+      document.getElementById("fSearch").value = "";
+      currentPage = 1;
+      renderTable();
+    }
+
+    function getFlagBadge(o) {
+      const st = String(o.flag_status || "none").toLowerCase();
+      const urg = Boolean(o.is_urgent);
+      if (st === "open") {
+        return (urg ? '<span class="urgent-pill">URGENT</span> ' : '') + '<span class="badge badge-warn">Open</span>';
+      }
+      if (st === "done") {
+        return (urg ? '<span class="badge badge-gray">Was Urgent</span> ' : '') + '<span class="badge badge-ok">Done</span>';
+      }
+      return '<span class="text-muted">—</span>';
+    }
+
+    function renderTable() {
+      const list = getFilteredOrders();
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+      const tbody = document.getElementById("tblBody");
+      if (!slice.length) {
+        tbody.innerHTML = activeTab === "open"
+          ? '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No open flags right now. Switch to <strong>All Orders</strong> tab to search and add a note/flag.</td></tr>'
+          : '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No orders match your search.</td></tr>';
+      } else {
+        tbody.innerHTML = slice.map(o => {
+          const c = KST.getCustomerInfo(o);
+          const st = String(o.flag_status || "none").toLowerCase();
+          const isUrgentOpen = Boolean(o.is_urgent) && st === "open";
+          const safeId = KST.esc(o.order_id);
+
+          let quickBtn = `<button type="button" class="btn btn-xs" onclick="event.stopPropagation();openFlagDrawer('${safeId}')">${st === "none" ? "+ Add Note" : "Edit"}</button>`;
+          if (st === "open") {
+            quickBtn = `<button type="button" class="btn btn-success btn-xs" onclick="event.stopPropagation();quickSetStatus('${safeId}','done')">Mark Done</button> ` + quickBtn;
+          } else if (st === "done") {
+            quickBtn = `<button type="button" class="btn btn-danger btn-xs" onclick="event.stopPropagation();quickSetStatus('${safeId}','open')">Undo</button> ` + quickBtn;
+          }
+
+          return `
+            <tr class="clickable ${isUrgentOpen ? "row-urgent" : ""}" onclick="openFlagDrawer('${safeId}')">
+              <td style="white-space:nowrap;">
+                <div class="fw-700">${KST.esc(getOrderNumber(o))}</div>
+                <div class="text-muted" style="font-size:10px;">${KST.formatIST(o.order_created_at, true)}</div>
+              </td>
+              <td><span class="badge badge-gray">${KST.esc(o.erp_stage || "—")}</span></td>
+              <td>
+                <div class="fw-600">${KST.esc(c.name)}</div>
+                <div class="text-muted" style="font-size:10px;">${KST.esc(c.phone || c.city || "—")}</div>
+              </td>
+              <td style="white-space:nowrap;">${getFlagBadge(o)}</td>
+              <td><div class="note-preview" title="${KST.esc(o.internal_note || "")}">${KST.esc(o.internal_note || "—")}</div></td>
+              <td class="text-muted" style="font-size:10.5px;white-space:nowrap;">${o.flag_updated_at ? KST.formatIST(o.flag_updated_at, false) : "—"}</td>
+              <td class="text-right" style="white-space:nowrap;">${quickBtn}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      KST.renderPaginationBar("flagsPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
+      );
+    }
+
+    function openFlagDrawer(orderId) {
+      const o = (ws.orders || []).find(x => String(x.order_id) === String(orderId));
+      if (!o) return;
+      const c = KST.getCustomerInfo(o);
+      const st = String(o.flag_status || "none").toLowerCase();
+      const safeId = KST.esc(o.order_id);
+
+      const html = `
+        <div style="border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-bottom:12px;background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:13px;">${KST.esc(getOrderNumber(o))}</strong>
+            ${getFlagBadge(o)}
+          </div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px;">
+            ${KST.esc(c.name)} &bull; ${KST.esc(c.phone || "No phone")}<br/>
+            Stage: <strong>${KST.esc(o.erp_stage || "—")}</strong> &bull; Total: <strong>${KST.formatCurrency(o.total_price)}</strong>
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #fca5a5;background:#fef2f2;border-radius:6px;cursor:pointer;margin-bottom:12px;">
+          <input type="checkbox" id="drUrgent" ${o.is_urgent ? "checked" : ""} />
+          <div>
+            <div style="font-weight:700;color:#b91c1c;font-size:12px;">Mark as URGENT (Red Tag)</div>
+            <div style="font-size:10.5px;color:#7f1d1d;">Highlights this order with a red tag in Orders &amp; Dispatch</div>
+          </div>
+        </label>
+
+        <div style="margin-bottom:12px;">
+          <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Internal Note (only visible inside ERP)</label>
+          <textarea id="drNote" class="inp" rows="5" style="width:100%;height:auto;padding:8px;margin-top:5px;resize:vertical;" placeholder="Write issue, customer call update, alteration note, dispatch instruction...">${KST.esc(o.internal_note || "")}</textarea>
+        </div>
+
+        <div style="display:grid;gap:7px;">
+          <button type="button" class="btn btn-primary" style="height:32px;" onclick="saveFlagFromDrawer('${safeId}', 'open')">Save Note / Flag (Open)</button>
+          ${st === "open"
+            ? `<button type="button" class="btn btn-success" style="height:30px;" onclick="saveFlagFromDrawer('\${safeId}', 'done')">Save &amp; Mark Done</button>`
+            : (st === "done"
+              ? `<button type="button" class="btn btn-danger" style="height:30px;" onclick="saveFlagFromDrawer('\${safeId}', 'open')">Undo (Reopen Flag)</button>`
+              : "")}
+          ${st !== "none"
+            ? `<button type="button" class="btn btn-xs" style="height:28px;" onclick="clearOrderFlag('\${safeId}')">Clear Flag Completely</button>`
+            : ""}
+        </div>
+      `;
+      KST.openDrawer(`Flag & Note — ${getOrderNumber(o)}`, html);
+    }
+
+    async function saveFlagFromDrawer(orderId, targetStatus) {
+      const isUrgent = Boolean(document.getElementById("drUrgent").checked);
+      const note = String(document.getElementById("drNote").value || "").trim();
+      if (targetStatus === "open" && !isUrgent && !note) {
+        return KST.showToast("Enter a note or check Urgent before saving.", "error");
+      }
+      await callUpdateFlag(orderId, isUrgent, note, targetStatus);
+      KST.closeDrawer();
+    }
+
+    async function clearOrderFlag(orderId) {
+      await callUpdateFlag(orderId, false, "", "none");
+      KST.closeDrawer();
+    }
+
+    async function quickSetStatus(orderId, targetStatus) {
+      const o = (ws.orders || []).find(x => String(x.order_id) === String(orderId));
+      if (!o) return;
+      await callUpdateFlag(orderId, Boolean(o.is_urgent), String(o.internal_note || ""), targetStatus);
+    }
+
+    async function callUpdateFlag(orderId, isUrgent, internalNote, flagStatus) {
+      KST.showLoader("Updating order flag...");
+      try {
+        const res = await KST.apiCall({
+          action: "update_order_flag",
+          order_id: orderId,
+          is_urgent: isUrgent,
+          internal_note: internalNote,
+          flag_status: flagStatus
+        });
+        if (!res || !res.success) throw new Error((res && res.message) || "Update failed.");
+        KST.showToast(res.message || "Updated!", "success");
+        await init(true);
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    document.getElementById("fSearch").addEventListener("input", () => {
+      currentPage = 1;
+      renderTable();
+    });
+
+    init(false);
+  </script>
+</body>
+</html>
