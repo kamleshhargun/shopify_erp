@@ -32,8 +32,15 @@
               <option value="all">All Customers</option>
               <option value="repeat">Repeat Buyers (2+ Orders)</option>
               <option value="rto">Has RTO History</option>
+              <option value="high_value">High Spend (₹5,000+)</option>
             </select>
-            <button type="button" class="btn btn-xs" onclick="document.getElementById('fSearch').value='';document.getElementById('fSeg').value='all';currentPage=1;renderTable();">Reset</button>
+            <select id="fSort" class="sel" title="Sort Customers">
+              <option value="spend">Sort: Highest Spend</option>
+              <option value="orders">Sort: Most Orders</option>
+              <option value="rto">Sort: Most RTO</option>
+              <option value="recent">Sort: Latest Order</option>
+            </select>
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
           </div>
 
           <div class="table-scroll">
@@ -44,6 +51,7 @@
                   <th>Phone / Email</th>
                   <th>City / State</th>
                   <th class="text-right">Orders</th>
+                  <th class="text-right">Prepaid / COD</th>
                   <th class="text-right">Delivered / RTO</th>
                   <th class="text-right">Total Spend</th>
                   <th>Last Order</th>
@@ -66,6 +74,7 @@
     const session = KST.renderShell("customers", { onSync: () => init(true) });
     let ws = null;
     let customers = [];
+    let itemsByOrder = {};
     let currentPage = 1;
     let pageSize = KST.getPreferredPageSize();
 
@@ -78,11 +87,21 @@
           KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
           return;
         }
+        itemsByOrder = {};
+        (ws.order_items || []).forEach(it => {
+          if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+          itemsByOrder[it.order_id].push(it);
+        });
         buildDirectory();
         renderAll();
       } catch (err) {
         KST.showToast(err.message, "error");
       }
+    }
+
+    function getOrderNumber(o) {
+      const items = itemsByOrder[o.order_id] || [];
+      return (items[0] && items[0].order_number) || ("#" + o.order_id);
     }
 
     function buildDirectory() {
@@ -91,7 +110,11 @@
         const c = KST.getCustomerInfo(o);
         const key = (c.phone.replace(/\D/g, "").slice(-10) || c.email.toLowerCase() || c.name.toLowerCase() || o.order_id);
         if (!map[key]) {
-          map[key] = { key, name: c.name, phone: c.phone, email: c.email, city: c.city, state: c.state, orders: 0, delivered: 0, rto: 0, spend: 0, lastAt: "" };
+          map[key] = {
+            key, name: c.name, phone: c.phone, email: c.email, city: c.city, state: c.state,
+            orders: 0, cancelled: 0, prepaid: 0, cod: 0, delivered: 0, rto: 0, spend: 0, lastAt: "",
+            orderList: []
+          };
         }
         const rec = map[key];
         if (rec.name === "—" && c.name !== "—") rec.name = c.name;
@@ -99,26 +122,51 @@
         if (!rec.email && c.email) rec.email = c.email;
         if (!rec.city && c.city) rec.city = c.city;
         if (!rec.state && c.state) rec.state = c.state;
-        if (o.erp_stage !== "cancelled") {
+
+        rec.orderList.push(o);
+        if (o.erp_stage === "cancelled") {
+          rec.cancelled++;
+        } else {
           rec.orders++;
           rec.spend += parseFloat(o.total_price || 0);
+          if (o.payment_mode === "COD") rec.cod++;
+          else rec.prepaid++;
         }
         if (o.erp_stage === "delivered") rec.delivered++;
         if (o.erp_stage === "return" || o.erp_stage === "rto_received") rec.rto++;
         if (o.order_created_at && (!rec.lastAt || o.order_created_at > rec.lastAt)) rec.lastAt = o.order_created_at;
       });
-      customers = Object.values(map).sort((a, b) => b.spend - a.spend);
+      customers = Object.values(map);
     }
 
     function getFiltered() {
       const q = document.getElementById("fSearch").value.trim().toLowerCase();
       const seg = document.getElementById("fSeg").value;
-      return customers.filter(c => {
+      const sortBy = document.getElementById("fSort").value;
+
+      const list = customers.filter(c => {
         if (seg === "repeat" && c.orders < 2) return false;
         if (seg === "rto" && c.rto === 0) return false;
+        if (seg === "high_value" && c.spend < 5000) return false;
         if (!q) return true;
         return `${c.name} ${c.phone} ${c.email} ${c.city} ${c.state}`.toLowerCase().includes(q);
       });
+
+      list.sort((a, b) => {
+        if (sortBy === "orders") return b.orders - a.orders || b.spend - a.spend;
+        if (sortBy === "rto") return b.rto - a.rto || b.orders - a.orders;
+        if (sortBy === "recent") return String(b.lastAt || "").localeCompare(String(a.lastAt || ""));
+        return b.spend - a.spend;
+      });
+      return list;
+    }
+
+    function resetFilters() {
+      document.getElementById("fSearch").value = "";
+      document.getElementById("fSeg").value = "all";
+      document.getElementById("fSort").value = "spend";
+      currentPage = 1;
+      renderTable();
     }
 
     function renderAll() {
@@ -138,6 +186,7 @@
 
     document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
     document.getElementById("fSeg").addEventListener("change", () => { currentPage = 1; renderTable(); });
+    document.getElementById("fSort").addEventListener("change", () => { currentPage = 1; renderTable(); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
         e.preventDefault();
@@ -153,26 +202,34 @@
 
       const tbody = document.getElementById("tblBody");
       if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding:26px;">No customers found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted" style="padding:26px;">No customers found.</td></tr>';
       } else {
         tbody.innerHTML = slice.map(c => {
           const digits = (c.phone || "").replace(/\D/g, "");
           const wa = digits ? `https://wa.me/${digits.length === 10 ? "91" + digits : digits}` : "";
-          return `<tr>
+          const safeKey = KST.esc(c.key);
+          return `<tr class="clickable" onclick="openCustomerDrawer('${safeKey}')">
             <td>
               <div class="fw-700">${KST.esc(c.name)}</div>
-              ${c.orders >= 2 ? '<span class="badge badge-ok">Repeat Buyer</span>' : ""}
+              ${c.orders >= 2 ? `<span class="badge badge-ok">Repeat (\${c.orders})</span>` : ""}
+              ${c.rto > 0 ? `<span class="badge badge-danger">RTO Risk</span>` : ""}
             </td>
             <td style="font-size:11px;">
               <div class="mono">${KST.esc(c.phone || "—")}</div>
               <div class="text-muted">${KST.esc(c.email || "—")}</div>
             </td>
             <td>${KST.esc([c.city, c.state].filter(Boolean).join(", ") || "—")}</td>
-            <td class="text-right fw-700">${c.orders}</td>
+            <td class="text-right">
+              <div class="fw-700">${c.orders}</div>
+              ${c.cancelled ? `<div class="text-muted" style="font-size:10px;">\${c.cancelled} canc.</div>` : ""}
+            </td>
+            <td class="text-right" style="font-size:11px;">
+              <span style="color:var(--success);">${c.prepaid} P</span> / <span style="color:var(--warning);">${c.cod} C</span>
+            </td>
             <td class="text-right"><span style="color:var(--success);">${c.delivered}</span> / <span style="color:${c.rto ? "var(--danger)" : "inherit"};">${c.rto}</span></td>
             <td class="text-right fw-700">${KST.formatCurrency(c.spend)}</td>
             <td class="text-muted">${KST.formatIST(c.lastAt, true)}</td>
-            <td class="text-right">${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : "—"}</td>
+            <td class="text-right" onclick="event.stopPropagation()">${wa ? `<a href="\${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : "—"}</td>
           </tr>`;
         }).join("");
       }
@@ -183,12 +240,66 @@
       );
     }
 
+    function openCustomerDrawer(key) {
+      const c = customers.find(x => x.key === key);
+      if (!c) return;
+      const digits = (c.phone || "").replace(/\D/g, "");
+      const wa = digits ? `https://wa.me/${digits.length === 10 ? "91" + digits : digits}` : "";
+      const aov = c.orders ? c.spend / c.orders : 0;
+
+      const sortedOrders = c.orderList.slice().sort((a, b) => String(b.order_created_at || "").localeCompare(String(a.order_created_at || "")));
+      const orderCards = sortedOrders.map(o => {
+        const isUrgent = Boolean(o.is_urgent) && String(o.flag_status || "").toLowerCase() === "open";
+        const stageCls = o.erp_stage === "delivered" ? "badge-ok"
+          : (o.erp_stage === "return" || o.erp_stage === "rto_received") ? "badge-danger"
+          : o.erp_stage === "cancelled" ? "badge-gray" : "badge-info";
+        return `<div style="border:1px solid ${isUrgent ? "#fca5a5" : "var(--border-light)"};border-radius:6px;padding:8px;margin-bottom:6px;background:${isUrgent ? "#fef2f2" : "#f9fbfb"};">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="mono">${KST.esc(getOrderNumber(o))}</strong>
+            <span class="badge ${stageCls}">${KST.esc(o.erp_stage || "—")}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:3px;">
+            <span class="text-muted">${KST.formatIST(o.order_created_at, true)} &bull; ${KST.esc(o.payment_mode || "Prepaid")}</span>
+            <strong>${KST.formatCurrency(o.total_price)}</strong>
+          </div>
+          ${o.internal_note ? `<div style="font-size:10.5px;color:var(--warning);margin-top:3px;">Note: \${KST.esc(o.internal_note)}</div>` : ""}
+        </div>`;
+      }).join("");
+
+      const html = `
+        <div style="border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-bottom:12px;background:#f8fafc;">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+            <div>
+              <div class="fw-700" style="font-size:14px;">${KST.esc(c.name)}</div>
+              <div class="text-muted" style="font-size:11px;margin-top:2px;">${KST.esc(c.phone || "—")} &bull; ${KST.esc(c.email || "—")}</div>
+              <div class="text-muted" style="font-size:11px;">${KST.esc([c.city, c.state].filter(Boolean).join(", ") || "—")}</div>
+            </div>
+            ${wa ? `<a href="\${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : ""}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:11px;text-align:center;">
+            <div style="background:#fff;border:1px solid var(--border-light);border-radius:5px;padding:6px;">
+              <div class="text-muted">Orders</div><strong>${c.orders}</strong>
+            </div>
+            <div style="background:#fff;border:1px solid var(--border-light);border-radius:5px;padding:6px;">
+              <div class="text-muted">Spend</div><strong>${KST.formatCurrency(c.spend)}</strong>
+            </div>
+            <div style="background:#fff;border:1px solid var(--border-light);border-radius:5px;padding:6px;">
+              <div class="text-muted">Avg Order</div><strong>${KST.formatCurrency(aov)}</strong>
+            </div>
+          </div>
+        </div>
+        <h4 style="font-size:11px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:6px;">Order History (${sortedOrders.length})</h4>
+        <div>${orderCards}</div>
+      `;
+      KST.openDrawer(`Customer — ${c.name}`, html);
+    }
+
     function exportCustomersCsv() {
       const list = getFiltered();
       if (!list.length) return KST.showToast("Nothing to export.", "error");
       KST.downloadCsv(`customers_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Name", "Phone", "Email", "City", "State", "Orders", "Delivered", "RTO", "Total Spend", "Last Order"],
-        list.map(c => [c.name, c.phone, c.email, c.city, c.state, c.orders, c.delivered, c.rto, c.spend.toFixed(2), KST.formatIST(c.lastAt, true)])
+        ["Name", "Phone", "Email", "City", "State", "Orders", "Cancelled", "Prepaid", "COD", "Delivered", "RTO", "Total Spend", "Last Order"],
+        list.map(c => [c.name, c.phone, c.email, c.city, c.state, c.orders, c.cancelled, c.prepaid, c.cod, c.delivered, c.rto, c.spend.toFixed(2), KST.formatIST(c.lastAt, true)])
       );
     }
 
