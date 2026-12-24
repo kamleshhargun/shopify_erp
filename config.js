@@ -4,7 +4,7 @@
  */
 window.KST_CONFIG = {
   APP_NAME: "Kone Soft Tech ERP",
-  GAS_API_URL: "https://script.google.com/macros/s/AKfycbwbmX8IQDJnpZayTgneI_gZEuxrbNRSLlgPbhr2Thn8B6QxbgSx38AfxHuN-I_yMeGW6A/exec",
+  GAS_API_URL: "https://script.google.com/macros/s/AKfycby8qHjRdbTaiBvwG-Lt7y41oCyHZ7QktrtbQ_2PRzkoNAsjLv51Y7c87nUhFjZ-PXcEWQ/exec",
 
   // Storage Keys
   SESSION_KEY: "kst_client_session",
