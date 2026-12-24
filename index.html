@@ -116,7 +116,6 @@
       border-color: var(--sc-teal);
       color: var(--sc-teal-dark);
     }
-    /* Split Email Input */
     .email-split {
       display: flex;
       align-items: center;
@@ -130,7 +129,6 @@
       padding: 0 2px;
       user-select: none;
     }
-    /* 6 Individual PIN Boxes */
     .pin-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -173,8 +171,13 @@
       font-size: 11px;
       color: var(--text-secondary);
     }
-    .auth-foot a { color: var(--sc-teal-dark); text-decoration: none; font-weight: 600; }
-    .auth-foot a:hover { text-decoration: underline; }
+    .guide-list {
+      margin: 0;
+      padding-left: 16px;
+      line-height: 1.55;
+      font-size: 12px;
+    }
+    .guide-list li { margin-bottom: 6px; }
   </style>
 </head>
 <body>
@@ -210,11 +213,11 @@
           <button type="button" class="ch-btn" id="chMobile" onclick="switchChannel('mobile')">Mobile Login</button>
         </div>
 
-        <!-- 2-Part Split Email -->
+        <!-- 2-Part Split Email with Autofill Fix -->
         <div class="field" id="emailWrap">
           <label>Email Address</label>
           <div class="email-split">
-            <input type="text" id="emailUser" class="inp" autocomplete="off" placeholder="username" />
+            <input type="text" id="emailUser" name="email" class="inp" autocomplete="email" placeholder="username" />
             <span class="email-at">@</span>
             <input type="text" id="emailDomain" class="inp" list="domainList" autocomplete="off" placeholder="gmail.com" />
           </div>
@@ -254,7 +257,7 @@
 
       <div class="auth-foot">
         <span>Multi-Tenant Shopify ERP</span>
-        <a href="help.html">Need Help?</a>
+        <button type="button" class="pin-toggle-link" onclick="openPublicGuide()">Help &amp; Guide</button>
       </div>
     </div>
   </main>
@@ -262,6 +265,9 @@
   <script src="config.js"></script>
   <script src="layout.js"></script>
   <script>
+    // Replace with your 10-digit WhatsApp number (with 91 prefix)
+    const SUPPORT_WHATSAPP_NUMBER = "919602332666";
+
     let mode = "signin";
     let channel = "email";
     let pinVisible = false;
@@ -278,28 +284,66 @@
       }
     })();
 
-    // Auto-split if full email is typed or pasted in username box
+    // Auto-split full email (typing, paste, AND browser autofill)
     function handleEmailSplit() {
-      const raw = emailUserEl.value.trim();
-      if (raw.includes("@")) {
-        const parts = raw.split("@");
-        emailUserEl.value = parts[0].trim();
-        emailDomainEl.value = (parts.slice(1).join("@") || "").trim();
-        if (emailDomainEl.value) pinBoxes[0].focus();
-        else emailDomainEl.focus();
-      }
+      const raw = String(emailUserEl.value || "").trim();
+      if (!raw.includes("@")) return;
+      const atIdx = raw.indexOf("@");
+      const beforeAt = raw.slice(0, atIdx).trim();
+      const afterAt = raw.slice(atIdx + 1).replace(/@/g, "").trim();
+      emailUserEl.value = beforeAt;
+      if (afterAt) emailDomainEl.value = afterAt;
     }
     emailUserEl.addEventListener("input", handleEmailSplit);
-    emailUserEl.addEventListener("paste", () => setTimeout(handleEmailSplit, 0));
+    emailUserEl.addEventListener("change", handleEmailSplit);
+    emailUserEl.addEventListener("blur", handleEmailSplit);
+    emailUserEl.addEventListener("paste", () => setTimeout(handleEmailSplit, 10));
+    window.addEventListener("DOMContentLoaded", () => setTimeout(handleEmailSplit, 180));
+
+    function openPublicGuide() {
+      const waMsg = encodeURIComponent("Hi, I want to know about your software (Kone Soft Tech ERP). Kindly contact me.");
+      const waHref = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${waMsg}`;
+
+      const prev = document.getElementById("publicGuideModal");
+      if (prev) prev.remove();
+
+      const wrap = document.createElement("div");
+      wrap.id = "publicGuideModal";
+      wrap.className = "kst-modal-backdrop";
+      wrap.innerHTML = `
+        <div class="kst-modal" style="max-width:480px;">
+          <div class="kst-modal-head">
+            <span>About Kone Soft Tech ERP</span>
+            <button type="button" class="btn btn-xs" id="pgClose">✕</button>
+          </div>
+          <div class="kst-modal-body">
+            <p class="text-muted" style="margin-bottom:10px;">All-in-one Shopify order, fabric production &amp; warehouse management software:</p>
+            <ul class="guide-list">
+              <li><strong>Orders &amp; Dispatch:</strong> Live Shopify order sync across Unfulfilled, Cutting Picklist, Ready, Fulfilled, Delivered &amp; RTO stages.</li>
+              <li><strong>Urgent Desk:</strong> Red urgent tags, internal team notes, Mark Done &amp; Undo tracking without changing Shopify orders.</li>
+              <li><strong>Fabric BOM &amp; Stock:</strong> Automated fabric hold/deduction, shortage alerts &amp; ledger reversal.</li>
+              <li><strong>FIFO Shelf Inventory:</strong> Rack/shelf-wise ready stock, Master SKU linking &amp; per-item RTO restock.</li>
+              <li><strong>Bulk Actions:</strong> Map Fabric BOM &amp; link Master SKUs in bulk with dynamic Size filters.</li>
+              <li><strong>Customers &amp; Reports:</strong> Repeat buyer counts, RTO history, GST financials &amp; Meta Ads UTM attribution.</li>
+            </ul>
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-light);text-align:center;">
+              <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;">Zyada jankari ya demo ke liye WhatsApp par sampark karein:</div>
+              <a href="${waHref}" target="_blank" rel="noopener" class="btn btn-success" style="height:34px;padding:0 18px;font-size:12.5px;">Contact on WhatsApp</a>
+            </div>
+          </div>
+        </div>
+      `;
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      document.body.appendChild(wrap);
+      wrap.querySelector("#pgClose").onclick = () => wrap.remove();
+    }
 
     // Individual 6-digit PIN box behavior
     pinBoxes.forEach((box, idx) => {
       box.addEventListener("input", (e) => {
         const digit = e.target.value.replace(/\D/g, "").slice(-1);
         e.target.value = digit;
-        if (digit && idx < pinBoxes.length - 1) {
-          pinBoxes[idx + 1].focus();
-        }
+        if (digit && idx < pinBoxes.length - 1) pinBoxes[idx + 1].focus();
       });
 
       box.addEventListener("keydown", (e) => {
@@ -318,23 +362,15 @@
         const pasted = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
         if (!pasted) return;
         e.preventDefault();
-        pasted.split("").forEach((d, i) => {
-          if (pinBoxes[i]) pinBoxes[i].value = d;
-        });
-        const nextIdx = Math.min(pasted.length, pinBoxes.length - 1);
-        pinBoxes[nextIdx].focus();
+        pasted.split("").forEach((d, i) => { if (pinBoxes[i]) pinBoxes[i].value = d; });
+        pinBoxes[Math.min(pasted.length, pinBoxes.length - 1)].focus();
       });
 
       box.addEventListener("focus", () => box.select());
     });
 
-    function getPinValue() {
-      return pinBoxes.map(b => b.value.replace(/\D/g, "")).join("");
-    }
-
-    function clearPinBoxes() {
-      pinBoxes.forEach(b => { b.value = ""; });
-    }
+    function getPinValue() { return pinBoxes.map(b => b.value.replace(/\D/g, "")).join(""); }
+    function clearPinBoxes() { pinBoxes.forEach(b => { b.value = ""; }); }
 
     function togglePinMask() {
       pinVisible = !pinVisible;
@@ -361,10 +397,11 @@
     }
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") submitAuth();
+      if (e.key === "Enter" && !document.getElementById("publicGuideModal")) submitAuth();
     });
 
     async function submitAuth() {
+      handleEmailSplit();
       const msgEl = document.getElementById("authMsg");
       msgEl.textContent = "";
 
