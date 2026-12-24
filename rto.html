@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RTO Reconcile — Kone Soft Tech ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">RTO Reconcile</h1>
+          <span class="page-subtitle" id="subMeta">Boxd live status &amp; return reconciliation</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-primary" onclick="openBulkAwbModal()">+ Bulk AWB Input</button>
+          <button type="button" class="btn btn-amber" onclick="exportRtoCsv()">Export CSV</button>
+        </div>
+      </header>
+
+      <div class="page-body" id="pageBody">
+        <section class="kpi-strip" id="kpiStrip"></section>
+        <nav class="tabs-bar" id="rtoTabs"></nav>
+
+        <section class="card card-flex">
+          <div class="toolbar">
+            <input type="text" id="fSearch" class="inp" style="flex:1;min-width:210px;" placeholder="Search AWB, Order #, Customer, Phone, Status, Location (/)" />
+            <button type="button" class="btn btn-xs" onclick="clearSearch()">Clear</button>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order # &amp; Date</th>
+                  <th>AWB Number</th>
+                  <th>Customer</th>
+                  <th>Live Boxd Status</th>
+                  <th>Location / Remarks</th>
+                  <th class="text-right">Amount / Pay</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="tblBody">
+                <tr><td colspan="7" class="text-center text-muted" style="padding:26px;">Loading shipments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar" id="rtoPagination"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="layout.js"></script>
+  <script>
+    const session = KST.renderShell("rto", { onSync: () => init(true) });
+
+    const TABS = [
+      { id: "fulfilled", label: "Fulfilled (Live)" },
+      { id: "return", label: "RTO Pending" },
+      { id: "rto_received", label: "RTO Received" }
+    ];
+
+    let ws = null;
+    let activeTab = "return";
+    let currentPage = 1;
+    let pageSize = KST.getPreferredPageSize();
+    let itemsByOrder = {};
+
+    async function init(forceSync = false) {
+      if (!session) return;
+      try {
+        ws = await KST.loadWorkspace(forceSync);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
+          return;
+        }
+        itemsByOrder = {};
+        (ws.order_items || []).forEach(it => {
+          if (!itemsByOrder[it.order_id]) itemsByOrder[it.order_id] = [];
+          itemsByOrder[it.order_id].push(it);
+        });
+        renderAll();
+      } catch (err) {
+        KST.showToast(err.message || "Failed to load RTO data.", "error");
+      }
+    }
+
+    function getOrderNumber(o) {
+      const items = itemsByOrder[o.order_id] || [];
+      return (items[0] && items[0].order_number) || ("#" + o.order_id);
+    }
+
+    function getOrdersForTab(tabId) {
+      const all = ws.orders || [];
+      if (tabId === "fulfilled") {
+        // Only Fulfilled orders that have an AWB number
+        return all.filter(o => o.erp_stage === "fulfilled" && String(o.awb_number || "").trim() !== "");
+      }
+      if (tabId === "return") return all.filter(o => o.erp_stage === "return");
+      if (tabId === "rto_received") return all.filter(o => o.erp_stage === "rto_received");
+      return [];
+    }
+
+    function getFilteredOrders() {
+      const q = (document.getElementById("fSearch").value || "").trim().toLowerCase();
+      return getOrdersForTab(activeTab).filter(o => {
+        if (!q) return true;
+        const c = KST.getCustomerInfo(o);
+        const hay = `${getOrderNumber(o)} ${o.order_id} ${o.awb_number || ""} ${c.name} ${c.phone} ${c.city} ${o.boxd_status || o.shipment_status || ""} ${o.boxd_location || ""} ${o.boxd_remarks || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderAll() {
+      const fulCnt = getOrdersForTab("fulfilled").length;
+      const pendCnt = getOrdersForTab("return").length;
+      const recCnt = getOrdersForTab("rto_received").length;
+
+      document.getElementById("subMeta").textContent = `${fulCnt} live • ${pendCnt} RTO pending • ${recCnt} received`;
+
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="kpi-card"><span class="kpi-label">Fulfilled (With AWB)</span><span class="kpi-val" style="color:var(--info);">${fulCnt}</span><span class="kpi-sub">Tracked via Boxd</span></div>
+        <div class="kpi-card"><span class="kpi-label">RTO Pending</span><span class="kpi-val" style="color:var(--danger);">${pendCnt}</span><span class="kpi-sub">Awaiting warehouse scan</span></div>
+        <div class="kpi-card"><span class="kpi-label">RTO Received</span><span class="kpi-val" style="color:var(--success);">${recCnt}</span><span class="kpi-sub">Reconciled</span></div>
+      `;
+
+      document.getElementById("rtoTabs").innerHTML = TABS.map(t => {
+        const cnt = getOrdersForTab(t.id).length;
+        return `<button type="button" class="tab-btn ${activeTab === t.id ? "active" : ""}" onclick="switchTab('${t.id}')">${KST.esc(t.label)}<span class="tab-cnt">${cnt}</span></button>`;
+      }).join("");
+
+      renderTable();
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      currentPage = 1;
+      renderAll();
+    }
+
+    function clearSearch() {
+      document.getElementById("fSearch").value = "";
+      currentPage = 1;
+      renderTable();
+    }
+
+    function renderStatusBadge(o) {
+      const txt = String(o.boxd_status || o.shipment_status || "").trim();
+      const isRto = String(o.boxd_rto_status || "").toLowerCase() === "y" || /rto/i.test(txt) || o.erp_stage === "return";
+      if (!txt) return '<span class="badge badge-gray">No Update Yet</span>';
+      if (o.erp_stage === "rto_received") return `<span class="badge badge-ok">${KST.esc(txt)}</span>`;
+      if (isRto) return `<span class="badge badge-danger">${KST.esc(txt)}</span>`;
+      return `<span class="badge badge-info">${KST.esc(txt)}</span>`;
+    }
+
+    function renderTable() {
+      const list = getFilteredOrders();
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+      const tbody = document.getElementById("tblBody");
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No shipments in this tab match your search.</td></tr>';
+      } else {
+        tbody.innerHTML = slice.map(o => {
+          const c = KST.getCustomerInfo(o);
+          const safeId = KST.esc(o.order_id);
+          const upd = o.boxd_updated_at || o.rto_received_at || o.shopify_updated_at || "";
+          return `
+            <tr class="clickable" onclick="openShipmentDrawer('${safeId}')">
+              <td style="white-space:nowrap;">
+                <div class="fw-700">${KST.esc(getOrderNumber(o))}</div>
+                <div class="text-muted" style="font-size:10px;">${KST.formatIST(o.order_created_at, true)}</div>
+              </td>
+              <td class="mono fw-600" style="white-space:nowrap;">${KST.esc(o.awb_number || "—")}</td>
+              <td>
+                <div class="fw-600">${KST.esc(c.name)}</div>
+                <div class="text-muted" style="font-size:10px;">${KST.esc(c.phone || c.city || "—")}</div>
+              </td>
+              <td>${renderStatusBadge(o)}</td>
+              <td style="font-size:11px;max-width:220px;">
+                <div>${KST.esc(o.boxd_location || "—")}</div>
+                ${o.boxd_remarks ? `<div class="text-muted" style="font-size:10px;">\${KST.esc(o.boxd_remarks)}</div>` : ""}
+              </td>
+              <td class="text-right" style="white-space:nowrap;">
+                <div class="fw-700">${KST.formatCurrency(o.total_price)}</div>
+                <span class="badge ${o.payment_mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(o.payment_mode || "Prepaid")}</span>
+              </td>
+              <td class="text-muted" style="font-size:10.5px;white-space:nowrap;">${upd ? KST.formatIST(upd, false) : "—"}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      KST.renderPaginationBar("rtoPagination", list.length, currentPage, pageSize,
+        (pg) => { currentPage = pg; renderTable(); },
+        (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
+      );
+    }
+
+    function openShipmentDrawer(orderId) {
+      const o = (ws.orders || []).find(x => String(x.order_id) === String(orderId));
+      if (!o) return;
+      const c = KST.getCustomerInfo(o);
+      const its = itemsByOrder[o.order_id] || [];
+
+      const itemsHtml = its.map(i => `
+        <div style="border:1px solid var(--border-light);border-radius:5px;padding:7px;margin-bottom:6px;background:#f9fbfb;font-size:11px;">
+          <div class="fw-600">${KST.esc(i.title)}</div>
+          <div class="text-muted">${KST.esc(i.variant_title || "Default")} &bull; SKU: <span class="mono">${KST.esc(i.sku || i.master_sku || "—")}</span> &bull; Qty: <strong>${i.ordered_qty}</strong></div>
+        </div>
+      `).join("");
+
+      const html = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="badge badge-gray">${KST.esc(o.erp_stage)}</span>
+          ${renderStatusBadge(o)}
+        </div>
+        <div style="border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-bottom:12px;background:#f8fafc;font-size:11.5px;line-height:1.55;">
+          <div><strong>AWB:</strong> <span class="mono">${KST.esc(o.awb_number || "—")}</span></div>
+          <div><strong>Boxd Location:</strong> ${KST.esc(o.boxd_location || "—")}</div>
+          <div><strong>Boxd Remarks:</strong> ${KST.esc(o.boxd_remarks || "—")}</div>
+          <div><strong>Last Boxd Update:</strong> ${o.boxd_updated_at ? KST.formatIST(o.boxd_updated_at, false) : "—"}</div>
+        </div>
+        <div style="border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-bottom:12px;font-size:11.5px;">
+          <div class="fw-700">${KST.esc(c.name)}</div>
+          <div class="text-muted">${KST.esc(c.phone || "—")} &bull; ${KST.esc([c.city, c.state].filter(Boolean).join(", "))}</div>
+        </div>
+        <h4 style="font-size:11px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:6px;">Order Items (${its.length})</h4>
+        <div>${itemsHtml || "—"}</div>
+      `;
+      KST.openDrawer(`Shipment ${getOrderNumber(o)}`, html);
+    }
+
+    function openBulkAwbModal() {
+      const prev = document.getElementById("bulkAwbModal");
+      if (prev) prev.remove();
+
+      const wrap = document.createElement("div");
+      wrap.id = "bulkAwbModal";
+      wrap.className = "kst-modal-backdrop";
+      wrap.innerHTML = `
+        <div class="kst-modal" style="max-width:480px;">
+          <div class="kst-modal-head">
+            <span>Bulk RTO AWB Input</span>
+            <button type="button" class="btn btn-xs" id="baClose">✕</button>
+          </div>
+          <div class="kst-modal-body">
+            <p class="text-muted" style="margin-bottom:8px;font-size:11.5px;">
+              AWB numbers paste karein (har line me 1, ya comma/space se separate). Jo AWBs <strong>RTO Pending</strong> tab me hain, wo automatically <strong>RTO Received</strong> me shift ho jayenge.
+            </p>
+            <textarea id="baInput" class="inp mono" rows="7" style="width:100%;height:auto;padding:8px;resize:vertical;" placeholder="BD0123456789&#10;BD0123456790&#10;BD0123456791"></textarea>
+            <div id="baResult" style="margin-top:10px;font-size:11.5px;"></div>
+          </div>
+          <div class="kst-modal-foot">
+            <button type="button" class="btn" id="baCancel">Close</button>
+            <button type="button" class="btn btn-primary" id="baSubmit">Verify &amp; Mark RTO Received</button>
+          </div>
+        </div>
+      `;
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      document.body.appendChild(wrap);
+      wrap.querySelector("#baClose").onclick = () => wrap.remove();
+      wrap.querySelector("#baCancel").onclick = () => wrap.remove();
+
+      wrap.querySelector("#baSubmit").onclick = async () => {
+        const raw = document.getElementById("baInput").value || "";
+        const awbs = Array.from(new Set(raw.split(/[\r\n,;\s]+/).map(x => x.trim()).filter(Boolean)));
+        if (!awbs.length) return KST.showToast("Please paste at least 1 AWB number.", "error");
+
+        KST.showLoader(`Checking ${awbs.length} AWB(s)...`);
+        try {
+          const res = await KST.apiCall({ action: "bulk_receive_rto_awbs", awbs });
+          if (!res || !res.success) throw new Error((res && res.message) || "Bulk reconcile failed.");
+
+          const moved = res.moved || [];
+          const already = res.already_received || [];
+          const notPend = res.not_pending || [];
+          const notFound = res.not_found || [];
+
+          document.getElementById("baResult").innerHTML = `
+            <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;line-height:1.6;">
+              <div style="color:var(--success);"><strong>Moved to RTO Received:</strong> ${moved.length}</div>
+              <div><strong>Already Received:</strong> ${already.length}</div>
+              <div style="color:var(--warning);"><strong>Not in RTO Pending:</strong> ${notPend.length}${notPend.length ? ` <span class="mono">(${KST.esc(notPend.slice(0, 8).join(", "))}${notPend.length > 8 ? "..." : ""})</span>` : ""}</div>
+              <div style="color:var(--danger);"><strong>Not Found in Store:</strong> ${notFound.length}${notFound.length ? ` <span class="mono">(${KST.esc(notFound.slice(0, 8).join(", "))}${notFound.length > 8 ? "..." : ""})</span>` : ""}</div>
+            </div>
+          `;
+          KST.showToast(res.message || `Moved ${moved.length} AWB(s).`, "success");
+          if (moved.length > 0) {
+            await init(true);
+          }
+        } catch (err) {
+          KST.showToast(err.message, "error");
+        } finally {
+          KST.hideLoader();
+        }
+      };
+    }
+
+    function exportRtoCsv() {
+      const list = getFilteredOrders();
+      if (!list.length) return KST.showToast("Nothing to export.", "error");
+      KST.downloadCsv(`rto_${activeTab}_${new Date().toISOString().slice(0, 10)}.csv`,
+        ["Order #", "AWB", "Stage", "Customer", "Phone", "Boxd Status", "Location", "Remarks", "Amount", "Payment", "Last Update"],
+        list.map(o => {
+          const c = KST.getCustomerInfo(o);
+          return [
+            getOrderNumber(o), o.awb_number || "", o.erp_stage, c.name, c.phone,
+            o.boxd_status || o.shipment_status || "", o.boxd_location || "", o.boxd_remarks || "",
+            o.total_price || 0, o.payment_mode || "", o.boxd_updated_at || o.rto_received_at || ""
+          ];
+        })
+      );
+    }
+
+    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
+      }
+    });
+
+    init(false);
+  </script>
+</body>
+</html>
