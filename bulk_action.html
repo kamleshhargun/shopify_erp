@@ -3,38 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bulk Actions (BOM &amp; Master SKU Map) — Kone Soft Tech ERP</title>
+  <title>Bulk Actions — Kone Soft Tech ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .bulk-wrap { max-width: 1220px; margin: 0 auto; padding: 14px; }
-    .bulk-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; }
-    @media (max-width: 920px) { .bulk-grid { grid-template-columns: 1fr; } }
-    .bom-line { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
-    .bulk-table-wrap { max-height: 62vh; overflow-y: auto; border: 1px solid var(--border-light); border-radius: 6px; }
-    .pill-stat { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #334155; font-weight: 600; }
-    .pill-stat strong { color: #0f172a; }
-    .side-panel { position: sticky; top: 14px; }
-    .mode-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-    .mode-btn {
-      padding: 8px 18px;
-      font-size: 13px;
-      font-weight: 600;
-      border-radius: 6px;
-      border: 1px solid var(--border-light);
-      background: #fff;
-      color: var(--text-secondary);
-      cursor: pointer;
-    }
-    .mode-btn.active {
-      background: var(--sc-teal);
-      border-color: var(--sc-teal);
-      color: #fff;
-    }
-    .row-selected { background: #ecfeff !important; }
-    .hidden { display: none !important; }
+    .bulk-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 10px; align-items: start; min-height: 0; }
+    @media (max-width: 960px) { .bulk-grid { grid-template-columns: 1fr; } }
+    .bom-line { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr auto; gap: 6px; align-items: center; margin-bottom: 7px; }
+    .bulk-table-wrap { max-height: 58vh; overflow: auto; border: 1px solid var(--border-light); border-radius: 5px; }
+    .side-panel { position: sticky; top: 0; }
     .sug-btn {
       text-align: left;
       padding: 6px 8px;
@@ -44,158 +23,158 @@
       cursor: pointer;
       width: 100%;
     }
-    .sug-btn:hover {
-      border-color: var(--sc-teal);
-      background: #f0fdfa;
-    }
+    .sug-btn:hover { border-color: var(--sc-teal); background: #f0fdfa; }
   </style>
 </head>
-<body style="background:#f5f7f8;">
-  <div class="bulk-wrap" id="appRoot">
-    <!-- Top Header -->
-    <div class="card" style="padding:12px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-      <div>
-        <h1 style="font-size:17px;margin:0;display:flex;align-items:center;gap:8px;">
-          Bulk Action Tool
-          <span class="badge badge-warn">Temporary</span>
-        </h1>
-        <div class="text-muted" id="storeMeta" style="font-size:11.5px;margin-top:2px;">Loading store data...</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span class="pill-stat">Listings: <strong id="cntTotal">0</strong></span>
-        <span class="pill-stat" id="pillPending">Unmapped BOM: <strong id="cntPending" style="color:var(--warning);">0</strong></span>
-        <span class="pill-stat">Selected: <strong id="cntSelected" style="color:var(--sc-teal-dark);">0</strong></span>
-        <button type="button" class="btn btn-xs" onclick="init(true)">↻ Sync</button>
-        <a href="catalog.html" class="btn btn-xs">← Catalog</a>
-      </div>
-    </div>
+<body>
+  <div class="app-shell" id="appShell">
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title">Bulk Actions</h1>
+          <span class="page-subtitle" id="storeMeta">BOM &amp; Master SKU mapping</span>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="btn btn-xs" onclick="init(true)">↻ Sync</button>
+          <a href="catalog.html" class="btn btn-xs">Catalog &amp; BOM</a>
+        </div>
+      </header>
 
-    <!-- Top Mode Switch Buttons -->
-    <div class="mode-tabs">
-      <button type="button" class="mode-btn active" id="tabBtnBom" onclick="switchMode('bom')">Bulk BOM (Fabric Mapping)</button>
-      <button type="button" class="mode-btn" id="tabBtnMap" onclick="switchMode('map')">Bulk Map (Master SKU &amp; Size)</button>
-    </div>
-
-    <div class="bulk-grid">
-      <!-- Left: Search, Filters & Listings Table -->
-      <section class="card" style="padding:12px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <input type="text" id="fSearch" class="inp" style="flex:1;min-width:190px;" placeholder="Common text search (title, variant, SKU, master SKU)..." />
-          <select id="fSize" class="sel hidden" style="min-width:125px;" title="Dynamic Size Count (Search + Status)">
-            <option value="all">All Sizes</option>
-          </select>
-          <select id="fStatus" class="sel" style="min-width:140px;"></select>
-          <button type="button" class="btn btn-xs" onclick="clearFilters()">Clear</button>
+      <div class="page-body scrollable" id="pageBody">
+        <div class="kpi-strip">
+          <div class="kpi-card"><span class="kpi-label">Total Listings</span><span class="kpi-val" id="cntTotal">0</span></div>
+          <div class="kpi-card"><span class="kpi-label" id="lblPending">Unmapped BOM</span><span class="kpi-val" id="cntPending" style="color:var(--warning);">0</span></div>
+          <div class="kpi-card"><span class="kpi-label">Matching Search</span><span class="kpi-val" id="cntShowing">0</span></div>
+          <div class="kpi-card"><span class="kpi-label">Selected</span><span class="kpi-val" id="cntSelected" style="color:var(--sc-teal-dark);">0</span></div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;font-size:11.5px;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-xs btn-primary" onclick="selectAllFiltered()">Select All Matching</button>
-            <button type="button" class="btn btn-xs" onclick="clearSelection()">Deselect All</button>
-          </div>
-          <div class="text-muted">Showing <strong id="cntShowing">0</strong> matching listings</div>
+        <div class="tabs-bar">
+          <button type="button" class="tab-btn active" id="tabBtnBom" onclick="switchMode('bom')">Bulk BOM (Fabric Mapping)</button>
+          <button type="button" class="tab-btn" id="tabBtnMap" onclick="switchMode('map')">Bulk Map (Master SKU &amp; Size)</button>
         </div>
 
-        <div class="bulk-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width:30px;"><input type="checkbox" id="chkAllHead" onchange="toggleHeadAll(this.checked)" /></th>
-                <th>Product / Variant</th>
-                <th>SKU</th>
-                <th id="colStatusHead">Current BOM</th>
-              </tr>
-            </thead>
-            <tbody id="tblBody">
-              <tr><td colspan="4" class="text-center text-muted" style="padding:24px;">Loading listings...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Right Panel: Bulk BOM -->
-      <section class="card side-panel" id="panelBom" style="padding:14px;">
-        <h2 style="font-size:14px;margin:0 0 4px;">Apply / Edit Fabric BOM</h2>
-        <p class="text-muted" style="font-size:11.5px;margin:0 0 12px;">
-          Saving will <strong>replace</strong> existing BOM lines on all checked listings (so you can also fix mistakes).
-        </p>
-
-        <div style="display:grid;grid-template-columns:1.5fr 1fr 0.8fr 28px;gap:6px;font-size:10.5px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">
-          <div>Fabric Name</div>
-          <div>Part Name</div>
-          <div>Avg / Pc</div>
-          <div></div>
-        </div>
-
-        <div id="bomRowsWrap"></div>
-
-        <button type="button" class="btn btn-xs" style="margin:4px 0 14px;" onclick="addBomLine()">+ Add Another Fabric</button>
-
-        <div style="border-top:1px solid var(--border-light);padding-top:12px;display:grid;gap:8px;">
-          <button type="button" id="btnApplyBom" class="btn btn-primary" style="width:100%;height:34px;font-size:12.5px;font-weight:600;" onclick="applyBulkBom()">
-            Save BOM for 0 Selected Listings
-          </button>
-          <button type="button" id="btnUnmapBom" class="btn btn-danger" style="width:100%;height:30px;font-size:11.5px;" onclick="unmapSelectedBom()">
-            Unmap BOM from Selected
-          </button>
-          <div id="progressBom" class="text-muted" style="font-size:11px;text-align:center;"></div>
-        </div>
-      </section>
-
-      <!-- Right Panel: Bulk Master SKU Map -->
-      <section class="card side-panel hidden" id="panelMap" style="padding:14px;">
-        <h2 style="font-size:14px;margin:0 0 4px;">Apply / Edit Master SKU</h2>
-        <p class="text-muted" style="font-size:11.5px;margin:0 0 10px;">
-          Search ke saath <strong>Size</strong> count live update hota hai. Existing Master SKU (with title) click karke select karein ya naya code type karein.
-        </p>
-
-        <div style="display:grid;gap:8px;margin-bottom:10px;">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master SKU Code *</label>
-              <button type="button" class="btn btn-xs" onclick="fillMasterFromFirstSelected()" title="Copy SKU &amp; Title from first checked listing">From 1st Selected</button>
+        <div class="bulk-grid">
+          <!-- Left: Search, Filters & Listings Table -->
+          <section class="card" style="padding:10px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <input type="text" id="fSearch" class="inp" style="flex:1;min-width:180px;" placeholder="Common text search (title, variant, SKU, master SKU)..." />
+              <select id="fSize" class="sel hidden" style="min-width:120px;" title="Dynamic Size Count (Search + Status)">
+                <option value="all">All Sizes</option>
+              </select>
+              <select id="fStatus" class="sel" style="min-width:130px;"></select>
+              <button type="button" class="btn btn-xs" onclick="clearFilters()">Clear</button>
             </div>
-            <input type="text" id="inpMasterSku" class="inp mono" style="width:100%;margin-top:4px;text-transform:uppercase;" placeholder="Type SKU or title to search..." oninput="renderMasterSuggestions()" onfocus="renderMasterSuggestions()" autocomplete="off" />
-          </div>
 
-          <div>
-            <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master Title</label>
-            <input type="text" id="inpMasterTitle" class="inp" style="width:100%;margin-top:4px;" placeholder="Auto-fills on suggestion click" />
-          </div>
-
-          <!-- Clickable Suggestions Box (Master SKU + Title) -->
-          <div style="border:1px solid var(--border-light);border-radius:6px;background:#f8fafc;padding:6px;">
-            <div style="font-size:10.5px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;display:flex;justify-content:space-between;">
-              <span>Existing Master SKU Suggestions</span>
-              <span id="sugCount">0</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:6px;flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-xs btn-primary" onclick="selectAllFiltered()">Select All Matching</button>
+                <button type="button" class="btn btn-xs" onclick="clearSelection()">Deselect All</button>
+              </div>
+              <span class="text-muted" style="font-size:11px;">Click row to check/uncheck</span>
             </div>
-            <div id="masterSugBox" style="max-height:185px;overflow-y:auto;display:grid;gap:4px;"></div>
-          </div>
-        </div>
 
-        <div style="border-top:1px solid var(--border-light);padding-top:12px;display:grid;gap:8px;">
-          <button type="button" id="btnApplyMap" class="btn btn-primary" style="width:100%;height:34px;font-size:12.5px;font-weight:600;" onclick="applyBulkMap()">
-            Link Master SKU for 0 Selected Listings
-          </button>
-          <button type="button" id="btnUnlinkMap" class="btn btn-danger" style="width:100%;height:30px;font-size:11.5px;" onclick="unlinkSelectedMap()">
-            Unlink Master SKU from Selected
-          </button>
-          <div id="progressMap" class="text-muted" style="font-size:11px;text-align:center;"></div>
+            <div class="bulk-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:28px;"><input type="checkbox" id="chkAllHead" onchange="toggleHeadAll(this.checked)" /></th>
+                    <th>Product / Variant</th>
+                    <th>SKU</th>
+                    <th id="colStatusHead">Current BOM</th>
+                  </tr>
+                </thead>
+                <tbody id="tblBody">
+                  <tr><td colspan="4" class="text-center text-muted" style="padding:24px;">Loading listings...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Right Panel: Bulk BOM -->
+          <section class="card side-panel" id="panelBom" style="padding:12px;">
+            <h2 style="font-size:13.5px;margin-bottom:4px;">Apply / Edit Fabric BOM</h2>
+            <p class="text-muted" style="font-size:11px;margin-bottom:10px;">
+              Saving will <strong>replace</strong> existing BOM lines on all checked listings.
+            </p>
+
+            <div style="display:grid;grid-template-columns:1.5fr 1fr 0.8fr 28px;gap:6px;font-size:10px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;">
+              <div>Fabric Name</div>
+              <div>Part Name</div>
+              <div>Avg / Pc</div>
+              <div></div>
+            </div>
+
+            <div id="bomRowsWrap"></div>
+
+            <button type="button" class="btn btn-xs" style="margin:2px 0 12px;" onclick="addBomLine()">+ Add Another Fabric</button>
+
+            <div style="border-top:1px solid var(--border-light);padding-top:10px;display:grid;gap:7px;">
+              <button type="button" id="btnApplyBom" class="btn btn-primary" style="width:100%;height:32px;" onclick="applyBulkBom()">
+                Save BOM for 0 Selected Listings
+              </button>
+              <button type="button" id="btnUnmapBom" class="btn btn-danger" style="width:100%;height:28px;" onclick="unmapSelectedBom()">
+                Unmap BOM from Selected
+              </button>
+              <div id="progressBom" class="text-muted" style="font-size:11px;text-align:center;"></div>
+            </div>
+          </section>
+
+          <!-- Right Panel: Bulk Master SKU Map -->
+          <section class="card side-panel hidden" id="panelMap" style="padding:12px;">
+            <h2 style="font-size:13.5px;margin-bottom:4px;">Apply / Edit Master SKU</h2>
+            <p class="text-muted" style="font-size:11px;margin-bottom:10px;">
+              Search ke saath <strong>Size</strong> count live update hota hai. Existing Master SKU click karke select karein ya naya code type karein.
+            </p>
+
+            <div style="display:grid;gap:8px;margin-bottom:10px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master SKU Code *</label>
+                  <button type="button" class="btn btn-xs" onclick="fillMasterFromFirstSelected()">From 1st Selected</button>
+                </div>
+                <input type="text" id="inpMasterSku" class="inp mono" style="width:100%;margin-top:4px;text-transform:uppercase;" placeholder="Type SKU or title to search..." oninput="renderMasterSuggestions()" onfocus="renderMasterSuggestions()" autocomplete="off" />
+              </div>
+
+              <div>
+                <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master Title</label>
+                <input type="text" id="inpMasterTitle" class="inp" style="width:100%;margin-top:4px;" placeholder="Auto-fills on suggestion click" />
+              </div>
+
+              <div style="border:1px solid var(--border-light);border-radius:6px;background:#f8fafc;padding:6px;">
+                <div style="font-size:10px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;display:flex;justify-content:space-between;">
+                  <span>EXISTING MASTER SKU SUGGESTIONS</span>
+                  <span id="sugCount">0</span>
+                </div>
+                <div id="masterSugBox" style="max-height:175px;overflow-y:auto;display:grid;gap:4px;"></div>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border-light);padding-top:10px;display:grid;gap:7px;">
+              <button type="button" id="btnApplyMap" class="btn btn-primary" style="width:100%;height:32px;" onclick="applyBulkMap()">
+                Link Master SKU for 0 Selected Listings
+              </button>
+              <button type="button" id="btnUnlinkMap" class="btn btn-danger" style="width:100%;height:28px;" onclick="unlinkSelectedMap()">
+                Unlink Master SKU from Selected
+              </button>
+              <div id="progressMap" class="text-muted" style="font-size:11px;text-align:center;"></div>
+            </div>
+          </section>
         </div>
-      </section>
-    </div>
+      </div>
+    </main>
   </div>
 
   <script src="config.js"></script>
   <script src="layout.js"></script>
   <script>
-    const session = KST.getSession ? KST.getSession() : null;
+    const session = KST.renderShell("bulk_action", { onSync: () => init(true) });
+
     let ws = null;
-    let mode = "bom"; // "bom" | "map"
+    let mode = "bom";
     let bomsByChId = {};
     let aliasByChId = {};
     let sizeByChId = {};
-    let masterCatalog = []; // [{ sku, title }]
+    let masterCatalog = [];
     let selectedIds = new Set();
     let bomLines = [{ fabric_name: "", part_name: "Main", avg_qty: "" }];
 
@@ -222,16 +201,12 @@
     }
 
     async function init(forceSync = false) {
-      if (!session) {
-        document.getElementById("appRoot").innerHTML =
-          '<div class="card" style="padding:24px;text-align:center;max-width:460px;margin:60px auto;"><h3>Not Logged In</h3><p class="text-muted">Please sign in first from index.html, then open bulk_action.html.</p><a href="index.html" class="btn btn-primary">Go to Login</a></div>';
-        return;
-      }
+      if (!session) return;
       try {
-        KST.showLoader("Loading listings, fabrics & master SKUs...");
         ws = await KST.loadWorkspace(forceSync);
-        if (!ws || ws.locked || String(ws.status || "").toLowerCase() !== "active") {
-          KST.renderPendingLock(document.getElementById("appRoot"), (ws && ws.store_domain) || session.store_domain);
+        if (!ws) return;
+        if (ws.locked || String(ws.status || "").toLowerCase() !== "active") {
+          KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
           return;
         }
         indexAll();
@@ -240,7 +215,7 @@
           bomLines[0].fabric_name = ws.fabrics[0].fabric_name;
         }
         document.getElementById("storeMeta").textContent =
-          `${ws.brand_name || "Store"} (${ws.store_domain}) • ${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs`;
+          `${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs`;
         renderBomLines();
         syncModeUi();
         populateSizeDropdown();
@@ -248,8 +223,6 @@
         renderTable();
       } catch (err) {
         KST.showToast(err.message || "Failed to load data.", "error");
-      } finally {
-        KST.hideLoader();
       }
     }
 
@@ -273,7 +246,6 @@
       return l.master_sku || (aliasByChId[l.channel_product_id] && aliasByChId[l.channel_product_id].master_sku) || "";
     }
 
-    // Build searchable Master SKU catalog with Titles
     function buildMasterCatalog() {
       const map = new Map();
       (ws.master_skus || []).forEach(m => {
@@ -285,16 +257,12 @@
         const sku = String(getMasterSkuOf(l) || "").trim().toUpperCase();
         if (!sku) return;
         const prev = map.get(sku);
-        if (!prev) {
-          map.set(sku, { sku, title: String(l.product_title || "").trim() });
-        } else if (!prev.title && l.product_title) {
-          prev.title = String(l.product_title).trim();
-        }
+        if (!prev) map.set(sku, { sku, title: String(l.product_title || "").trim() });
+        else if (!prev.title && l.product_title) prev.title = String(l.product_title).trim();
       });
       masterCatalog = Array.from(map.values()).sort((a, b) => a.sku.localeCompare(b.sku));
     }
 
-    // Dynamic Size Dropdown — counts ALWAYS reflect current Search + Status filter
     function populateSizeDropdown() {
       const q = (document.getElementById("fSearch").value || "").trim().toLowerCase();
       const st = document.getElementById("fStatus").value;
@@ -329,7 +297,6 @@
 
       sel.innerHTML = '<option value="all">All Sizes</option>' +
         sizes.map(s => `<option value="${KST.esc(s)}">${KST.esc(s)} (${counts[s]})</option>`).join("");
-
       sel.value = sizes.includes(prev) ? prev : "all";
     }
 
@@ -345,13 +312,9 @@
       let list = masterCatalog;
       if (typed) {
         const terms = typed.split(/\s+/).filter(Boolean);
-        list = list.filter(item => {
-          const hay = (item.sku + " " + item.title).toLowerCase();
-          return terms.every(t => hay.includes(t));
-        });
+        list = list.filter(item => terms.every(t => (item.sku + " " + item.title).toLowerCase().includes(t)));
       }
 
-      // Prioritize matching Size and Search keywords
       const scored = list.map(item => {
         let score = 0;
         const upSku = item.sku.toUpperCase();
@@ -359,9 +322,7 @@
         if (activeSize !== "ALL" && upSku.endsWith("-" + activeSize)) score += 6;
         else if (activeSize !== "ALL" && upSku.includes(activeSize)) score += 2;
         if (searchBox) {
-          searchBox.split(/\s+/).filter(Boolean).forEach(t => {
-            if (hay.includes(t)) score += 3;
-          });
+          searchBox.split(/\s+/).filter(Boolean).forEach(t => { if (hay.includes(t)) score += 3; });
         }
         return { item, score };
       }).sort((a, b) => b.score - a.score || a.item.sku.localeCompare(b.item.sku));
@@ -370,7 +331,7 @@
       if (cntEl) cntEl.textContent = scored.length;
 
       if (!top.length) {
-        box.innerHTML = '<div class="text-muted" style="font-size:11px;padding:6px;text-align:center;">No matching Master SKU found — type a new code above to create.</div>';
+        box.innerHTML = '<div class="text-muted" style="font-size:11px;padding:6px;text-align:center;">No matching Master SKU found — type a new code above.</div>';
         return;
       }
 
@@ -387,9 +348,7 @@
     function pickMasterSuggestion(sku) {
       const found = masterCatalog.find(x => x.sku === sku);
       document.getElementById("inpMasterSku").value = sku;
-      if (found && found.title) {
-        document.getElementById("inpMasterTitle").value = found.title;
-      }
+      if (found && found.title) document.getElementById("inpMasterTitle").value = found.title;
       KST.showToast(`Selected ${sku}`, "success");
     }
 
@@ -398,8 +357,7 @@
       if (!firstId) return KST.showToast("Select at least 1 listing first.", "error");
       const l = (ws.listings || []).find(x => x.channel_product_id === firstId);
       if (!l) return;
-      const skuVal = String(getMasterSkuOf(l) || l.sku || "").trim().toUpperCase();
-      document.getElementById("inpMasterSku").value = skuVal;
+      document.getElementById("inpMasterSku").value = String(getMasterSkuOf(l) || l.sku || "").trim().toUpperCase();
       document.getElementById("inpMasterTitle").value = String(l.product_title || "").trim();
       renderMasterSuggestions();
     }
@@ -426,17 +384,9 @@
 
       const stSel = document.getElementById("fStatus");
       if (mode === "bom") {
-        stSel.innerHTML = `
-          <option value="all">All Listings</option>
-          <option value="Unmapped" selected>Unmapped Only</option>
-          <option value="Mapped">Mapped Only</option>
-        `;
+        stSel.innerHTML = `<option value="all">All Listings</option><option value="Unmapped" selected>Unmapped Only</option><option value="Mapped">Mapped Only</option>`;
       } else {
-        stSel.innerHTML = `
-          <option value="all">All Listings</option>
-          <option value="Unlinked" selected>Unlinked Only</option>
-          <option value="Linked">Linked Only</option>
-        `;
+        stSel.innerHTML = `<option value="all">All Listings</option><option value="Unlinked" selected>Unlinked Only</option><option value="Linked">Linked Only</option>`;
       }
     }
 
@@ -470,10 +420,12 @@
 
       if (mode === "bom") {
         const unmapped = all.filter(l => (bomsByChId[l.channel_product_id] || []).length === 0 && l.mapping_status !== "Mapped").length;
-        document.getElementById("pillPending").innerHTML = `Unmapped BOM: <strong style="color:var(--warning);">${unmapped}</strong>`;
+        document.getElementById("lblPending").textContent = "Unmapped BOM";
+        document.getElementById("cntPending").textContent = unmapped;
       } else {
         const unlinked = all.filter(l => !getMasterSkuOf(l)).length;
-        document.getElementById("pillPending").innerHTML = `Unlinked SKU: <strong style="color:var(--warning);">${unlinked}</strong>`;
+        document.getElementById("lblPending").textContent = "Unlinked SKU";
+        document.getElementById("cntPending").textContent = unlinked;
       }
 
       const filtered = getFilteredListings();
@@ -498,13 +450,11 @@
         } else {
           const ms = getMasterSkuOf(l);
           const szTag = `<span class="badge badge-gray" style="margin-right:4px;">${KST.esc(sizeByChId[chId] || "—")}</span>`;
-          statusHtml = ms
-            ? `${szTag}<span class="badge badge-teal mono">${KST.esc(ms)}</span>`
-            : `${szTag}<span class="badge badge-warn">Unlinked</span>`;
+          statusHtml = ms ? `${szTag}<span class="badge badge-teal mono">${KST.esc(ms)}</span>` : `${szTag}<span class="badge badge-warn">Unlinked</span>`;
         }
 
         return `
-          <tr class="${chk ? "row-selected" : ""}" style="cursor:pointer;" onclick="toggleRow('${KST.esc(chId)}')">
+          <tr class="clickable ${chk ? "row-selected" : ""}" onclick="toggleRow('${KST.esc(chId)}')">
             <td onclick="event.stopPropagation()">
               <input type="checkbox" ${chk ? "checked" : ""} onchange="setRowSelected('${KST.esc(chId)}', this.checked)" />
             </td>
@@ -541,45 +491,18 @@
       }
     }
 
-    function setRowSelected(chId, checked) {
-      if (checked) selectedIds.add(chId); else selectedIds.delete(chId);
-      renderTable();
-    }
-
-    function toggleRow(chId) {
-      if (selectedIds.has(chId)) selectedIds.delete(chId); else selectedIds.add(chId);
-      renderTable();
-    }
-
-    function toggleHeadAll(checked) {
-      getFilteredListings().forEach(l => {
-        if (checked) selectedIds.add(l.channel_product_id);
-        else selectedIds.delete(l.channel_product_id);
-      });
-      renderTable();
-    }
-
-    function selectAllFiltered() {
-      getFilteredListings().forEach(l => selectedIds.add(l.channel_product_id));
-      renderTable();
-    }
-
-    function clearSelection() {
-      selectedIds.clear();
-      renderTable();
-    }
-
+    function setRowSelected(chId, checked) { if (checked) selectedIds.add(chId); else selectedIds.delete(chId); renderTable(); }
+    function toggleRow(chId) { if (selectedIds.has(chId)) selectedIds.delete(chId); else selectedIds.add(chId); renderTable(); }
+    function toggleHeadAll(checked) { getFilteredListings().forEach(l => { if (checked) selectedIds.add(l.channel_product_id); else selectedIds.delete(l.channel_product_id); }); renderTable(); }
+    function selectAllFiltered() { getFilteredListings().forEach(l => selectedIds.add(l.channel_product_id)); renderTable(); }
+    function clearSelection() { selectedIds.clear(); renderTable(); }
     function clearFilters() {
       document.getElementById("fSearch").value = "";
       document.getElementById("fSize").value = "all";
-      if (mode === "map") {
-        populateSizeDropdown();
-        renderMasterSuggestions();
-      }
+      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
       renderTable();
     }
 
-    // --- BULK BOM FUNCTIONS ---
     function syncBomInputs() {
       bomLines = bomLines.map((r, i) => ({
         fabric_name: (document.getElementById(`blFab_${i}`) || {}).value || r.fabric_name,
@@ -589,10 +512,7 @@
     }
 
     function renderBomLines() {
-      const fabOpts = (ws.fabrics || [])
-        .map(f => `<option value="${KST.esc(f.fabric_name)}">${KST.esc(f.fabric_name)}</option>`)
-        .join("");
-
+      const fabOpts = (ws.fabrics || []).map(f => `<option value="${KST.esc(f.fabric_name)}">${KST.esc(f.fabric_name)}</option>`).join("");
       document.getElementById("bomRowsWrap").innerHTML = bomLines.map((r, i) => `
         <div class="bom-line">
           <select id="blFab_${i}" class="sel" style="width:100%;">${fabOpts}</select>
@@ -601,25 +521,16 @@
           ${bomLines.length > 1 ? `<button type="button" class="btn btn-xs btn-danger" style="padding:0 6px;height:28px;" onclick="removeBomLine(${i})">×</button>` : '<div></div>'}
         </div>
       `).join("");
-
-      bomLines.forEach((r, i) => {
-        const sel = document.getElementById(`blFab_${i}`);
-        if (sel && r.fabric_name) sel.value = r.fabric_name;
-      });
+      bomLines.forEach((r, i) => { const sel = document.getElementById(`blFab_${i}`); if (sel && r.fabric_name) sel.value = r.fabric_name; });
     }
 
     function addBomLine() {
       syncBomInputs();
-      const nextFab = (ws.fabrics && ws.fabrics[0] && ws.fabrics[0].fabric_name) || "";
-      bomLines.push({ fabric_name: nextFab, part_name: "Dupatta", avg_qty: "" });
+      bomLines.push({ fabric_name: (ws.fabrics && ws.fabrics[0] && ws.fabrics[0].fabric_name) || "", part_name: "Dupatta", avg_qty: "" });
       renderBomLines();
     }
 
-    function removeBomLine(idx) {
-      syncBomInputs();
-      bomLines.splice(idx, 1);
-      renderBomLines();
-    }
+    function removeBomLine(idx) { syncBomInputs(); bomLines.splice(idx, 1); renderBomLines(); }
 
     async function applyBulkBom() {
       syncBomInputs();
@@ -633,7 +544,6 @@
 
       const listingMap = {};
       (ws.listings || []).forEach(l => { listingMap[l.channel_product_id] = l; });
-
       const BATCH_SIZE = 25;
       const totalBatches = Math.ceil(ids.length / BATCH_SIZE);
       const noteEl = document.getElementById("progressBom");
@@ -646,13 +556,7 @@
             const l = listingMap[chId];
             if (!l) return;
             validLines.forEach(vl => {
-              rows.push({
-                channel_product_id: chId,
-                sku: l.sku || "",
-                fabric_name: vl.fabric_name,
-                part_name: (vl.part_name || "Main").trim(),
-                avg_qty: parseFloat(vl.avg_qty)
-              });
+              rows.push({ channel_product_id: chId, sku: l.sku || "", fabric_name: vl.fabric_name, part_name: (vl.part_name || "Main").trim(), avg_qty: parseFloat(vl.avg_qty) });
             });
           });
           noteEl.textContent = `Saving batch ${b + 1}/${totalBatches}...`;
@@ -676,7 +580,6 @@
       const ids = Array.from(selectedIds);
       if (!ids.length) return;
       if (!confirm(`Remove (unmap) Fabric BOM from ${ids.length} selected listing(s)?`)) return;
-
       const noteEl = document.getElementById("progressBom");
       try {
         for (let i = 0; i < ids.length; i++) {
@@ -697,15 +600,13 @@
       }
     }
 
-    // --- BULK MASTER SKU MAP FUNCTIONS ---
     async function applyBulkMap() {
       const masterSku = document.getElementById("inpMasterSku").value.trim().toUpperCase();
       const customTitle = document.getElementById("inpMasterTitle").value.trim();
       if (!masterSku) return KST.showToast("Please enter a Master SKU code.", "error");
       const ids = Array.from(selectedIds);
       if (!ids.length) return KST.showToast("Select at least 1 listing.", "error");
-
-      if (!confirm(`Link ${ids.length} selected listing(s) to Master SKU "${masterSku}"? Any previous Master SKU on these listings will be replaced.`)) return;
+      if (!confirm(`Link ${ids.length} selected listing(s) to Master SKU "${masterSku}"?`)) return;
 
       const listingMap = {};
       (ws.listings || []).forEach(l => { listingMap[l.channel_product_id] = l; });
@@ -743,7 +644,6 @@
       const ids = Array.from(selectedIds);
       if (!ids.length) return;
       if (!confirm(`Unlink Master SKU from ${ids.length} selected listing(s)?`)) return;
-
       const noteEl = document.getElementById("progressMap");
       try {
         for (let i = 0; i < ids.length; i++) {
@@ -764,19 +664,12 @@
       }
     }
 
-    // Dynamic Listeners
     document.getElementById("fSearch").addEventListener("input", () => {
-      if (mode === "map") {
-        populateSizeDropdown();
-        renderMasterSuggestions();
-      }
+      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
       renderTable();
     });
     document.getElementById("fStatus").addEventListener("change", () => {
-      if (mode === "map") {
-        populateSizeDropdown();
-        renderMasterSuggestions();
-      }
+      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
       renderTable();
     });
     document.getElementById("fSize").addEventListener("change", () => {
