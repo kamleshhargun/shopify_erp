@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RTO Reconcile — Kone Soft Tech ERP</title>
+  <title>Boxd Reconciliation — Kone Soft Tech ERP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,24 +14,41 @@
     <main class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="page-title">RTO Reconcile</h1>
-          <span class="page-subtitle" id="subMeta">Boxd live status &amp; return reconciliation</span>
+          <h1 class="page-title">Boxd Reconciliation</h1>
+          <span class="page-subtitle" id="subMeta">Shopify AWBs matched strictly with Boxd live events &amp; physical scans</span>
         </div>
         <div class="topbar-right">
-          <button type="button" class="btn btn-primary" onclick="openBulkAwbModal()">+ Bulk AWB Input</button>
-          <button type="button" class="btn btn-amber" onclick="exportRtoCsv()">Export CSV</button>
+          <button type="button" class="btn btn-primary" onclick="openBulkPickupModal()">+ Bulk Pickup</button>
+          <button type="button" class="btn btn-success" onclick="openBulkRtoModal()">+ Bulk RTO Received</button>
+          <button type="button" class="btn btn-amber" onclick="exportBoxdCsv()">Export CSV</button>
         </div>
       </header>
 
       <div class="page-body" id="pageBody">
         <section class="kpi-strip" id="kpiStrip"></section>
-        <nav class="tabs-bar" id="rtoTabs"></nav>
+        <nav class="tabs-bar" id="boxdTabs"></nav>
 
         <section class="card card-flex">
           <div class="toolbar">
-            <input type="text" id="fSearch" class="inp" style="flex:1;min-width:210px;" placeholder="Search AWB, Order #, Customer, Phone, Status, Location (/)" />
+            <input type="text" id="fSearch" class="inp" style="flex:1;min-width:190px;" placeholder="Search AWB, Order #, Customer, Phone, Status, Location (/)" />
+
+            <select id="fEvent" class="sel hidden" onchange="onEventFilterChange()">
+              <option value="all">All Live Events</option>
+              <option value="in_transit">In Transit</option>
+              <option value="ofd">OFD (Out for Delivery)</option>
+              <option value="ndr">NDR / Undelivered</option>
+              <option value="other">Other / Unmapped</option>
+              <option value="picked_no_event">Picked Up (No Boxd Event)</option>
+            </select>
+
+            <input type="date" id="fPickupDate" class="inp hidden" onchange="onPickupDateChange()" title="Filter by pickup date" />
+            <button type="button" id="btnTodayPickup" class="btn btn-xs hidden" onclick="setPickupDateToday()">Today</button>
+            <button type="button" id="btnAllPickup" class="btn btn-xs hidden" onclick="setPickupDateAll()">All Dates</button>
+
             <button type="button" class="btn btn-xs" onclick="clearSearch()">Clear</button>
           </div>
+
+          <div class="chips-row hidden" id="pickupSummaryRow"></div>
 
           <div class="table-scroll">
             <table class="data-table">
@@ -40,10 +57,10 @@
                   <th>Order # &amp; Date</th>
                   <th>AWB Number</th>
                   <th>Customer</th>
-                  <th>Live Boxd Status</th>
+                  <th>Boxd Live Status</th>
                   <th>Location / Remarks</th>
                   <th class="text-right">Amount / Pay</th>
-                  <th>Updated</th>
+                  <th>Picked / Updated</th>
                 </tr>
               </thead>
               <tbody id="tblBody">
@@ -52,7 +69,7 @@
             </table>
           </div>
 
-          <div class="pagination-bar" id="rtoPagination"></div>
+          <div class="pagination-bar" id="boxdPagination"></div>
         </section>
       </div>
     </main>
@@ -64,19 +81,44 @@
     const session = KST.renderShell("rto", { onSync: () => init(true) });
 
     const TABS = [
-      { id: "fulfilled", label: "Fulfilled (Live)" },
-      { id: "return", label: "RTO Pending" },
+      { id: "ready", label: "Ready / Awaited" },
+      { id: "picked_today", label: "Picked Up" },
+      { id: "live", label: "Live Status" },
+      { id: "delivered", label: "Delivered" },
+      { id: "rto_pending", label: "RTO Pending" },
       { id: "rto_received", label: "RTO Received" }
     ];
 
     let ws = null;
-    let activeTab = "return";
+    let activeTab = "ready";
+    let activeEventFilter = "all";
+    let selectedPickupDate = ""; // YYYY-MM-DD in IST, or "ALL"
     let currentPage = 1;
     let pageSize = KST.getPreferredPageSize();
     let itemsByOrder = {};
 
+    function getIstDateKey(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
+    }
+
+    function getTodayIstKey() {
+      return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    }
+
+    function formatShortIstDate(dateKey) {
+      if (!dateKey) return "";
+      const parts = dateKey.split("-");
+      if (parts.length !== 3) return dateKey;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+    }
+
     async function init(forceSync = false) {
       if (!session) return;
+      if (!selectedPickupDate) selectedPickupDate = getTodayIstKey();
       try {
         ws = await KST.loadWorkspace(forceSync);
         if (!ws) return;
@@ -91,7 +133,7 @@
         });
         renderAll();
       } catch (err) {
-        KST.showToast(err.message || "Failed to load RTO data.", "error");
+        KST.showToast(err.message || "Failed to load Boxd data.", "error");
       }
     }
 
@@ -100,44 +142,150 @@
       return (items[0] && items[0].order_number) || ("#" + o.order_id);
     }
 
+    function hasAwb(o) {
+      return String(o.awb_number || "").trim() !== "";
+    }
+
+    function getBoxdText(o) {
+      return String(o.boxd_status || "").trim();
+    }
+
+    function isBoxdRto(o) {
+      const rtoFlag = String(o.boxd_rto_status || "").trim().toLowerCase();
+      const txt = getBoxdText(o).toLowerCase();
+      return (
+        rtoFlag === "y" ||
+        rtoFlag === "yes" ||
+        rtoFlag === "true" ||
+        rtoFlag === "1" ||
+        txt.includes("rto") ||
+        o.erp_stage === "return"
+      );
+    }
+
+    function isBoxdDelivered(o) {
+      if (isBoxdRto(o)) return false;
+      const txt = getBoxdText(o).toLowerCase();
+      return txt.includes("delivered") && !txt.includes("undelivered");
+    }
+
+    function getLiveEventBucket(o) {
+      const txt = getBoxdText(o).toLowerCase();
+      if (!txt) return "picked_no_event";
+      if (txt.includes("ofd") || txt.includes("out for delivery") || txt.includes("out_for_delivery")) return "ofd";
+      if (txt.includes("ndr") || txt.includes("undelivered") || txt.includes("attempt") || txt.includes("failed")) return "ndr";
+      if (txt.includes("transit") || txt.includes("manifest") || txt.includes("picked") || txt.includes("dispatch") || txt.includes("shipped")) return "in_transit";
+      return "other";
+    }
+
+    function classifyOrder(o) {
+      if (o.rto_received || o.erp_stage === "rto_received") return "rto_received";
+      if (o.erp_stage === "cancelled") return null;
+      if (!hasAwb(o)) return null;
+
+      if (isBoxdRto(o)) return "rto_pending";
+      if (isBoxdDelivered(o)) return "delivered";
+
+      const todayKey = getTodayIstKey();
+      const pickedKey = getIstDateKey(o.boxd_picked_at);
+      if (pickedKey && pickedKey === todayKey) return "picked_today";
+
+      if (getBoxdText(o) !== "" || Boolean(o.boxd_picked_at)) return "live";
+      if (o.erp_stage === "fulfilled") return "ready";
+      return null;
+    }
+
+    function getDailyPickupCounts() {
+      const counts = {};
+      (ws.orders || []).forEach(o => {
+        if (!o.boxd_picked_at) return;
+        const k = getIstDateKey(o.boxd_picked_at);
+        if (!k) return;
+        counts[k] = (counts[k] || 0) + 1;
+      });
+      return counts;
+    }
+
     function getOrdersForTab(tabId) {
       const all = ws.orders || [];
-      if (tabId === "fulfilled") {
-        // Only Fulfilled orders that have an AWB number
-        return all.filter(o => o.erp_stage === "fulfilled" && String(o.awb_number || "").trim() !== "");
+      if (tabId === "picked_today") {
+        // Daily Pickup view: filter all orders that have boxd_picked_at by selected date (or ALL)
+        return all.filter(o => {
+          if (!o.boxd_picked_at) return false;
+          if (selectedPickupDate === "ALL") return true;
+          return getIstDateKey(o.boxd_picked_at) === selectedPickupDate;
+        });
       }
-      if (tabId === "return") return all.filter(o => o.erp_stage === "return");
-      if (tabId === "rto_received") return all.filter(o => o.erp_stage === "rto_received");
-      return [];
+      return all.filter(o => classifyOrder(o) === tabId);
     }
 
     function getFilteredOrders() {
       const q = (document.getElementById("fSearch").value || "").trim().toLowerCase();
       return getOrdersForTab(activeTab).filter(o => {
+        if (activeTab === "live" && activeEventFilter !== "all") {
+          if (getLiveEventBucket(o) !== activeEventFilter) return false;
+        }
         if (!q) return true;
         const c = KST.getCustomerInfo(o);
-        const hay = `${getOrderNumber(o)} ${o.order_id} ${o.awb_number || ""} ${c.name} ${c.phone} ${c.city} ${o.boxd_status || o.shipment_status || ""} ${o.boxd_location || ""} ${o.boxd_remarks || ""}`.toLowerCase();
+        const hay = `${getOrderNumber(o)} ${o.order_id} ${o.awb_number || ""} ${c.name} ${c.phone} ${c.city} ${o.boxd_status || ""} ${o.shipment_status || ""} ${o.boxd_location || ""} ${o.boxd_remarks || ""}`.toLowerCase();
         return hay.includes(q);
       });
     }
 
     function renderAll() {
-      const fulCnt = getOrdersForTab("fulfilled").length;
-      const pendCnt = getOrdersForTab("return").length;
-      const recCnt = getOrdersForTab("rto_received").length;
+      const all = ws.orders || [];
+      const counts = { ready: 0, picked_today: 0, live: 0, delivered: 0, rto_pending: 0, rto_received: 0 };
+      all.forEach(o => {
+        const b = classifyOrder(o);
+        if (b && counts[b] !== undefined) counts[b]++;
+      });
 
-      document.getElementById("subMeta").textContent = `${fulCnt} live • ${pendCnt} RTO pending • ${recCnt} received`;
+      const todayKey = getTodayIstKey();
+      const dailyCounts = getDailyPickupCounts();
+      const todayPickupCnt = dailyCounts[todayKey] || 0;
+
+      document.getElementById("subMeta").textContent =
+        `${counts.ready} ready • ${todayPickupCnt} picked today • ${counts.live} live • ${counts.rto_pending} RTO pending`;
 
       document.getElementById("kpiStrip").innerHTML = `
-        <div class="kpi-card"><span class="kpi-label">Fulfilled (With AWB)</span><span class="kpi-val" style="color:var(--info);">${fulCnt}</span><span class="kpi-sub">Tracked via Boxd</span></div>
-        <div class="kpi-card"><span class="kpi-label">RTO Pending</span><span class="kpi-val" style="color:var(--danger);">${pendCnt}</span><span class="kpi-sub">Awaiting warehouse scan</span></div>
-        <div class="kpi-card"><span class="kpi-label">RTO Received</span><span class="kpi-val" style="color:var(--success);">${recCnt}</span><span class="kpi-sub">Reconciled</span></div>
+        <div class="kpi-card"><span class="kpi-label">Ready / Awaited</span><span class="kpi-val">${counts.ready}</span><span class="kpi-sub">AWB assigned</span></div>
+        <div class="kpi-card"><span class="kpi-label">Picked Up (Today)</span><span class="kpi-val" style="color:var(--sc-teal);">${todayPickupCnt}</span><span class="kpi-sub">${formatShortIstDate(todayKey)}</span></div>
+        <div class="kpi-card"><span class="kpi-label">Live Status</span><span class="kpi-val" style="color:var(--info);">${counts.live}</span><span class="kpi-sub">Transit / OFD / NDR</span></div>
+        <div class="kpi-card"><span class="kpi-label">Delivered</span><span class="kpi-val" style="color:var(--success);">${counts.delivered}</span><span class="kpi-sub">Via Boxd webhook</span></div>
+        <div class="kpi-card"><span class="kpi-label">RTO Pending</span><span class="kpi-val" style="color:var(--danger);">${counts.rto_pending}</span><span class="kpi-sub">Awaiting scan</span></div>
+        <div class="kpi-card"><span class="kpi-label">RTO Received</span><span class="kpi-val" style="color:var(--success);">${counts.rto_received}</span><span class="kpi-sub">Reconciled</span></div>
       `;
 
-      document.getElementById("rtoTabs").innerHTML = TABS.map(t => {
-        const cnt = getOrdersForTab(t.id).length;
+      document.getElementById("boxdTabs").innerHTML = TABS.map(t => {
+        const cnt = t.id === "picked_today" ? todayPickupCnt : counts[t.id];
         return `<button type="button" class="tab-btn ${activeTab === t.id ? "active" : ""}" onclick="switchTab('${t.id}')">${KST.esc(t.label)}<span class="tab-cnt">${cnt}</span></button>`;
       }).join("");
+
+      // Toggle contextual toolbar filters
+      const fEvent = document.getElementById("fEvent");
+      const fDate = document.getElementById("fPickupDate");
+      const btnToday = document.getElementById("btnTodayPickup");
+      const btnAll = document.getElementById("btnAllPickup");
+      const summaryRow = document.getElementById("pickupSummaryRow");
+
+      fEvent.classList.toggle("hidden", activeTab !== "live");
+      fDate.classList.toggle("hidden", activeTab !== "picked_today");
+      btnToday.classList.toggle("hidden", activeTab !== "picked_today");
+      btnAll.classList.toggle("hidden", activeTab !== "picked_today");
+      summaryRow.classList.toggle("hidden", activeTab !== "picked_today");
+
+      if (activeTab === "picked_today") {
+        fDate.value = selectedPickupDate === "ALL" ? "" : selectedPickupDate;
+        const sortedDates = Object.keys(dailyCounts).sort().reverse().slice(0, 7);
+        if (!sortedDates.length) {
+          summaryRow.innerHTML = `<span class="text-muted">Abhi tak koi physical pickup scan nahi hua hai. Upar <strong>+ Bulk Pickup</strong> se scan karein.</span>`;
+        } else {
+          summaryRow.innerHTML = `<span class="text-muted fw-600">Daily Pickup:</span>` + sortedDates.map(dk => {
+            const isSel = selectedPickupDate === dk;
+            return `<span class="chip" style="cursor:pointer;${isSel ? "background:var(--sc-teal);color:#fff;border-color:var(--sc-teal-dark);" : ""}" onclick="selectPickupChip('${dk}')">${formatShortIstDate(dk)}: ${dailyCounts[dk]}</span>`;
+          }).join("");
+        }
+      }
 
       renderTable();
     }
@@ -145,21 +293,66 @@
     function switchTab(tabId) {
       activeTab = tabId;
       currentPage = 1;
+      if (tabId === "picked_today" && !selectedPickupDate) selectedPickupDate = getTodayIstKey();
+      renderAll();
+    }
+
+    function onEventFilterChange() {
+      activeEventFilter = document.getElementById("fEvent").value || "all";
+      currentPage = 1;
+      renderTable();
+    }
+
+    function onPickupDateChange() {
+      const val = document.getElementById("fPickupDate").value;
+      selectedPickupDate = val || "ALL";
+      currentPage = 1;
+      renderAll();
+    }
+
+    function selectPickupChip(dk) {
+      selectedPickupDate = dk;
+      currentPage = 1;
+      renderAll();
+    }
+
+    function setPickupDateToday() {
+      selectedPickupDate = getTodayIstKey();
+      currentPage = 1;
+      renderAll();
+    }
+
+    function setPickupDateAll() {
+      selectedPickupDate = "ALL";
+      currentPage = 1;
       renderAll();
     }
 
     function clearSearch() {
       document.getElementById("fSearch").value = "";
+      if (activeTab === "live") {
+        activeEventFilter = "all";
+        document.getElementById("fEvent").value = "all";
+      }
       currentPage = 1;
       renderTable();
     }
 
     function renderStatusBadge(o) {
-      const txt = String(o.boxd_status || o.shipment_status || "").trim();
-      const isRto = String(o.boxd_rto_status || "").toLowerCase() === "y" || /rto/i.test(txt) || o.erp_stage === "return";
-      if (!txt) return '<span class="badge badge-gray">No Update Yet</span>';
-      if (o.erp_stage === "rto_received") return `<span class="badge badge-ok">${KST.esc(txt)}</span>`;
-      if (isRto) return `<span class="badge badge-danger">${KST.esc(txt)}</span>`;
+      const txt = getBoxdText(o);
+      if (o.rto_received || o.erp_stage === "rto_received") {
+        return `<span class="badge badge-ok">${KST.esc(txt || "RTO Received")}</span>`;
+      }
+      if (!txt) {
+        return o.boxd_picked_at
+          ? '<span class="badge badge-teal">Picked Up (Awaiting Event)</span>'
+          : '<span class="badge badge-gray">No Boxd Update Yet</span>';
+      }
+      if (isBoxdRto(o)) return `<span class="badge badge-danger">${KST.esc(txt)}</span>`;
+      if (isBoxdDelivered(o)) return `<span class="badge badge-ok">${KST.esc(txt)}</span>`;
+      const bucket = getLiveEventBucket(o);
+      if (bucket === "ndr") return `<span class="badge badge-warn">${KST.esc(txt)}</span>`;
+      if (bucket === "ofd") return `<span class="badge badge-teal">${KST.esc(txt)}</span>`;
       return `<span class="badge badge-info">${KST.esc(txt)}</span>`;
     }
 
@@ -171,12 +364,13 @@
 
       const tbody = document.getElementById("tblBody");
       if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No shipments in this tab match your search.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No shipments in this tab match your filters.</td></tr>';
       } else {
         tbody.innerHTML = slice.map(o => {
           const c = KST.getCustomerInfo(o);
           const safeId = KST.esc(o.order_id);
-          const upd = o.boxd_updated_at || o.rto_received_at || o.shopify_updated_at || "";
+          const upd = o.boxd_updated_at || o.rto_received_at || "";
+          const picked = o.boxd_picked_at ? KST.formatIST(o.boxd_picked_at, true) : "";
           return `
             <tr class="clickable" onclick="openShipmentDrawer('${safeId}')">
               <td style="white-space:nowrap;">
@@ -191,19 +385,22 @@
               <td>${renderStatusBadge(o)}</td>
               <td style="font-size:11px;max-width:220px;">
                 <div>${KST.esc(o.boxd_location || "—")}</div>
-                ${o.boxd_remarks ? `<div class="text-muted" style="font-size:10px;">\${KST.esc(o.boxd_remarks)}</div>` : ""}
+                ${o.boxd_remarks ? `<div class="text-muted" style="font-size:10px;">${KST.esc(o.boxd_remarks)}</div>` : ""}
               </td>
               <td class="text-right" style="white-space:nowrap;">
                 <div class="fw-700">${KST.formatCurrency(o.total_price)}</div>
                 <span class="badge ${o.payment_mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(o.payment_mode || "Prepaid")}</span>
               </td>
-              <td class="text-muted" style="font-size:10.5px;white-space:nowrap;">${upd ? KST.formatIST(upd, false) : "—"}</td>
+              <td class="text-muted" style="font-size:10.5px;white-space:nowrap;">
+                ${picked ? `<div style="color:var(--sc-teal-dark);font-weight:600;">P: ${KST.esc(picked)}</div>` : ""}
+                <div>${upd ? KST.formatIST(upd, false) : "—"}</div>
+              </td>
             </tr>
           `;
         }).join("");
       }
 
-      KST.renderPaginationBar("rtoPagination", list.length, currentPage, pageSize,
+      KST.renderPaginationBar("boxdPagination", list.length, currentPage, pageSize,
         (pg) => { currentPage = pg; renderTable(); },
         (sz) => { pageSize = sz; currentPage = 1; renderTable(); }
       );
@@ -224,14 +421,16 @@
 
       const html = `
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-          <span class="badge badge-gray">${KST.esc(o.erp_stage)}</span>
+          <span class="badge badge-gray">Shopify: ${KST.esc(o.erp_stage)}</span>
           ${renderStatusBadge(o)}
         </div>
         <div style="border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-bottom:12px;background:#f8fafc;font-size:11.5px;line-height:1.55;">
           <div><strong>AWB:</strong> <span class="mono">${KST.esc(o.awb_number || "—")}</span></div>
+          <div><strong>Physical Pickup:</strong> ${o.boxd_picked_at ? KST.formatIST(o.boxd_picked_at, false) : "Not scanned yet"}</div>
           <div><strong>Boxd Location:</strong> ${KST.esc(o.boxd_location || "—")}</div>
           <div><strong>Boxd Remarks:</strong> ${KST.esc(o.boxd_remarks || "—")}</div>
           <div><strong>Last Boxd Update:</strong> ${o.boxd_updated_at ? KST.formatIST(o.boxd_updated_at, false) : "—"}</div>
+          <div><strong>RTO Received At:</strong> ${o.rto_received_at ? KST.formatIST(o.rto_received_at, false) : "—"}</div>
         </div>
         <div style="border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-bottom:12px;font-size:11.5px;">
           <div class="fw-700">${KST.esc(c.name)}</div>
@@ -243,29 +442,99 @@
       KST.openDrawer(`Shipment ${getOrderNumber(o)}`, html);
     }
 
-    function openBulkAwbModal() {
-      const prev = document.getElementById("bulkAwbModal");
+    function openBulkPickupModal() {
+      const prev = document.getElementById("bulkPickupModal");
       if (prev) prev.remove();
 
       const wrap = document.createElement("div");
-      wrap.id = "bulkAwbModal";
+      wrap.id = "bulkPickupModal";
       wrap.className = "kst-modal-backdrop";
       wrap.innerHTML = `
         <div class="kst-modal" style="max-width:480px;">
           <div class="kst-modal-head">
-            <span>Bulk RTO AWB Input</span>
+            <span>Bulk Physical Pickup Scan</span>
+            <button type="button" class="btn btn-xs" id="bpClose">✕</button>
+          </div>
+          <div class="kst-modal-body">
+            <p class="text-muted" style="margin-bottom:8px;font-size:11.5px;">
+              Courier pickup ke time AWBs scan/paste karein (har line me 1, ya comma/space se). Aaj ki pickup date lock ho jayegi aur ye orders <strong>Picked Up</strong> tab me dikhenge.
+            </p>
+            <textarea id="bpInput" class="inp mono" rows="7" style="width:100%;height:auto;padding:8px;resize:vertical;" placeholder="BD0123456789&#10;BD0123456790&#10;BD0123456791"></textarea>
+            <div id="bpResult" style="margin-top:10px;font-size:11.5px;"></div>
+          </div>
+          <div class="kst-modal-foot">
+            <button type="button" class="btn" id="bpCancel">Close</button>
+            <button type="button" class="btn btn-primary" id="bpSubmit">Verify &amp; Mark Picked Up</button>
+          </div>
+        </div>
+      `;
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      document.body.appendChild(wrap);
+      wrap.querySelector("#bpClose").onclick = () => wrap.remove();
+      wrap.querySelector("#bpCancel").onclick = () => wrap.remove();
+
+      wrap.querySelector("#bpSubmit").onclick = async () => {
+        const raw = document.getElementById("bpInput").value || "";
+        const awbs = Array.from(new Set(raw.split(/[\r\n,;\s]+/).map(x => x.trim()).filter(Boolean)));
+        if (!awbs.length) return KST.showToast("Please paste at least 1 AWB number.", "error");
+
+        KST.showLoader(`Checking ${awbs.length} AWB(s)...`);
+        try {
+          const res = await KST.apiCall({ action: "bulk_pickup_awbs", awbs });
+          if (!res || !res.success) throw new Error((res && res.message) || "Bulk pickup failed.");
+
+          const picked = res.picked || [];
+          const already = res.already_picked || [];
+          const skipped = res.skipped_status || [];
+          const dup = res.duplicate_awb || [];
+          const notFound = res.not_found || [];
+
+          document.getElementById("bpResult").innerHTML = `
+            <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;line-height:1.6;">
+              <div style="color:var(--success);"><strong>Marked Picked Up:</strong> ${picked.length}</div>
+              <div><strong>Already Picked Up:</strong> ${already.length}</div>
+              ${skipped.length ? `<div style="color:var(--warning);"><strong>Skipped (Closed/Cancelled):</strong> ${skipped.length} <span class="mono">(${KST.esc(skipped.slice(0, 6).join(", "))}${skipped.length > 6 ? "..." : ""})</span></div>` : ""}
+              ${dup.length ? `<div style="color:var(--danger);"><strong>Duplicate AWB (Skipped):</strong> ${dup.length} <span class="mono">(${KST.esc(dup.slice(0, 6).join(", "))})</span></div>` : ""}
+              <div style="color:var(--danger);"><strong>Not Found in Store:</strong> ${notFound.length}${notFound.length ? ` <span class="mono">(${KST.esc(notFound.slice(0, 8).join(", "))}${notFound.length > 8 ? "..." : ""})</span>` : ""}</div>
+            </div>
+          `;
+          KST.showToast(res.message || `Marked ${picked.length} AWB(s) as Picked Up.`, "success");
+          if (picked.length > 0) {
+            selectedPickupDate = getTodayIstKey();
+            activeTab = "picked_today";
+            await init(true);
+          }
+        } catch (err) {
+          KST.showToast(err.message, "error");
+        } finally {
+          KST.hideLoader();
+        }
+      };
+    }
+
+    function openBulkRtoModal() {
+      const prev = document.getElementById("bulkRtoModal");
+      if (prev) prev.remove();
+
+      const wrap = document.createElement("div");
+      wrap.id = "bulkRtoModal";
+      wrap.className = "kst-modal-backdrop";
+      wrap.innerHTML = `
+        <div class="kst-modal" style="max-width:480px;">
+          <div class="kst-modal-head">
+            <span>Bulk RTO Received Scan</span>
             <button type="button" class="btn btn-xs" id="baClose">✕</button>
           </div>
           <div class="kst-modal-body">
             <p class="text-muted" style="margin-bottom:8px;font-size:11.5px;">
-              AWB numbers paste karein (har line me 1, ya comma/space se separate). Jo AWBs <strong>RTO Pending</strong> tab me hain, wo automatically <strong>RTO Received</strong> me shift ho jayenge.
+              Warehouse me received RTO AWBs paste karein (har line me 1, ya comma/space se). Eligible AWBs seedha <strong>RTO Received</strong> me shift ho jayenge.
             </p>
             <textarea id="baInput" class="inp mono" rows="7" style="width:100%;height:auto;padding:8px;resize:vertical;" placeholder="BD0123456789&#10;BD0123456790&#10;BD0123456791"></textarea>
             <div id="baResult" style="margin-top:10px;font-size:11.5px;"></div>
           </div>
           <div class="kst-modal-foot">
             <button type="button" class="btn" id="baCancel">Close</button>
-            <button type="button" class="btn btn-primary" id="baSubmit">Verify &amp; Mark RTO Received</button>
+            <button type="button" class="btn btn-success" id="baSubmit">Verify &amp; Mark RTO Received</button>
           </div>
         </div>
       `;
@@ -293,12 +562,13 @@
             <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;line-height:1.6;">
               <div style="color:var(--success);"><strong>Moved to RTO Received:</strong> ${moved.length}</div>
               <div><strong>Already Received:</strong> ${already.length}</div>
-              <div style="color:var(--warning);"><strong>Not in RTO Pending:</strong> ${notPend.length}${notPend.length ? ` <span class="mono">(${KST.esc(notPend.slice(0, 8).join(", "))}${notPend.length > 8 ? "..." : ""})</span>` : ""}</div>
+              <div style="color:var(--warning);"><strong>Not Eligible:</strong> ${notPend.length}${notPend.length ? ` <span class="mono">(${KST.esc(notPend.slice(0, 8).join(", "))}${notPend.length > 8 ? "..." : ""})</span>` : ""}</div>
               <div style="color:var(--danger);"><strong>Not Found in Store:</strong> ${notFound.length}${notFound.length ? ` <span class="mono">(${KST.esc(notFound.slice(0, 8).join(", "))}${notFound.length > 8 ? "..." : ""})</span>` : ""}</div>
             </div>
           `;
           KST.showToast(res.message || `Moved ${moved.length} AWB(s).`, "success");
           if (moved.length > 0) {
+            activeTab = "rto_received";
             await init(true);
           }
         } catch (err) {
@@ -309,17 +579,19 @@
       };
     }
 
-    function exportRtoCsv() {
+    function exportBoxdCsv() {
       const list = getFilteredOrders();
       if (!list.length) return KST.showToast("Nothing to export.", "error");
-      KST.downloadCsv(`rto_${activeTab}_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Order #", "AWB", "Stage", "Customer", "Phone", "Boxd Status", "Location", "Remarks", "Amount", "Payment", "Last Update"],
+      const suffix = activeTab === "picked_today" ? `_${selectedPickupDate}` : (activeTab === "live" ? `_${activeEventFilter}` : "");
+      KST.downloadCsv(`boxd_${activeTab}${suffix}_${getTodayIstKey()}.csv`,
+        ["Order #", "AWB", "Shopify Stage", "Customer", "Phone", "Picked Up Date", "Boxd Status", "Location", "Remarks", "Amount", "Payment", "Last Boxd Update", "RTO Received At"],
         list.map(o => {
           const c = KST.getCustomerInfo(o);
           return [
-            getOrderNumber(o), o.awb_number || "", o.erp_stage, c.name, c.phone,
-            o.boxd_status || o.shipment_status || "", o.boxd_location || "", o.boxd_remarks || "",
-            o.total_price || 0, o.payment_mode || "", o.boxd_updated_at || o.rto_received_at || ""
+            getOrderNumber(o), o.awb_number || "", o.erp_stage || "", c.name, c.phone,
+            o.boxd_picked_at ? getIstDateKey(o.boxd_picked_at) : "",
+            o.boxd_status || "", o.boxd_location || "", o.boxd_remarks || "",
+            o.total_price || 0, o.payment_mode || "", o.boxd_updated_at || "", o.rto_received_at || ""
           ];
         })
       );
