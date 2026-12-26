@@ -338,10 +338,15 @@
       }
     }
 
-    // RTO Pending count badge
+    // RTO Pending count badge (Boxd + Shopify RTO, excluding received/cancelled)
     const rtoBadgeEl = document.getElementById("sbRtoBadge");
     if (rtoBadgeEl && ws && Array.isArray(ws.orders)) {
-      const rtoPending = ws.orders.filter(o => o.erp_stage === "return").length;
+      const rtoPending = ws.orders.filter(o => {
+        if (o.rto_received || o.erp_stage === "rto_received" || o.erp_stage === "cancelled") return false;
+        const rtoFlag = String(o.boxd_rto_status || "").trim().toLowerCase();
+        const boxdTxt = String(o.boxd_status || "").trim().toLowerCase();
+        return rtoFlag === "y" || rtoFlag === "yes" || rtoFlag === "true" || rtoFlag === "1" || boxdTxt.includes("rto") || o.erp_stage === "return";
+      }).length;
       if (rtoPending > 0) {
         rtoBadgeEl.textContent = rtoPending;
         rtoBadgeEl.classList.remove("hidden");
@@ -349,7 +354,6 @@
         rtoBadgeEl.classList.add("hidden");
       }
     }
-  }
 
   function getCustomerInfo(o) {
     if (!o) return { name: "—", phone: "", email: "", address: "", city: "", state: "", zip: "", tags: "", tracking_company: "", tracking_url: "" };
@@ -399,7 +403,7 @@
         const afterIdx = targetG.items.findIndex(it => it.id === "flags");
         const dashIdx = targetG.items.findIndex(it => it.id === "dashboard");
         const insertAt = afterIdx !== -1 ? afterIdx + 1 : (dashIdx !== -1 ? dashIdx + 1 : targetG.items.length);
-        targetG.items.splice(insertAt, 0, { id: "rto", label: "RTO Reconcile", href: "rto.html", icon: "rto", badgeId: "sbRtoBadge" });
+        targetG.items.splice(insertAt, 0, { id: "rto", label: "Boxd Reconciliation", href: "rto.html", icon: "rto", badgeId: "sbRtoBadge" });
       }
     }
 
