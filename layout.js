@@ -354,6 +354,7 @@
         rtoBadgeEl.classList.add("hidden");
       }
     }
+  }
 
   function getCustomerInfo(o) {
     if (!o) return { name: "—", phone: "", email: "", address: "", city: "", state: "", zip: "", tags: "", tracking_company: "", tracking_url: "" };
@@ -396,7 +397,7 @@
       }
     }
 
-    // 2) RTO Reconcile right after Urgent Desk (or Dashboard)
+    // 2) Boxd Reconciliation right after Urgent Desk (or Dashboard)
     if (!hasId("rto")) {
       const targetG = groups.find(g => g.items.some(it => it.id === "flags" || it.id === "dashboard")) || groups[0];
       if (targetG) {
