@@ -24,6 +24,20 @@
       width: 100%;
     }
     .sug-btn:hover { border-color: var(--sc-teal); background: #f0fdfa; }
+    .qc-grid-inp { width: 100%; min-width: 110px; height: 28px; font-size: 11px; padding: 3px 6px; }
+    .qc-row-err { background: #fef2f2; }
+    .qc-row-warn { background: #fffbeb; }
+    .qc-row-ok { background: #fff; }
+    .paste-box {
+      width: 100%;
+      height: 78px;
+      padding: 8px;
+      font-size: 11px;
+      resize: vertical;
+      border: 1px solid var(--border-light);
+      border-radius: 5px;
+      background: #f8fafc;
+    }
   </style>
 </head>
 <body>
@@ -32,7 +46,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 class="page-title">Bulk Actions</h1>
-          <span class="page-subtitle" id="storeMeta">BOM &amp; Master SKU mapping</span>
+          <span class="page-subtitle" id="storeMeta">BOM, Master SKU mapping &amp; Bulk Master Creation</span>
         </div>
         <div class="topbar-right">
           <button type="button" class="btn btn-xs" onclick="init(true)">↻ Sync</button>
@@ -51,9 +65,11 @@
         <div class="tabs-bar">
           <button type="button" class="tab-btn active" id="tabBtnBom" onclick="switchMode('bom')">Bulk BOM (Fabric Mapping)</button>
           <button type="button" class="tab-btn" id="tabBtnMap" onclick="switchMode('map')">Bulk Map (Master SKU &amp; Size)</button>
+          <button type="button" class="tab-btn" id="tabBtnCreate" onclick="switchMode('create')">Bulk Add Master &amp; Stock</button>
         </div>
 
-        <div class="bulk-grid">
+        <!-- Existing Grid: Bulk BOM & Bulk Map -->
+        <div class="bulk-grid" id="standardBulkGrid">
           <!-- Left: Search, Filters & Listings Table -->
           <section class="card" style="padding:10px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
@@ -160,6 +176,76 @@
             </div>
           </section>
         </div>
+
+        <!-- New Tab: Bulk Add Master SKU & Optional Opening Stock (QC First) -->
+        <section class="card hidden" id="panelCreate" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h2 style="font-size:14px;margin-bottom:2px;">Bulk Add Master SKU &amp; Opening Stock (QC-First)</h2>
+              <p class="text-muted" style="font-size:11px;">
+                Create standalone Master SKUs even without orders or Shopify listings. Fill <strong>Shopify ID (product_id-variant_id)</strong>, <strong>Title</strong>, and <strong>Shopify SKU</strong>. <strong>Shelf Code</strong> and <strong>Opening Qty</strong> are optional. Click <strong>QC / Analyze</strong> to preview auto-generated Master SKUs &amp; shelf badges before submitting.
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-xs" onclick="addCreateRow()">+ Add Row</button>
+              <button type="button" class="btn btn-xs" onclick="resetCreateRows()">Clear All</button>
+              <button type="button" class="btn btn-amber" onclick="runCreateQc()">QC / Analyze</button>
+              <button type="button" class="btn btn-primary" id="btnSubmitCreate" disabled onclick="submitCreateRows()">Submit Valid Rows</button>
+            </div>
+          </div>
+
+          <!-- Optional Spreadsheet Paste Box -->
+          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">QUICK PASTE FROM EXCEL / WPS (Tab or Comma separated: <code>Shopify ID, Title, Shopify SKU, Shelf Code, Opening Qty</code>)</span>
+              <button type="button" class="btn btn-xs btn-primary" onclick="parsePasteIntoCreateRows()">Load into Table</button>
+            </div>
+            <textarea id="createPasteBox" class="paste-box mono" placeholder="9876543210-1234567890	Red Cotton Kurti	GS-KURTI-RED-M	A1	10&#10;9876543210-1234567891	Red Cotton Kurti	GS-KURTI-RED-L	A2	5"></textarea>
+          </div>
+
+          <!-- Input Grid -->
+          <div class="bulk-table-wrap" style="max-height:42vh;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:32px;">#</th>
+                  <th>Shopify ID <span class="text-muted">(product_id-variant_id)</span></th>
+                  <th>Title *</th>
+                  <th>Shopify SKU *</th>
+                  <th style="width:120px;">Shelf Code <span class="text-muted">(opt)</span></th>
+                  <th style="width:95px;">Opening Qty <span class="text-muted">(opt)</span></th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody id="createInputBody"></tbody>
+            </table>
+          </div>
+
+          <!-- QC Preview Section -->
+          <div id="qcPreviewWrap" class="hidden" style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+              <h3 style="font-size:12.5px;font-weight:700;">QC Preview Results</h3>
+              <div id="qcSummaryBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <div class="bulk-table-wrap" style="max-height:38vh;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:32px;">#</th>
+                    <th>Auto Master SKU</th>
+                    <th>Title</th>
+                    <th>Shopify ID / SKU</th>
+                    <th>Shelf Status</th>
+                    <th>Qty</th>
+                    <th>QC Check</th>
+                  </tr>
+                </thead>
+                <tbody id="qcPreviewBody"></tbody>
+              </table>
+            </div>
+            <div id="progressCreate" class="text-muted" style="font-size:11.5px;text-align:right;margin-top:8px;"></div>
+          </div>
+        </section>
       </div>
     </main>
   </div>
@@ -178,7 +264,17 @@
     let selectedIds = new Set();
     let bomLines = [{ fabric_name: "", part_name: "Main", avg_qty: "" }];
 
+    // Bulk Add Master SKU & Stock state
+    let createRows = [blankCreateRow(), blankCreateRow(), blankCreateRow()];
+    let qcAnalyzedRows = [];
+    let shelfSet = new Set();
+    let masterSkuSet = new Set();
+
     const KNOWN_SIZES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL", "5XL", "6XL", "7XL", "FREE", "FS", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50", "52"];
+
+    function blankCreateRow() {
+      return { shopify_id: "", title: "", sku: "", shelf_code: "", opening_qty: "" };
+    }
 
     function detectSize(l) {
       const vt = String(l.variant_title || "").trim();
@@ -200,6 +296,12 @@
       return "UNSPECIFIED";
     }
 
+    function generateAutoMasterSku(sku, title) {
+      const rawSku = String(sku || "").trim().toUpperCase().replace(/\s+/g, "-");
+      if (rawSku) return rawSku;
+      return String(title || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+
     async function init(forceSync = false) {
       if (!session) return;
       try {
@@ -215,8 +317,9 @@
           bomLines[0].fabric_name = ws.fabrics[0].fabric_name;
         }
         document.getElementById("storeMeta").textContent =
-          `${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs`;
+          `${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs • ${shelfSet.size} shelves`;
         renderBomLines();
+        renderCreateRows();
         syncModeUi();
         populateSizeDropdown();
         renderMasterSuggestions();
@@ -240,6 +343,9 @@
       (ws.listings || []).forEach(l => {
         sizeByChId[l.channel_product_id] = detectSize(l);
       });
+      shelfSet = new Set(
+        (ws.shelves || []).map(s => String(s.shelf_code || "").trim().toUpperCase()).filter(Boolean)
+      );
     }
 
     function getMasterSkuOf(l) {
@@ -261,6 +367,7 @@
         else if (!prev.title && l.product_title) prev.title = String(l.product_title).trim();
       });
       masterCatalog = Array.from(map.values()).sort((a, b) => a.sku.localeCompare(b.sku));
+      masterSkuSet = new Set(masterCatalog.map(x => x.sku));
     }
 
     function populateSizeDropdown() {
@@ -371,12 +478,21 @@
         populateSizeDropdown();
         renderMasterSuggestions();
       }
-      renderTable();
+      if (mode === "create") {
+        renderCreateRows();
+      } else {
+        renderTable();
+      }
     }
 
     function syncModeUi() {
       document.getElementById("tabBtnBom").classList.toggle("active", mode === "bom");
       document.getElementById("tabBtnMap").classList.toggle("active", mode === "map");
+      document.getElementById("tabBtnCreate").classList.toggle("active", mode === "create");
+
+      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create");
+      document.getElementById("panelCreate").classList.toggle("hidden", mode !== "create");
+
       document.getElementById("panelBom").classList.toggle("hidden", mode !== "bom");
       document.getElementById("panelMap").classList.toggle("hidden", mode !== "map");
       document.getElementById("fSize").classList.toggle("hidden", mode !== "map");
@@ -385,7 +501,7 @@
       const stSel = document.getElementById("fStatus");
       if (mode === "bom") {
         stSel.innerHTML = `<option value="all">All Listings</option><option value="Unmapped" selected>Unmapped Only</option><option value="Mapped">Mapped Only</option>`;
-      } else {
+      } else if (mode === "map") {
         stSel.innerHTML = `<option value="all">All Listings</option><option value="Unlinked" selected>Unlinked Only</option><option value="Linked">Linked Only</option>`;
       }
     }
@@ -415,6 +531,7 @@
     }
 
     function renderTable() {
+      if (mode === "create") return;
       const all = ws.listings || [];
       document.getElementById("cntTotal").textContent = all.length;
 
@@ -503,6 +620,293 @@
       renderTable();
     }
 
+    // =========================================================================
+    // BULK ADD MASTER SKU & OPENING STOCK (QC-FIRST FLOW)
+    // =========================================================================
+    function syncCreateInputsFromDom() {
+      createRows = createRows.map((r, i) => ({
+        shopify_id: (document.getElementById(`crId_${i}`) || {}).value ?? r.shopify_id,
+        title: (document.getElementById(`crTitle_${i}`) || {}).value ?? r.title,
+        sku: (document.getElementById(`crSku_${i}`) || {}).value ?? r.sku,
+        shelf_code: (document.getElementById(`crShelf_${i}`) || {}).value ?? r.shelf_code,
+        opening_qty: (document.getElementById(`crQty_${i}`) || {}).value ?? r.opening_qty
+      }));
+    }
+
+    function invalidateQc() {
+      qcAnalyzedRows = [];
+      document.getElementById("btnSubmitCreate").disabled = true;
+      document.getElementById("qcPreviewWrap").classList.add("hidden");
+      document.getElementById("progressCreate").textContent = "";
+    }
+
+    function renderCreateRows() {
+      const tbody = document.getElementById("createInputBody");
+      if (!tbody) return;
+      tbody.innerHTML = createRows.map((r, i) => `
+        <tr>
+          <td class="text-muted" style="font-size:11px;">${i + 1}</td>
+          <td><input id="crId_${i}" type="text" class="inp mono qc-grid-inp" value="${KST.esc(r.shopify_id)}" placeholder="123456-789012" oninput="invalidateQc()" /></td>
+          <td><input id="crTitle_${i}" type="text" class="inp qc-grid-inp" style="min-width:160px;" value="${KST.esc(r.title)}" placeholder="Red Cotton Kurti" oninput="invalidateQc()" /></td>
+          <td><input id="crSku_${i}" type="text" class="inp mono qc-grid-inp" style="min-width:140px;text-transform:uppercase;" value="${KST.esc(r.sku)}" placeholder="GS-KURTI-RED-M" oninput="invalidateQc()" /></td>
+          <td><input id="crShelf_${i}" type="text" class="inp mono qc-grid-inp" style="text-transform:uppercase;" value="${KST.esc(r.shelf_code)}" placeholder="A1" oninput="invalidateQc()" /></td>
+          <td><input id="crQty_${i}" type="number" min="0" step="1" class="inp qc-grid-inp" value="${KST.esc(r.opening_qty)}" placeholder="0" oninput="invalidateQc()" /></td>
+          <td>
+            ${createRows.length > 1 ? `<button type="button" class="btn btn-xs btn-danger" style="padding:0 6px;height:26px;" onclick="removeCreateRow(${i})">×</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function addCreateRow() {
+      syncCreateInputsFromDom();
+      createRows.push(blankCreateRow());
+      renderCreateRows();
+      invalidateQc();
+    }
+
+    function removeCreateRow(idx) {
+      syncCreateInputsFromDom();
+      createRows.splice(idx, 1);
+      if (!createRows.length) createRows.push(blankCreateRow());
+      renderCreateRows();
+      invalidateQc();
+    }
+
+    function resetCreateRows() {
+      createRows = [blankCreateRow(), blankCreateRow(), blankCreateRow()];
+      document.getElementById("createPasteBox").value = "";
+      renderCreateRows();
+      invalidateQc();
+    }
+
+    function parsePasteIntoCreateRows() {
+      const raw = (document.getElementById("createPasteBox").value || "").trim();
+      if (!raw) return KST.showToast("Paste rows from Excel/WPS first.", "error");
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      lines.forEach(line => {
+        const cols = line.includes("\t") ? line.split("\t") : line.split(",");
+        const c0 = String(cols[0] || "").trim();
+        const c1 = String(cols[1] || "").trim();
+        const c2 = String(cols[2] || "").trim();
+        const c3 = String(cols[3] || "").trim();
+        const c4 = String(cols[4] || "").trim();
+        // Skip header line if detected
+        if (c0.toLowerCase().includes("shopify") && c1.toLowerCase().includes("title")) return;
+        parsed.push({
+          shopify_id: c0,
+          title: c1,
+          sku: c2,
+          shelf_code: c3.toUpperCase(),
+          opening_qty: c4
+        });
+      });
+
+      if (!parsed.length) return KST.showToast("No valid rows found in pasted text.", "error");
+      createRows = parsed;
+      renderCreateRows();
+      invalidateQc();
+      KST.showToast(`Loaded ${parsed.length} row(s). Click QC / Analyze to preview.`, "success");
+    }
+
+    function runCreateQc() {
+      syncCreateInputsFromDom();
+      const nonEmpty = createRows
+        .map((r, idx) => ({ ...r, rowNum: idx + 1 }))
+        .filter(r => r.shopify_id.trim() || r.title.trim() || r.sku.trim() || r.shelf_code.trim() || String(r.opening_qty).trim());
+
+      if (!nonEmpty.length) {
+        return KST.showToast("Please fill at least 1 row before running QC.", "error");
+      }
+
+      const seenMaster = new Map();
+      const seenChId = new Map();
+      let okCount = 0;
+      let errCount = 0;
+      let newShelfCount = 0;
+      const newShelvesSet = new Set();
+
+      qcAnalyzedRows = nonEmpty.map(r => {
+        const shopifyId = String(r.shopify_id || "").trim();
+        const title = String(r.title || "").trim();
+        const sku = String(r.sku || "").trim();
+        const shelfCode = String(r.shelf_code || "").trim().toUpperCase();
+        const rawQty = String(r.opening_qty ?? "").trim();
+        const qty = rawQty === "" ? 0 : parseInt(rawQty, 10);
+        const masterSku = generateAutoMasterSku(sku, title);
+
+        const errors = [];
+        const notes = [];
+
+        if (!title) errors.push("Title required");
+        if (!sku) errors.push("Shopify SKU required");
+        if (shopifyId && !/^\d+-\d+$/.test(shopifyId)) {
+          errors.push("Invalid Shopify ID (use product_id-variant_id)");
+        }
+        if (rawQty !== "" && (isNaN(qty) || qty < 0)) {
+          errors.push("Invalid Qty");
+        }
+        if (qty > 0 && !shelfCode) {
+          errors.push("Shelf Code required for Qty > 0");
+        }
+
+        if (masterSku) {
+          if (seenMaster.has(masterSku)) {
+            notes.push(`Duplicate Master SKU in batch (row ${seenMaster.get(masterSku)})`);
+          } else {
+            seenMaster.set(masterSku, r.rowNum);
+          }
+        }
+        if (shopifyId) {
+          if (seenChId.has(shopifyId)) {
+            errors.push(`Duplicate Shopify ID in batch (row ${seenChId.get(shopifyId)})`);
+          } else {
+            seenChId.set(shopifyId, r.rowNum);
+          }
+        }
+
+        const isExistingSku = masterSkuSet.has(masterSku);
+        let shelfState = "none";
+        if (shelfCode) {
+          if (shelfSet.has(shelfCode)) {
+            shelfState = "existing";
+          } else {
+            shelfState = "new";
+            newShelvesSet.add(shelfCode);
+          }
+        }
+
+        const isValid = errors.length === 0;
+        if (isValid) okCount++;
+        else errCount++;
+
+        return {
+          rowNum: r.rowNum,
+          channel_product_id: shopifyId,
+          title,
+          shopify_sku: sku,
+          master_sku: masterSku,
+          shelf_code: shelfCode,
+          opening_qty: qty > 0 ? qty : 0,
+          isExistingSku,
+          shelfState,
+          errors,
+          notes,
+          isValid
+        };
+      });
+
+      newShelfCount = newShelvesSet.size;
+      document.getElementById("qcPreviewWrap").classList.remove("hidden");
+      document.getElementById("qcSummaryBadges").innerHTML = `
+        <span class="badge badge-ok">Ready: ${okCount}</span>
+        ${errCount ? `<span class="badge badge-danger">Errors: ${errCount}</span>` : ""}
+        ${newShelfCount ? `<span class="badge badge-warn">New Shelves to Create: ${newShelfCount}</span>` : ""}
+      `;
+
+      const body = document.getElementById("qcPreviewBody");
+      body.innerHTML = qcAnalyzedRows.map((x, idx) => {
+        const rowCls = !x.isValid ? "qc-row-err" : (x.notes.length || x.shelfState === "new" ? "qc-row-warn" : "qc-row-ok");
+        const skuBadge = x.isExistingSku
+          ? '<span class="badge badge-gray" style="margin-left:4px;">Existing</span>'
+          : '<span class="badge badge-teal" style="margin-left:4px;">New SKU</span>';
+        const shelfHtml = x.shelf_code
+          ? `<span class="mono fw-600">${KST.esc(x.shelf_code)}</span> ` +
+            (x.shelfState === "existing"
+              ? '<span class="badge badge-gray">Existing</span>'
+              : '<span class="badge badge-warn">New Shelf</span>')
+          : '<span class="text-muted">—</span>';
+
+        const statusHtml = !x.isValid
+          ? `<span class="badge badge-danger">${KST.esc(x.errors.join(" • "))}</span>`
+          : (x.notes.length
+            ? `<span class="badge badge-warn">${KST.esc(x.notes.join(" • "))}</span>`
+            : '<span class="badge badge-ok">Ready</span>');
+
+        return `
+          <tr class="${rowCls}">
+            <td class="text-muted">${x.rowNum}</td>
+            <td>
+              <input type="text" class="inp mono" style="height:24px;font-size:11px;width:140px;text-transform:uppercase;"
+                value="${KST.esc(x.master_sku)}"
+                onchange="updateQcMasterSku(${idx}, this.value)" />
+              ${skuBadge}
+            </td>
+            <td style="font-size:11.5px;">${KST.esc(x.title || "—")}</td>
+            <td class="mono" style="font-size:10.5px;">
+              <div>${KST.esc(x.channel_product_id || "Standalone")}</div>
+              <div class="text-muted">${KST.esc(x.shopify_sku || "—")}</div>
+            </td>
+            <td style="white-space:nowrap;">${shelfHtml}</td>
+            <td class="mono fw-600">${x.opening_qty > 0 ? x.opening_qty : "—"}</td>
+            <td>${statusHtml}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const submitBtn = document.getElementById("btnSubmitCreate");
+      submitBtn.disabled = okCount === 0;
+      submitBtn.textContent = okCount > 0 ? `Submit ${okCount} Valid Row(s)` : "Submit Valid Rows";
+      document.getElementById("progressCreate").textContent =
+        errCount > 0
+          ? `${errCount} row(s) have errors and will be skipped on submit.`
+          : `All ${okCount} row(s) passed QC. Ready to submit.`;
+    }
+
+    function updateQcMasterSku(idx, newVal) {
+      if (!qcAnalyzedRows[idx]) return;
+      const clean = String(newVal || "").trim().toUpperCase().replace(/\s+/g, "-");
+      qcAnalyzedRows[idx].master_sku = clean;
+      qcAnalyzedRows[idx].isExistingSku = masterSkuSet.has(clean);
+    }
+
+    async function submitCreateRows() {
+      const validRows = qcAnalyzedRows.filter(x => x.isValid && x.master_sku);
+      if (!validRows.length) return KST.showToast("No valid QC rows to submit.", "error");
+
+      const newShelves = Array.from(new Set(validRows.filter(x => x.shelfState === "new").map(x => x.shelf_code)));
+      const msg = `Submit ${validRows.length} Master SKU row(s)?` +
+        (newShelves.length ? `\nNew shelves will be auto-created: ${newShelves.join(", ")}` : "");
+      if (!confirm(msg)) return;
+
+      const BATCH_SIZE = 40;
+      const totalBatches = Math.ceil(validRows.length / BATCH_SIZE);
+      const progEl = document.getElementById("progressCreate");
+
+      try {
+        for (let b = 0; b < totalBatches; b++) {
+          const chunk = validRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE).map(x => ({
+            master_sku: x.master_sku,
+            title: x.title,
+            shopify_sku: x.shopify_sku,
+            channel_product_id: x.channel_product_id,
+            shelf_code: x.shelf_code,
+            opening_qty: x.opening_qty,
+            note: "Opening Stock (Bulk Master)"
+          }));
+          progEl.textContent = `Submitting batch ${b + 1}/${totalBatches}...`;
+          KST.showLoader(`Saving Master SKUs (${b + 1}/${totalBatches})...`);
+          const res = await KST.apiCall({ action: "save_master_skus", rows: chunk });
+          if (!res || !res.success) throw new Error((res && res.message) || `Batch ${b + 1} failed.`);
+        }
+        progEl.textContent = `Done! Submitted ${validRows.length} row(s).`;
+        KST.showToast(`Saved ${validRows.length} Master SKU(s)!`, "success");
+        resetCreateRows();
+        await init(true);
+      } catch (err) {
+        progEl.textContent = `Error: ${err.message}`;
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    // =========================================================================
+    // EXISTING BULK BOM & BULK MAP LOGIC
+    // =========================================================================
     function syncBomInputs() {
       bomLines = bomLines.map((r, i) => ({
         fabric_name: (document.getElementById(`blFab_${i}`) || {}).value || r.fabric_name,
