@@ -42,7 +42,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 class="page-title">Settings &amp; Webhook</h1>
-          <span class="page-subtitle">Shopify &amp; Boxd integration, account status &amp; GST/shipping defaults</span>
+          <span class="page-subtitle">Shopify, Boxd &amp; ReturnHQ integration, account status &amp; GST/shipping defaults</span>
         </div>
         <div class="topbar-right">
           <span id="statusBadge" class="badge badge-gray">Checking...</span>
@@ -117,7 +117,7 @@
             </div>
           </section>
 
-          <!-- <!-- Boxd Logistics Webhook Setup Card -->
+          <!-- Boxd Logistics Webhook Setup Card -->
           <section class="card" style="grid-column:1 / -1;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
               <h2 style="font-size:13.5px;">Boxd Logistics Webhook (RTO Reconcile)</h2>
@@ -138,6 +138,33 @@
                 <li>Click <strong>Webhooks</strong> next to your API Token</li>
                 <li>Click <strong>Add Webhook</strong> on the right side of the page</li>
                 <li>Paste the URL above into <strong>Endpoint URL</strong> and click <strong>Save Webhook</strong></li>
+              </ol>
+            </div>
+          </section>
+
+          <!-- ReturnHQ Webhook Setup Card -->
+          <section class="card" style="grid-column:1 / -1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+              <h2 style="font-size:13.5px;">ReturnHQ Webhook (Returns &amp; Exchanges / DTO)</h2>
+              <span class="badge badge-teal">Same Endpoint URL</span>
+            </div>
+            <p class="text-muted" style="font-size:11.5px;">
+              Use the <strong>same webhook URL</strong> for ReturnHQ. Events are auto-detected and synced strictly into the <strong>ReturnHQ</strong> tab inside <strong>Boxd Reconciliation</strong> (signing secret is optional).
+            </p>
+            <div class="wh-box" style="flex-wrap:wrap;">
+              <input type="text" id="returnhqWebhookUrl" class="inp mono" style="flex:1;min-width:220px;background:#f8fafc;" readonly placeholder="Webhook URL loads after sync..." />
+              <button type="button" class="btn btn-primary" onclick="copyReturnHqWebhook()">Copy URL</button>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-top:8px;font-size:11.5px;">
+              <div class="fw-700" style="margin-bottom:5px;">ReturnHQ Setup Steps:</div>
+              <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
+                <li>Shopify Admin → Open the <strong>ReturnHQ</strong> app</li>
+                <li>From the app submenu, click <strong>Settings</strong></li>
+                <li>In the settings menu, open <strong>Integrations</strong></li>
+                <li>Click <strong>Connect</strong> next to <strong>Webhooks</strong></li>
+                <li>Paste the URL above into the webhook URL field and click <strong>Save</strong> (Save button appears after pasting the URL)</li>
+                <li>The Webhooks tab will now show <strong>Connected</strong></li>
               </ol>
             </div>
           </section>
@@ -194,6 +221,7 @@
       document.getElementById("storeDomain").value = data.store_domain || "";
       document.getElementById("webhookUrl").value = url;
       document.getElementById("boxdWebhookUrl").value = url;
+      document.getElementById("returnhqWebhookUrl").value = url;
 
       const pendingHint = document.getElementById("pendingHint");
       pendingHint.classList.toggle("hidden", isAct);
@@ -244,6 +272,10 @@
 
     function copyBoxdWebhook() {
       copyTextValue("boxdWebhookUrl", "Boxd Webhook URL copied!");
+    }
+
+    function copyReturnHqWebhook() {
+      copyTextValue("returnhqWebhookUrl", "ReturnHQ Webhook URL copied!");
     }
 
     async function syncNow() {
