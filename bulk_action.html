@@ -194,6 +194,24 @@
               <button type="button" class="btn btn-primary" id="btnSubmitCreate" disabled onclick="submitCreateRows()">Submit Valid Rows</button>
             </div>
           </div>
+          <!-- Fetch Live Collection Bar -->
+          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;background:#f0fdfa;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:280px;">
+              <span style="font-size:11px;font-weight:700;color:var(--sc-teal-dark);">Live Collection Fetch:</span>
+              <input type="text" id="inpColDomain" class="inp mono" style="width:175px;height:28px;font-size:11px;" placeholder="gulabishehar.com" />
+              <span class="text-muted mono" style="font-size:11px;">/collections/</span>
+              <input type="text" id="inpColHandle" class="inp mono" style="width:160px;height:28px;font-size:11px;" placeholder="shirts" onkeydown="if(event.key==='Enter') fetchLiveCollectionProducts()" />
+              <span class="text-muted mono" style="font-size:11px;">/products.json</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="chkSkipExisting" checked />
+                Skip already in ERP
+              </label>
+              <button type="button" class="btn btn-xs btn-primary" onclick="fetchLiveCollectionProducts()">Fetch Collection</button>
+            </div>
+          </div>
+          <div id="colFetchStatus" class="text-muted" style="font-size:11px;margin:-4px 0 8px;"></div>
 
           <!-- Optional Spreadsheet Paste Box -->
           <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;margin-bottom:10px;">
@@ -386,6 +404,8 @@
           `${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs • ${shelfSet.size} shelves`;
         renderBomLines();
         renderCreateRows();
+        const colDomInp = document.getElementById("inpColDomain");
+        if (colDomInp && !colDomInp.value) colDomInp.value = ws.store_domain || session.store_domain || "";
         syncModeUi();
         populateSizeDropdown();
         renderMasterSuggestions();
@@ -783,6 +803,68 @@
       renderCreateRows();
       invalidateQc();
       KST.showToast(`Loaded ${parsed.length} row(s). Click QC / Analyze to preview.`, "success");
+    }
+
+    async function fetchLiveCollectionProducts() {
+      const domInp = document.getElementById("inpColDomain");
+      const handleInp = document.getElementById("inpColHandle");
+      const statusEl = document.getElementById("colFetchStatus");
+      const skipExisting = document.getElementById("chkSkipExisting").checked;
+
+      const storeDomain = (domInp.value || (ws && ws.store_domain) || "").trim();
+      const handle = (handleInp.value || "").trim();
+      if (!handle) return KST.showToast("Collection handle/name enter karein (e.g. shirts).", "error");
+
+      statusEl.textContent = `Fetching "${handle}" from ${storeDomain}...`;
+      try {
+        KST.showLoader(`Fetching collection "${handle}"...`);
+        const res = await KST.apiCall({
+          action: "fetch_live_collection",
+          store_domain: storeDomain,
+          collection_handle: handle
+        });
+        if (!res || !res.success) throw new Error((res && res.message) || "Collection fetch failed.");
+
+        const existingChIds = new Set(
+          (ws && ws.listings ? ws.listings : []).map(l => String(l.channel_product_id || "").trim()).filter(Boolean)
+        );
+
+        const fetched = Array.isArray(res.rows) ? res.rows : [];
+        let skippedCount = 0;
+        const nextRows = [];
+
+        fetched.forEach(item => {
+          const chId = String(item.shopify_id || "").trim();
+          if (skipExisting && chId && existingChIds.has(chId)) {
+            skippedCount++;
+            return;
+          }
+          nextRows.push({
+            shopify_id: chId,
+            title: String(item.title || "").trim(),
+            sku: String(item.sku || "").trim(),
+            shelf_code: "",
+            opening_qty: ""
+          });
+        });
+
+        if (!nextRows.length) {
+          statusEl.textContent = `Fetched ${fetched.length} variant(s), par saare already ERP me exist karte hain (Skipped: ${skippedCount}).`;
+          KST.showToast("All variants in this collection already exist in ERP.", "success");
+          return;
+        }
+
+        createRows = nextRows;
+        renderCreateRows();
+        invalidateQc();
+        statusEl.textContent = `${res.message} Loaded ${nextRows.length} new row(s)` + (skippedCount ? ` • Skipped ${skippedCount} existing.` : ".");
+        KST.showToast(`Loaded ${nextRows.length} row(s). Ab "QC / Analyze" click karein.`, "success");
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
     }
 
     function runCreateQc() {
