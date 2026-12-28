@@ -66,6 +66,7 @@
           <button type="button" class="tab-btn active" id="tabBtnBom" onclick="switchMode('bom')">Bulk BOM (Fabric Mapping)</button>
           <button type="button" class="tab-btn" id="tabBtnMap" onclick="switchMode('map')">Bulk Map (Master SKU &amp; Size)</button>
           <button type="button" class="tab-btn" id="tabBtnCreate" onclick="switchMode('create')">Bulk Add Master &amp; Stock</button>
+          <button type="button" class="tab-btn" id="tabBtnBoxd" onclick="switchMode('boxd')">Emergency Boxd Sync</button>
         </div>
 
         <!-- Existing Grid: Bulk BOM & Bulk Map -->
@@ -193,6 +194,67 @@
               <button type="button" class="btn btn-primary" id="btnSubmitCreate" disabled onclick="submitCreateRows()">Submit Valid Rows</button>
             </div>
           </div>
+          <!-- Emergency Boxd API Sync Tab -->
+        <section class="card hidden" id="panelBoxd" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h2 style="font-size:14px;margin-bottom:2px;">Emergency Boxd API Sync (Missing Webhook AWBs)</h2>
+              <p class="text-muted" style="font-size:11px;">
+                Sirf wahi orders dikhte hain jinka <strong>AWB hai par Boxd webhook update nahi aaya</strong>.
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="boxdLimit" class="sel" style="height:28px;" onchange="renderBoxdMissing()">
+                <option value="10">Show 10</option>
+                <option value="20" selected>Show 20</option>
+                <option value="50">Show 50 (Max Batch)</option>
+              </select>
+              <button type="button" class="btn btn-xs" onclick="selectAllBoxdVisible()">Select All Shown</button>
+              <button type="button" class="btn btn-primary" id="btnFetchBoxd" disabled onclick="runEmergencyBoxdFetch()">Fetch via Boxd API (0)</button>
+            </div>
+          </div>
+
+          <!-- Masked Per-Account Token Box -->
+          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;background:#f8fafc;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:260px;">
+              <span style="font-size:11px;font-weight:700;color:var(--text-secondary);">Boxd API Token:</span>
+              <span id="boxdTokenBadge" class="badge badge-warn">Not Set</span>
+              <input
+                type="password"
+                id="inpBoxdToken"
+                class="inp mono"
+                style="flex:1;min-width:190px;max-width:340px;height:28px;font-size:11px;"
+                placeholder="Paste Boxd token here (auto-hidden)"
+                autocomplete="new-password"
+                spellcheck="false"
+                oncopy="return false;"
+                oncut="return false;"
+              />
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="saveBoxdAccountToken()">Save Token</button>
+              <button type="button" class="btn btn-xs btn-danger hidden" id="btnRemoveBoxdToken" onclick="clearBoxdAccountToken()">Remove</button>
+            </div>
+          </div>
+
+          <div class="bulk-table-wrap" style="max-height:52vh;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:28px;"><input type="checkbox" id="chkBoxdHead" onchange="toggleBoxdHeadAll(this.checked)" /></th>
+                  <th>Order #</th>
+                  <th>AWB Number</th>
+                  <th>Shopify Stage</th>
+                  <th>Order Date</th>
+                </tr>
+              </thead>
+              <tbody id="boxdMissingBody">
+                <tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No missing AWBs.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="progressBoxd" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
+        </section>
 
           <!-- Optional Spreadsheet Paste Box -->
           <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;margin-bottom:10px;">
@@ -470,6 +532,7 @@
     }
 
     function switchMode(nextMode) {
+      if (mode === "boxd") renderBoxdMissing();
       if (mode === nextMode) return;
       mode = nextMode;
       selectedIds.clear();
@@ -497,6 +560,10 @@
       document.getElementById("panelMap").classList.toggle("hidden", mode !== "map");
       document.getElementById("fSize").classList.toggle("hidden", mode !== "map");
       document.getElementById("colStatusHead").textContent = mode === "bom" ? "Current BOM" : "Master SKU";
+
+      document.getElementById("tabBtnBoxd").classList.toggle("active", mode === "boxd");
+      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create" || mode === "boxd");
+      document.getElementById("panelBoxd").classList.toggle("hidden", mode !== "boxd");
 
       const stSel = document.getElementById("fStatus");
       if (mode === "bom") {
@@ -1080,6 +1147,160 @@
       renderTable();
       if (mode === "map") renderMasterSuggestions();
     });
+    // =========================================================================
+    // EMERGENCY BOXD API SYNC + MASKED TOKEN LOGIC
+    // =========================================================================
+    let boxdSelectedAwbs = new Set();
+
+    function updateBoxdTokenUi() {
+      const hasTok = Boolean(ws && ws.has_boxd_token);
+      const badge = document.getElementById("boxdTokenBadge");
+      const inp = document.getElementById("inpBoxdToken");
+      const remBtn = document.getElementById("btnRemoveBoxdToken");
+      if (!badge || !inp || !remBtn) return;
+
+      if (hasTok) {
+        badge.className = "badge badge-ok";
+        badge.textContent = "Saved (Hidden ••••••••)";
+        inp.value = "";
+        inp.placeholder = "Paste new token to replace";
+        remBtn.classList.remove("hidden");
+      } else {
+        badge.className = "badge badge-warn";
+        badge.textContent = "Not Set";
+        inp.placeholder = "Paste Boxd token here (auto-hidden)";
+        remBtn.classList.add("hidden");
+      }
+    }
+
+    async function saveBoxdAccountToken() {
+      const inp = document.getElementById("inpBoxdToken");
+      const token = (inp.value || "").trim();
+      if (!token) return KST.showToast("Paste Boxd API token first.", "error");
+      if (!confirm("Save this Boxd API token for your current account? Once saved, it will remain hidden and cannot be viewed or copied back.")) return;
+
+      try {
+        KST.showLoader("Saving token securely...");
+        const res = await KST.apiCall({ action: "save_boxd_token", token });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed to save token.");
+        inp.value = "";
+        ws.has_boxd_token = true;
+        updateBoxdTokenUi();
+        KST.showToast("Token saved & hidden!", "success");
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    async function clearBoxdAccountToken() {
+      if (!confirm("Remove saved Boxd API token from this account?")) return;
+      try {
+        KST.showLoader("Removing token...");
+        const res = await KST.apiCall({ action: "clear_boxd_token" });
+        if (!res || !res.success) throw new Error((res && res.message) || "Failed to remove token.");
+        ws.has_boxd_token = false;
+        updateBoxdTokenUi();
+        KST.showToast("Token removed.", "success");
+      } catch (err) {
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+
+    function getBoxdMissingOrders() {
+      return (ws && ws.orders ? ws.orders : []).filter(o => {
+        const awb = String(o.awb_number || "").trim();
+        const bStat = String(o.boxd_status || "").trim();
+        const stage = String(o.erp_stage || "").toLowerCase();
+        return awb && !bStat && !o.rto_received && stage !== "cancelled" && stage !== "rto_received";
+      });
+    }
+
+    function renderBoxdMissing() {
+      updateBoxdTokenUi();
+      const tbody = document.getElementById("boxdMissingBody");
+      if (!tbody) return;
+      const limit = parseInt(document.getElementById("boxdLimit").value || "20", 10);
+      const list = getBoxdMissingOrders().slice(0, limit);
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">All active AWB orders already have Boxd status updates.</td></tr>';
+        updateBoxdBtnUi(list);
+        return;
+      }
+
+      tbody.innerHTML = list.map(o => {
+        const awb = String(o.awb_number || "").trim();
+        const chk = boxdSelectedAwbs.has(awb);
+        const dt = o.order_created_at ? new Date(o.order_created_at).toLocaleDateString("en-IN") : "—";
+        const ordNo = (o.rawjs && o.rawjs.name) ? o.rawjs.name : o.order_id;
+        return `
+          <tr class="clickable ${chk ? "row-selected" : ""}" onclick="toggleBoxdAwb('${KST.esc(awb)}')">
+            <td onclick="event.stopPropagation()">
+              <input type="checkbox" ${chk ? "checked" : ""} onchange="setBoxdAwb('${KST.esc(awb)}', this.checked)" />
+            </td>
+            <td class="mono fw-600">${KST.esc(ordNo)}</td>
+            <td class="mono">${KST.esc(awb)}</td>
+            <td><span class="badge badge-warn">${KST.esc(o.erp_stage || "")}</span></td>
+            <td class="text-muted">${KST.esc(dt)}</td>
+          </tr>
+        `;
+      }).join("");
+      updateBoxdBtnUi(list);
+    }
+
+    function updateBoxdBtnUi(list) {
+      const n = boxdSelectedAwbs.size;
+      const btn = document.getElementById("btnFetchBoxd");
+      if (btn) {
+        btn.disabled = n === 0;
+        btn.textContent = `Fetch via Boxd API (${n})`;
+      }
+      const head = document.getElementById("chkBoxdHead");
+      if (head) {
+        const visible = list || [];
+        head.checked = visible.length > 0 && visible.every(o => boxdSelectedAwbs.has(String(o.awb_number || "").trim()));
+      }
+    }
+
+    function setBoxdAwb(awb, checked) { if (checked) boxdSelectedAwbs.add(awb); else boxdSelectedAwbs.delete(awb); renderBoxdMissing(); }
+    function toggleBoxdAwb(awb) { if (boxdSelectedAwbs.has(awb)) boxdSelectedAwbs.delete(awb); else boxdSelectedAwbs.add(awb); renderBoxdMissing(); }
+    function toggleBoxdHeadAll(checked) {
+      const limit = parseInt(document.getElementById("boxdLimit").value || "20", 10);
+      getBoxdMissingOrders().slice(0, limit).forEach(o => {
+        const a = String(o.awb_number || "").trim();
+        if (checked) boxdSelectedAwbs.add(a); else boxdSelectedAwbs.delete(a);
+      });
+      renderBoxdMissing();
+    }
+    function selectAllBoxdVisible() { toggleBoxdHeadAll(true); }
+
+    async function runEmergencyBoxdFetch() {
+      const awbs = Array.from(boxdSelectedAwbs);
+      if (!awbs.length) return;
+      if (!ws || !ws.has_boxd_token) return KST.showToast("Pehle Boxd API token Save karein.", "error");
+      if (!confirm(`Emergency Boxd API se ${awbs.length} AWB(s) ka status fetch karke Supabase update karein?`)) return;
+
+      const prog = document.getElementById("progressBoxd");
+      try {
+        prog.textContent = `Fetching ${awbs.length} AWB(s) from Boxd API...`;
+        KST.showLoader(`Fetching ${awbs.length} AWB(s)...`);
+        const res = await KST.apiCall({ action: "bulk_fetch_boxd_api", awbs });
+        if (!res || !res.success) throw new Error((res && res.message) || "Fetch failed.");
+        prog.textContent = res.message || `Updated ${res.updated} AWB(s).`;
+        KST.showToast(res.message || "Boxd API sync complete!", "success");
+        boxdSelectedAwbs.clear();
+        await init(true);
+      } catch (err) {
+        prog.textContent = "Error: " + err.message;
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
 
     init(false);
   </script>
