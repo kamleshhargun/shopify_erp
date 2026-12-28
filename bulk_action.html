@@ -178,7 +178,7 @@
           </section>
         </div>
 
-        <!-- New Tab: Bulk Add Master SKU & Optional Opening Stock (QC First) -->
+        <!-- Tab 3: Bulk Add Master SKU & Optional Opening Stock (QC First) -->
         <section class="card hidden" id="panelCreate" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
             <div>
@@ -194,7 +194,61 @@
               <button type="button" class="btn btn-primary" id="btnSubmitCreate" disabled onclick="submitCreateRows()">Submit Valid Rows</button>
             </div>
           </div>
-          <!-- Emergency Boxd API Sync Tab -->
+
+          <!-- Optional Spreadsheet Paste Box -->
+          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">QUICK PASTE FROM EXCEL / WPS (Tab or Comma separated: <code>Shopify ID, Title, Shopify SKU, Shelf Code, Opening Qty</code>)</span>
+              <button type="button" class="btn btn-xs btn-primary" onclick="parsePasteIntoCreateRows()">Load into Table</button>
+            </div>
+            <textarea id="createPasteBox" class="paste-box mono" placeholder="9876543210-1234567890	Red Cotton Kurti	GS-KURTI-RED-M	A1	10&#10;9876543210-1234567891	Red Cotton Kurti	GS-KURTI-RED-L	A2	5"></textarea>
+          </div>
+
+          <!-- Input Grid -->
+          <div class="bulk-table-wrap" style="max-height:42vh;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:32px;">#</th>
+                  <th>Shopify ID <span class="text-muted">(product_id-variant_id)</span></th>
+                  <th>Title *</th>
+                  <th>Shopify SKU *</th>
+                  <th style="width:120px;">Shelf Code <span class="text-muted">(opt)</span></th>
+                  <th style="width:95px;">Opening Qty <span class="text-muted">(opt)</span></th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody id="createInputBody"></tbody>
+            </table>
+          </div>
+
+          <!-- QC Preview Section -->
+          <div id="qcPreviewWrap" class="hidden" style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+              <h3 style="font-size:12.5px;font-weight:700;">QC Preview Results</h3>
+              <div id="qcSummaryBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <div class="bulk-table-wrap" style="max-height:38vh;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:32px;">#</th>
+                    <th>Auto Master SKU</th>
+                    <th>Title</th>
+                    <th>Shopify ID / SKU</th>
+                    <th>Shelf Status</th>
+                    <th>Qty</th>
+                    <th>QC Check</th>
+                  </tr>
+                </thead>
+                <tbody id="qcPreviewBody"></tbody>
+              </table>
+            </div>
+            <div id="progressCreate" class="text-muted" style="font-size:11.5px;text-align:right;margin-top:8px;"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: Emergency Boxd API Sync Tab (Separate Section) -->
         <section class="card hidden" id="panelBoxd" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
             <div>
@@ -255,59 +309,6 @@
           </div>
           <div id="progressBoxd" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
         </section>
-
-          <!-- Optional Spreadsheet Paste Box -->
-          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">QUICK PASTE FROM EXCEL / WPS (Tab or Comma separated: <code>Shopify ID, Title, Shopify SKU, Shelf Code, Opening Qty</code>)</span>
-              <button type="button" class="btn btn-xs btn-primary" onclick="parsePasteIntoCreateRows()">Load into Table</button>
-            </div>
-            <textarea id="createPasteBox" class="paste-box mono" placeholder="9876543210-1234567890	Red Cotton Kurti	GS-KURTI-RED-M	A1	10&#10;9876543210-1234567891	Red Cotton Kurti	GS-KURTI-RED-L	A2	5"></textarea>
-          </div>
-
-          <!-- Input Grid -->
-          <div class="bulk-table-wrap" style="max-height:42vh;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th style="width:32px;">#</th>
-                  <th>Shopify ID <span class="text-muted">(product_id-variant_id)</span></th>
-                  <th>Title *</th>
-                  <th>Shopify SKU *</th>
-                  <th style="width:120px;">Shelf Code <span class="text-muted">(opt)</span></th>
-                  <th style="width:95px;">Opening Qty <span class="text-muted">(opt)</span></th>
-                  <th style="width:36px;"></th>
-                </tr>
-              </thead>
-              <tbody id="createInputBody"></tbody>
-            </table>
-          </div>
-
-          <!-- QC Preview Section -->
-          <div id="qcPreviewWrap" class="hidden" style="margin-top:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
-              <h3 style="font-size:12.5px;font-weight:700;">QC Preview Results</h3>
-              <div id="qcSummaryBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-            </div>
-            <div class="bulk-table-wrap" style="max-height:38vh;">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th style="width:32px;">#</th>
-                    <th>Auto Master SKU</th>
-                    <th>Title</th>
-                    <th>Shopify ID / SKU</th>
-                    <th>Shelf Status</th>
-                    <th>Qty</th>
-                    <th>QC Check</th>
-                  </tr>
-                </thead>
-                <tbody id="qcPreviewBody"></tbody>
-              </table>
-            </div>
-            <div id="progressCreate" class="text-muted" style="font-size:11.5px;text-align:right;margin-top:8px;"></div>
-          </div>
-        </section>
       </div>
     </main>
   </div>
@@ -331,6 +332,9 @@
     let qcAnalyzedRows = [];
     let shelfSet = new Set();
     let masterSkuSet = new Set();
+
+    // Emergency Boxd API Sync state
+    let boxdSelectedAwbs = new Set();
 
     const KNOWN_SIZES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL", "5XL", "6XL", "7XL", "FREE", "FS", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50", "52"];
 
@@ -385,7 +389,11 @@
         syncModeUi();
         populateSizeDropdown();
         renderMasterSuggestions();
-        renderTable();
+        if (mode === "boxd") {
+          renderBoxdMissing();
+        } else {
+          renderTable();
+        }
       } catch (err) {
         KST.showToast(err.message || "Failed to load data.", "error");
       }
@@ -532,7 +540,6 @@
     }
 
     function switchMode(nextMode) {
-      if (mode === "boxd") renderBoxdMissing();
       if (mode === nextMode) return;
       mode = nextMode;
       selectedIds.clear();
@@ -543,6 +550,8 @@
       }
       if (mode === "create") {
         renderCreateRows();
+      } else if (mode === "boxd") {
+        renderBoxdMissing();
       } else {
         renderTable();
       }
@@ -552,18 +561,16 @@
       document.getElementById("tabBtnBom").classList.toggle("active", mode === "bom");
       document.getElementById("tabBtnMap").classList.toggle("active", mode === "map");
       document.getElementById("tabBtnCreate").classList.toggle("active", mode === "create");
+      document.getElementById("tabBtnBoxd").classList.toggle("active", mode === "boxd");
 
-      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create");
+      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create" || mode === "boxd");
       document.getElementById("panelCreate").classList.toggle("hidden", mode !== "create");
+      document.getElementById("panelBoxd").classList.toggle("hidden", mode !== "boxd");
 
       document.getElementById("panelBom").classList.toggle("hidden", mode !== "bom");
       document.getElementById("panelMap").classList.toggle("hidden", mode !== "map");
       document.getElementById("fSize").classList.toggle("hidden", mode !== "map");
       document.getElementById("colStatusHead").textContent = mode === "bom" ? "Current BOM" : "Master SKU";
-
-      document.getElementById("tabBtnBoxd").classList.toggle("active", mode === "boxd");
-      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create" || mode === "boxd");
-      document.getElementById("panelBoxd").classList.toggle("hidden", mode !== "boxd");
 
       const stSel = document.getElementById("fStatus");
       if (mode === "bom") {
@@ -598,7 +605,7 @@
     }
 
     function renderTable() {
-      if (mode === "create") return;
+      if (mode === "create" || mode === "boxd") return;
       const all = ws.listings || [];
       document.getElementById("cntTotal").textContent = all.length;
 
@@ -761,7 +768,6 @@
         const c2 = String(cols[2] || "").trim();
         const c3 = String(cols[3] || "").trim();
         const c4 = String(cols[4] || "").trim();
-        // Skip header line if detected
         if (c0.toLowerCase().includes("shopify") && c1.toLowerCase().includes("title")) return;
         parsed.push({
           shopify_id: c0,
@@ -1147,11 +1153,10 @@
       renderTable();
       if (mode === "map") renderMasterSuggestions();
     });
+
     // =========================================================================
     // EMERGENCY BOXD API SYNC + MASKED TOKEN LOGIC
     // =========================================================================
-    let boxdSelectedAwbs = new Set();
-
     function updateBoxdTokenUi() {
       const hasTok = Boolean(ws && ws.has_boxd_token);
       const badge = document.getElementById("boxdTokenBadge");
