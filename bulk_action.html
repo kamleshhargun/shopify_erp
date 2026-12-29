@@ -15,13 +15,8 @@
     .bulk-table-wrap { max-height: 58vh; overflow: auto; border: 1px solid var(--border-light); border-radius: 5px; }
     .side-panel { position: sticky; top: 0; }
     .sug-btn {
-      text-align: left;
-      padding: 6px 8px;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      background: #fff;
-      cursor: pointer;
-      width: 100%;
+      text-align: left; padding: 6px 8px; border: 1px solid var(--border-light);
+      border-radius: 5px; background: #fff; cursor: pointer; width: 100%;
     }
     .sug-btn:hover { border-color: var(--sc-teal); background: #f0fdfa; }
     .qc-grid-inp { width: 100%; min-width: 110px; height: 28px; font-size: 11px; padding: 3px 6px; }
@@ -29,15 +24,20 @@
     .qc-row-warn { background: #fffbeb; }
     .qc-row-ok { background: #fff; }
     .paste-box {
-      width: 100%;
-      height: 78px;
-      padding: 8px;
-      font-size: 11px;
-      resize: vertical;
-      border: 1px solid var(--border-light);
-      border-radius: 5px;
-      background: #f8fafc;
+      width: 100%; height: 78px; padding: 8px; font-size: 11px; resize: vertical;
+      border: 1px solid var(--border-light); border-radius: 5px; background: #f8fafc;
     }
+    .sub-bar {
+      border: 1px solid var(--border-light); border-radius: 6px; padding: 8px 10px;
+      background: #f8fafc; margin-bottom: 10px; display: flex; gap: 8px;
+      align-items: center; flex-wrap: wrap; justify-content: space-between;
+    }
+    .sub-bar-teal { background: #f0fdfa; border-color: #b8dce4; }
+    .tab-badge {
+      font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.1); color: inherit;
+    }
+    .tab-btn.active .tab-badge { background: rgba(255, 255, 255, 0.25); color: #fff; }
   </style>
 </head>
 <body>
@@ -46,7 +46,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 class="page-title">Bulk Actions</h1>
-          <span class="page-subtitle" id="storeMeta">BOM, Master SKU mapping &amp; Bulk Master Creation</span>
+          <span class="page-subtitle" id="storeMeta">BOM, Master SKU mapping, Stock &amp; Boxd Sync</span>
         </div>
         <div class="topbar-right">
           <button type="button" class="btn btn-xs" onclick="init(true)">↻ Sync</button>
@@ -55,24 +55,30 @@
       </header>
 
       <div class="page-body scrollable" id="pageBody">
-        <div class="kpi-strip">
-          <div class="kpi-card"><span class="kpi-label">Total Listings</span><span class="kpi-val" id="cntTotal">0</span></div>
-          <div class="kpi-card"><span class="kpi-label" id="lblPending">Unmapped BOM</span><span class="kpi-val" id="cntPending" style="color:var(--warning);">0</span></div>
-          <div class="kpi-card"><span class="kpi-label">Matching Search</span><span class="kpi-val" id="cntShowing">0</span></div>
-          <div class="kpi-card"><span class="kpi-label">Selected</span><span class="kpi-val" id="cntSelected" style="color:var(--sc-teal-dark);">0</span></div>
-        </div>
+        <!-- Dynamic KPI Strip (Updates per active tab) -->
+        <section class="kpi-strip" id="kpiStrip"></section>
 
-        <div class="tabs-bar">
-          <button type="button" class="tab-btn active" id="tabBtnBom" onclick="switchMode('bom')">Bulk BOM (Fabric Mapping)</button>
-          <button type="button" class="tab-btn" id="tabBtnMap" onclick="switchMode('map')">Bulk Map (Master SKU &amp; Size)</button>
-          <button type="button" class="tab-btn" id="tabBtnCreate" onclick="switchMode('create')">Bulk Add Master &amp; Stock</button>
-          <button type="button" class="tab-btn" id="tabBtnBoxd" onclick="switchMode('boxd')">Emergency Boxd Sync</button>
-          <button type="button" class="tab-btn" id="tabBtnStock" onclick="switchMode('stock')">Bulk Stock (Add / Less)</button>
-        </div>
+        <!-- Mode Tabs with Live Count Badges -->
+        <nav class="tabs-bar">
+          <button type="button" class="tab-btn active" id="tabBtnBom" onclick="switchMode('bom')">
+            Bulk BOM <span class="tab-badge" id="bdgBom">0</span>
+          </button>
+          <button type="button" class="tab-btn" id="tabBtnMap" onclick="switchMode('map')">
+            Master SKU Map <span class="tab-badge" id="bdgMap">0</span>
+          </button>
+          <button type="button" class="tab-btn" id="tabBtnCreate" onclick="switchMode('create')">
+            Bulk Add Master &amp; Stock
+          </button>
+          <button type="button" class="tab-btn" id="tabBtnStock" onclick="switchMode('stock')">
+            Bulk Stock (Add / Less)
+          </button>
+          <button type="button" class="tab-btn" id="tabBtnBoxd" onclick="switchMode('boxd')">
+            Emergency Boxd Sync <span class="tab-badge" id="bdgBoxd">0</span>
+          </button>
+        </nav>
 
-        <!-- Existing Grid: Bulk BOM & Bulk Map -->
+        <!-- Tabs 1 & 2: Bulk BOM & Bulk Map -->
         <div class="bulk-grid" id="standardBulkGrid">
-          <!-- Left: Search, Filters & Listings Table -->
           <section class="card" style="padding:10px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
               <input type="text" id="fSearch" class="inp" style="flex:1;min-width:180px;" placeholder="Common text search (title, variant, SKU, master SKU)..." />
@@ -114,25 +120,14 @@
             <p class="text-muted" style="font-size:11px;margin-bottom:10px;">
               Saving will <strong>replace</strong> existing BOM lines on all checked listings.
             </p>
-
             <div style="display:grid;grid-template-columns:1.5fr 1fr 0.8fr 28px;gap:6px;font-size:10px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;">
-              <div>Fabric Name</div>
-              <div>Part Name</div>
-              <div>Avg / Pc</div>
-              <div></div>
+              <div>Fabric Name</div><div>Part Name</div><div>Avg / Pc</div><div></div>
             </div>
-
             <div id="bomRowsWrap"></div>
-
             <button type="button" class="btn btn-xs" style="margin:2px 0 12px;" onclick="addBomLine()">+ Add Another Fabric</button>
-
             <div style="border-top:1px solid var(--border-light);padding-top:10px;display:grid;gap:7px;">
-              <button type="button" id="btnApplyBom" class="btn btn-primary" style="width:100%;height:32px;" onclick="applyBulkBom()">
-                Save BOM for 0 Selected Listings
-              </button>
-              <button type="button" id="btnUnmapBom" class="btn btn-danger" style="width:100%;height:28px;" onclick="unmapSelectedBom()">
-                Unmap BOM from Selected
-              </button>
+              <button type="button" id="btnApplyBom" class="btn btn-primary" style="width:100%;height:32px;" onclick="applyBulkBom()">Save BOM for 0 Selected Listings</button>
+              <button type="button" id="btnUnmapBom" class="btn btn-danger" style="width:100%;height:28px;" onclick="unmapSelectedBom()">Unmap BOM from Selected</button>
               <div id="progressBom" class="text-muted" style="font-size:11px;text-align:center;"></div>
             </div>
           </section>
@@ -141,9 +136,8 @@
           <section class="card side-panel hidden" id="panelMap" style="padding:12px;">
             <h2 style="font-size:13.5px;margin-bottom:4px;">Apply / Edit Master SKU</h2>
             <p class="text-muted" style="font-size:11px;margin-bottom:10px;">
-              Search ke saath <strong>Size</strong> count live update hota hai. Existing Master SKU click karke select karein ya naya code type karein.
+              Search ke saath <strong>Size</strong> count live update hota hai. Existing Master SKU click karein ya naya code type karein.
             </p>
-
             <div style="display:grid;gap:8px;margin-bottom:10px;">
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -152,12 +146,10 @@
                 </div>
                 <input type="text" id="inpMasterSku" class="inp mono" style="width:100%;margin-top:4px;text-transform:uppercase;" placeholder="Type SKU or title to search..." oninput="renderMasterSuggestions()" onfocus="renderMasterSuggestions()" autocomplete="off" />
               </div>
-
               <div>
                 <label style="font-size:11px;font-weight:600;color:var(--text-secondary);">Master Title</label>
                 <input type="text" id="inpMasterTitle" class="inp" style="width:100%;margin-top:4px;" placeholder="Auto-fills on suggestion click" />
               </div>
-
               <div style="border:1px solid var(--border-light);border-radius:6px;background:#f8fafc;padding:6px;">
                 <div style="font-size:10px;font-weight:700;color:var(--text-secondary);margin-bottom:4px;display:flex;justify-content:space-between;">
                   <span>EXISTING MASTER SKU SUGGESTIONS</span>
@@ -166,26 +158,21 @@
                 <div id="masterSugBox" style="max-height:175px;overflow-y:auto;display:grid;gap:4px;"></div>
               </div>
             </div>
-
             <div style="border-top:1px solid var(--border-light);padding-top:10px;display:grid;gap:7px;">
-              <button type="button" id="btnApplyMap" class="btn btn-primary" style="width:100%;height:32px;" onclick="applyBulkMap()">
-                Link Master SKU for 0 Selected Listings
-              </button>
-              <button type="button" id="btnUnlinkMap" class="btn btn-danger" style="width:100%;height:28px;" onclick="unlinkSelectedMap()">
-                Unlink Master SKU from Selected
-              </button>
+              <button type="button" id="btnApplyMap" class="btn btn-primary" style="width:100%;height:32px;" onclick="applyBulkMap()">Link Master SKU for 0 Selected Listings</button>
+              <button type="button" id="btnUnlinkMap" class="btn btn-danger" style="width:100%;height:28px;" onclick="unlinkSelectedMap()">Unlink Master SKU from Selected</button>
               <div id="progressMap" class="text-muted" style="font-size:11px;text-align:center;"></div>
             </div>
           </section>
         </div>
 
-        <!-- Tab 3: Bulk Add Master SKU & Optional Opening Stock (QC First) -->
+        <!-- Tab 3: Bulk Add Master SKU & Opening Stock (QC-First) -->
         <section class="card hidden" id="panelCreate" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
             <div>
               <h2 style="font-size:14px;margin-bottom:2px;">Bulk Add Master SKU &amp; Opening Stock (QC-First)</h2>
               <p class="text-muted" style="font-size:11px;">
-                Create standalone Master SKUs even without orders or Shopify listings. Fill <strong>Shopify ID (product_id-variant_id)</strong>, <strong>Title</strong>, and <strong>Shopify SKU</strong>. <strong>Shelf Code</strong> and <strong>Opening Qty</strong> are optional. Click <strong>QC / Analyze</strong> to preview auto-generated Master SKUs &amp; shelf badges before submitting.
+                <strong>Shopify ID (product_id-variant_id)</strong>, <strong>Title</strong>, aur <strong>Shopify SKU</strong> bharein. <strong>Shelf Code</strong> aur <strong>Opening Qty</strong> optional hain. Submit se pehle <strong>QC / Analyze</strong> zaroor click karein.
               </p>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -195,35 +182,32 @@
               <button type="button" class="btn btn-primary" id="btnSubmitCreate" disabled onclick="submitCreateRows()">Submit Valid Rows</button>
             </div>
           </div>
-          <!-- Fetch Live Collection Bar -->
-          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;background:#f0fdfa;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+
+          <div class="sub-bar sub-bar-teal">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;min-width:280px;">
               <span style="font-size:11px;font-weight:700;color:var(--sc-teal-dark);">Live Collection Fetch:</span>
-              <input type="text" id="inpColDomain" class="inp mono" style="width:175px;height:28px;font-size:11px;" placeholder="gulabishehar.com" />
+              <input type="text" id="inpColDomain" class="inp mono" style="width:170px;height:28px;font-size:11px;" placeholder="gulabishehar.com" />
               <span class="text-muted mono" style="font-size:11px;">/collections/</span>
-              <input type="text" id="inpColHandle" class="inp mono" style="width:160px;height:28px;font-size:11px;" placeholder="shirts" onkeydown="if(event.key==='Enter') fetchLiveCollectionProducts()" />
+              <input type="text" id="inpColHandle" class="inp mono" style="width:155px;height:28px;font-size:11px;" placeholder="shirts" onkeydown="if(event.key==='Enter') fetchLiveCollectionProducts()" />
               <span class="text-muted mono" style="font-size:11px;">/products.json</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <label style="font-size:11px;display:flex;align-items:center;gap:4px;cursor:pointer;">
-                <input type="checkbox" id="chkSkipExisting" checked />
-                Skip already in ERP
+                <input type="checkbox" id="chkSkipExisting" checked /> Skip already in ERP
               </label>
               <button type="button" class="btn btn-xs btn-primary" onclick="fetchLiveCollectionProducts()">Fetch Collection</button>
             </div>
           </div>
           <div id="colFetchStatus" class="text-muted" style="font-size:11px;margin:-4px 0 8px;"></div>
 
-          <!-- Optional Spreadsheet Paste Box -->
           <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px;background:#f8fafc;margin-bottom:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">QUICK PASTE FROM EXCEL / WPS (Tab or Comma separated: <code>Shopify ID, Title, Shopify SKU, Shelf Code, Opening Qty</code>)</span>
+              <span style="font-size:10.5px;font-weight:700;color:var(--text-secondary);">QUICK PASTE FROM EXCEL / WPS (<code>Shopify ID, Title, Shopify SKU, Shelf Code, Opening Qty</code>)</span>
               <button type="button" class="btn btn-xs btn-primary" onclick="parsePasteIntoCreateRows()">Load into Table</button>
             </div>
             <textarea id="createPasteBox" class="paste-box mono" placeholder="9876543210-1234567890	Red Cotton Kurti	GS-KURTI-RED-M	A1	10&#10;9876543210-1234567891	Red Cotton Kurti	GS-KURTI-RED-L	A2	5"></textarea>
           </div>
 
-          <!-- Input Grid -->
           <div class="bulk-table-wrap" style="max-height:42vh;">
             <table class="data-table">
               <thead>
@@ -241,11 +225,13 @@
             </table>
           </div>
 
-          <!-- QC Preview Section -->
           <div id="qcPreviewWrap" class="hidden" style="margin-top:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
-              <h3 style="font-size:12.5px;font-weight:700;">QC Preview Results</h3>
-              <div id="qcSummaryBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3 style="font-size:12.5px;font-weight:700;">QC Preview Results</h3>
+                <div id="qcSummaryBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+              </div>
+              <button type="button" class="btn btn-xs btn-amber" onclick="exportQcCsv()">Export QC CSV</button>
             </div>
             <div class="bulk-table-wrap" style="max-height:38vh;">
               <table class="data-table">
@@ -267,74 +253,13 @@
           </div>
         </section>
 
-        <!-- Tab 4: Emergency Boxd API Sync Tab (Separate Section) -->
-        <section class="card hidden" id="panelBoxd" style="padding:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-            <div>
-              <h2 style="font-size:14px;margin-bottom:2px;">Emergency Boxd API Sync (Missing Webhook AWBs)</h2>
-              <p class="text-muted" style="font-size:11px;">
-                Sirf wahi orders dikhte hain jinka <strong>AWB hai par Boxd webhook update nahi aaya</strong>.
-              </p>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <select id="boxdLimit" class="sel" style="height:28px;" onchange="renderBoxdMissing()">
-                <option value="10">Show 10</option>
-                <option value="20" selected>Show 20</option>
-                <option value="50">Show 50 (Max Batch)</option>
-              </select>
-              <button type="button" class="btn btn-xs" onclick="selectAllBoxdVisible()">Select All Shown</button>
-              <button type="button" class="btn btn-primary" id="btnFetchBoxd" disabled onclick="runEmergencyBoxdFetch()">Fetch via Boxd API (0)</button>
-            </div>
-          </div>
-
-          <!-- Masked Per-Account Token Box -->
-          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;background:#f8fafc;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:260px;">
-              <span style="font-size:11px;font-weight:700;color:var(--text-secondary);">Boxd API Token:</span>
-              <span id="boxdTokenBadge" class="badge badge-warn">Not Set</span>
-              <input
-                type="password"
-                id="inpBoxdToken"
-                class="inp mono"
-                style="flex:1;min-width:190px;max-width:340px;height:28px;font-size:11px;"
-                placeholder="Paste Boxd token here (auto-hidden)"
-                autocomplete="new-password"
-                spellcheck="false"
-                oncopy="return false;"
-                oncut="return false;"
-              />
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-xs btn-primary" onclick="saveBoxdAccountToken()">Save Token</button>
-              <button type="button" class="btn btn-xs btn-danger hidden" id="btnRemoveBoxdToken" onclick="clearBoxdAccountToken()">Remove</button>
-            </div>
-          </div>
-
-          <div class="bulk-table-wrap" style="max-height:52vh;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th style="width:28px;"><input type="checkbox" id="chkBoxdHead" onchange="toggleBoxdHeadAll(this.checked)" /></th>
-                  <th>Order #</th>
-                  <th>AWB Number</th>
-                  <th>Shopify Stage</th>
-                  <th>Order Date</th>
-                </tr>
-              </thead>
-              <tbody id="boxdMissingBody">
-                <tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No missing AWBs.</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div id="progressBoxd" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
-        </section>
-        <!-- Tab 5: Bulk Master SKU Stock Add / Less -->
+        <!-- Tab 4: Bulk Master SKU Stock Add / Less -->
         <section class="card hidden" id="panelStock" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
             <div>
               <h2 style="font-size:14px;margin-bottom:2px;">Bulk Master SKU Stock (Add / Less Inventory)</h2>
               <p class="text-muted" style="font-size:11px;">
-                Bina size ke Master SKU search karein (e.g. <code>bangalore-garden-paisley</code>) — saare sizes ek saath dikhenge. Shelf code daal kar stock <strong>Add (+)</strong> ya <strong>Less (-)</strong> karein.
+                Bina size ke Master SKU search karein — saare sizes ek saath dikhenge. Auto-batching enabled (100+ rows bhi safe).
               </p>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -342,37 +267,24 @@
                 <option value="add">+ Add Stock</option>
                 <option value="less">- Less Stock</option>
               </select>
+              <button type="button" class="btn btn-xs btn-amber" onclick="exportMasterStockCsv()">Export CSV</button>
               <button type="button" class="btn btn-xs" onclick="clearStockInputs()">Reset Inputs</button>
-              <button type="button" class="btn btn-primary" id="btnSaveMasterStock" disabled onclick="submitMasterStockAdjust()">Save Stock (0)</button>
+              <button type="button" class="btn btn-primary" id="btnSaveMasterStock" disabled onclick="submitMasterStockAdjust()">Add Stock (0)</button>
             </div>
           </div>
 
-          <!-- Search & Quick Bulk Shelf Fill Bar -->
-          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;background:#f8fafc;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+          <div class="sub-bar">
             <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:260px;">
-              <input
-                type="text"
-                id="fStockSearch"
-                class="inp mono"
-                style="flex:1;min-width:210px;height:28px;font-size:11px;"
-                placeholder="Search Master SKU without size or Title..."
-                oninput="renderMasterStockTable()"
-              />
+              <input type="text" id="fStockSearch" class="inp mono" style="flex:1;min-width:210px;height:28px;font-size:11px;" placeholder="Search Master SKU without size or Title..." />
               <select id="fStockState" class="sel" style="height:28px;font-size:11px;" onchange="renderMasterStockTable()">
                 <option value="all">All Master SKUs</option>
                 <option value="in_stock">In Stock (&gt; 0)</option>
                 <option value="zero_stock">Zero Stock (0)</option>
+                <option value="edited_only">Edited Rows Only</option>
               </select>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <input
-                type="text"
-                id="inpBulkShelfFill"
-                list="shelfDatalist"
-                class="inp mono"
-                style="width:120px;height:28px;font-size:11px;text-transform:uppercase;"
-                placeholder="Shelf (e.g. A1)"
-              />
+              <input type="text" id="inpBulkShelfFill" list="shelfDatalist" class="inp mono" style="width:120px;height:28px;font-size:11px;text-transform:uppercase;" placeholder="Shelf (e.g. A1)" />
               <button type="button" class="btn btn-xs" onclick="applyShelfToAllVisible()">Fill Shelf in Shown</button>
             </div>
           </div>
@@ -397,6 +309,67 @@
           </div>
           <div id="progressStock" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
         </section>
+
+        <!-- Tab 5: Emergency Boxd API Sync -->
+        <section class="card hidden" id="panelBoxd" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h2 style="font-size:14px;margin-bottom:2px;">Emergency Boxd API Sync (Missing Webhook AWBs)</h2>
+              <p class="text-muted" style="font-size:11px;">
+                Sirf wahi orders dikhte hain jinka <strong>AWB hai par Boxd webhook update nahi aaya</strong>. Max 50 AWBs/batch.
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="boxdLimit" class="sel" style="height:28px;" onchange="renderBoxdMissing()">
+                <option value="10">Show 10</option>
+                <option value="20" selected>Show 20</option>
+                <option value="50">Show 50 (Max Batch)</option>
+              </select>
+              <button type="button" class="btn btn-xs" onclick="selectAllBoxdVisible()">Select All Shown</button>
+              <button type="button" class="btn btn-primary" id="btnFetchBoxd" disabled onclick="runEmergencyBoxdFetch()">Fetch via Boxd API (0)</button>
+            </div>
+          </div>
+
+          <div class="sub-bar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:260px;">
+              <span style="font-size:11px;font-weight:700;color:var(--text-secondary);">Boxd API Token:</span>
+              <span id="boxdTokenBadge" class="badge badge-warn">Not Set</span>
+              <input type="password" id="inpBoxdToken" class="inp mono" style="flex:1;min-width:190px;max-width:340px;height:28px;font-size:11px;" placeholder="Paste Boxd token here (auto-hidden)" autocomplete="new-password" spellcheck="false" oncopy="return false;" oncut="return false;" />
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-xs btn-primary" onclick="saveBoxdAccountToken()">Save Token</button>
+              <button type="button" class="btn btn-xs btn-danger hidden" id="btnRemoveBoxdToken" onclick="clearBoxdAccountToken()">Remove</button>
+            </div>
+          </div>
+
+          <!-- Boxd Search & IST Date Filter -->
+          <div class="sub-bar" style="background:#fff;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1;">
+              <input type="text" id="fBoxdSearch" class="inp mono" style="flex:1;min-width:180px;height:28px;font-size:11px;" placeholder="Search Order # or AWB..." />
+              <input type="date" id="fBoxdFrom" class="inp" style="height:28px;" title="From Order Date (IST)" onchange="renderBoxdMissing()" />
+              <input type="date" id="fBoxdTo" class="inp" style="height:28px;" title="To Order Date (IST)" onchange="renderBoxdMissing()" />
+              <button type="button" class="btn btn-xs" onclick="clearBoxdFilters()">Reset</button>
+            </div>
+          </div>
+
+          <div class="bulk-table-wrap" style="max-height:50vh;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:28px;"><input type="checkbox" id="chkBoxdHead" onchange="toggleBoxdHeadAll(this.checked)" /></th>
+                  <th>Order #</th>
+                  <th>AWB Number</th>
+                  <th>Shopify Stage</th>
+                  <th>Order &amp; Update Dates (IST)</th>
+                </tr>
+              </thead>
+              <tbody id="boxdMissingBody">
+                <tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No missing AWBs.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="progressBoxd" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
+        </section>
       </div>
     </main>
   </div>
@@ -411,6 +384,8 @@
     let bomsByChId = {};
     let aliasByChId = {};
     let sizeByChId = {};
+    let orderNumberByOrderId = {};
+    let existingListingChIds = new Set();
     let masterCatalog = [];
     let selectedIds = new Set();
     let bomLines = [{ fabric_name: "", part_name: "Main", avg_qty: "" }];
@@ -421,10 +396,13 @@
     let shelfSet = new Set();
     let masterSkuSet = new Set();
 
+    // Bulk Master Stock Draft
+    let stockDraftBySku = {};
+
     // Emergency Boxd API Sync state
     let boxdSelectedAwbs = new Set();
 
-    const KNOWN_SIZES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL", "5XL", "6XL", "7XL", "FREE", "FS", "26", "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48", "50", "52"];
+    const KNOWN_SIZES = ["XXS","XS","S","M","L","XL","XXL","2XL","3XL","4XL","5XL","6XL","7XL","FREE","FS","26","28","30","32","34","36","38","40","42","44","46","48","50","52"];
 
     function blankCreateRow() {
       return { shopify_id: "", title: "", sku: "", shelf_code: "", opening_qty: "" };
@@ -456,6 +434,10 @@
       return String(title || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     }
 
+    function getIstDateKeySafe(iso) {
+      return KST.toISTDateKey ? KST.toISTDateKey(iso) : (iso ? String(iso).slice(0, 10) : "");
+    }
+
     async function init(forceSync = false) {
       if (!session) return;
       try {
@@ -472,18 +454,22 @@
         }
         document.getElementById("storeMeta").textContent =
           `${(ws.fabrics || []).length} fabrics • ${masterCatalog.length} master SKUs • ${shelfSet.size} shelves`;
+
         renderBomLines();
         renderCreateRows();
         const colDomInp = document.getElementById("inpColDomain");
         if (colDomInp && !colDomInp.value) colDomInp.value = ws.store_domain || session.store_domain || "";
+
         syncModeUi();
         populateSizeDropdown();
         renderMasterSuggestions();
-        if (mode === "boxd") {
-          renderBoxdMissing();
-        } else {
-          renderTable();
-        }
+        updateTabBadges();
+        renderKpis();
+
+        if (mode === "boxd") renderBoxdMissing();
+        else if (mode === "stock") renderMasterStockTable();
+        else if (mode === "create") renderCreateRows();
+        else renderTable();
       } catch (err) {
         KST.showToast(err.message || "Failed to load data.", "error");
       }
@@ -496,16 +482,26 @@
         bomsByChId[b.channel_product_id].push(b);
       });
       aliasByChId = {};
-      (ws.sku_aliases || []).forEach(a => {
-        aliasByChId[a.channel_product_id] = a;
-      });
+      (ws.sku_aliases || []).forEach(a => { aliasByChId[a.channel_product_id] = a; });
       sizeByChId = {};
+      existingListingChIds = new Set();
       (ws.listings || []).forEach(l => {
         sizeByChId[l.channel_product_id] = detectSize(l);
+        if (l.channel_product_id) existingListingChIds.add(String(l.channel_product_id).trim());
+      });
+      orderNumberByOrderId = {};
+      (ws.order_items || []).forEach(it => {
+        if (it.order_id && it.order_number && !orderNumberByOrderId[it.order_id]) {
+          orderNumberByOrderId[it.order_id] = it.order_number;
+        }
       });
       shelfSet = new Set(
         (ws.shelves || []).map(s => String(s.shelf_code || "").trim().toUpperCase()).filter(Boolean)
       );
+    }
+
+    function getOrderNumber(o) {
+      return orderNumberByOrderId[o.order_id] || ("#" + o.order_id);
     }
 
     function getMasterSkuOf(l) {
@@ -528,6 +524,67 @@
       });
       masterCatalog = Array.from(map.values()).sort((a, b) => a.sku.localeCompare(b.sku));
       masterSkuSet = new Set(masterCatalog.map(x => x.sku));
+    }
+
+    function updateTabBadges() {
+      if (!ws) return;
+      const allListings = ws.listings || [];
+      const unmapped = allListings.filter(l => (bomsByChId[l.channel_product_id] || []).length === 0 && l.mapping_status !== "Mapped").length;
+      const unlinked = allListings.filter(l => !getMasterSkuOf(l)).length;
+      const boxdMiss = getBoxdMissingOrders(false).length;
+
+      document.getElementById("bdgBom").textContent = unmapped;
+      document.getElementById("bdgMap").textContent = unlinked;
+      document.getElementById("bdgBoxd").textContent = boxdMiss;
+    }
+
+    function renderKpis(extra = {}) {
+      const el = document.getElementById("kpiStrip");
+      if (!el || !ws) return;
+
+      if (mode === "bom" || mode === "map") {
+        const all = ws.listings || [];
+        const pending = mode === "bom"
+          ? all.filter(l => (bomsByChId[l.channel_product_id] || []).length === 0 && l.mapping_status !== "Mapped").length
+          : all.filter(l => !getMasterSkuOf(l)).length;
+        const showing = extra.showing !== undefined ? extra.showing : getFilteredListings().length;
+        el.innerHTML = `
+          <div class="kpi-card"><span class="kpi-label">Total Listings</span><span class="kpi-val">${all.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">${mode === "bom" ? "Unmapped BOM" : "Unlinked SKU"}</span><span class="kpi-val" style="color:var(--warning);">${pending}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Matching Search</span><span class="kpi-val">${showing}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Selected</span><span class="kpi-val" style="color:var(--sc-teal-dark);">${selectedIds.size}</span></div>
+        `;
+      } else if (mode === "create") {
+        const nonEmpty = createRows.filter(r => r.shopify_id || r.title || r.sku || r.shelf_code || r.opening_qty).length;
+        const qcReady = qcAnalyzedRows.filter(x => x.isValid).length;
+        const qcErr = qcAnalyzedRows.filter(x => !x.isValid).length;
+        el.innerHTML = `
+          <div class="kpi-card"><span class="kpi-label">Draft Rows</span><span class="kpi-val">${nonEmpty}</span></div>
+          <div class="kpi-card"><span class="kpi-label">QC Ready</span><span class="kpi-val" style="color:var(--success);">${qcReady}</span></div>
+          <div class="kpi-card"><span class="kpi-label">QC Errors</span><span class="kpi-val" style="color:${qcErr ? "var(--danger)" : "var(--text-primary)"};">${qcErr}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Existing Shelves</span><span class="kpi-val" style="color:var(--sc-teal-dark);">${shelfSet.size}</span></div>
+        `;
+      } else if (mode === "stock") {
+        const stockMap = getShelfStockMap();
+        const inStock = masterCatalog.filter(m => (stockMap[m.sku] && stockMap[m.sku].total > 0)).length;
+        const zeroStock = masterCatalog.length - inStock;
+        const edited = Object.keys(stockDraftBySku).filter(sku => parseInt(stockDraftBySku[sku].qty, 10) > 0).length;
+        el.innerHTML = `
+          <div class="kpi-card"><span class="kpi-label">Master SKUs</span><span class="kpi-val">${masterCatalog.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">In Stock (&gt;0)</span><span class="kpi-val" style="color:var(--success);">${inStock}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Zero Stock</span><span class="kpi-val" style="color:var(--warning);">${zeroStock}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Pending Edits</span><span class="kpi-val" style="color:var(--sc-teal-dark);">${edited}</span></div>
+        `;
+      } else if (mode === "boxd") {
+        const missingAll = getBoxdMissingOrders(false).length;
+        const hasTok = Boolean(ws.has_boxd_token);
+        el.innerHTML = `
+          <div class="kpi-card"><span class="kpi-label">Missing AWBs</span><span class="kpi-val" style="color:var(--warning);">${missingAll}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Selected Batch</span><span class="kpi-val" style="color:var(--sc-teal-dark);">${boxdSelectedAwbs.size}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Batch Cap</span><span class="kpi-val">50</span></div>
+          <div class="kpi-card"><span class="kpi-label">Boxd Token</span><span class="kpi-val" style="font-size:13px;color:${hasTok ? "var(--success)" : "var(--danger)"};">${hasTok ? "Saved (Hidden)" : "Not Set"}</span></div>
+        `;
+      }
     }
 
     function populateSizeDropdown() {
@@ -554,8 +611,7 @@
       const sel = document.getElementById("fSize");
       const prev = sel.value || "all";
       const sizes = Object.keys(counts).sort((a, b) => {
-        const ia = KNOWN_SIZES.indexOf(a);
-        const ib = KNOWN_SIZES.indexOf(b);
+        const ia = KNOWN_SIZES.indexOf(a), ib = KNOWN_SIZES.indexOf(b);
         if (ia !== -1 && ib !== -1) return ia - ib;
         if (ia !== -1) return -1;
         if (ib !== -1) return 1;
@@ -588,9 +644,7 @@
         const hay = (item.sku + " " + item.title).toLowerCase();
         if (activeSize !== "ALL" && upSku.endsWith("-" + activeSize)) score += 6;
         else if (activeSize !== "ALL" && upSku.includes(activeSize)) score += 2;
-        if (searchBox) {
-          searchBox.split(/\s+/).filter(Boolean).forEach(t => { if (hay.includes(t)) score += 3; });
-        }
+        if (searchBox) searchBox.split(/\s+/).filter(Boolean).forEach(t => { if (hay.includes(t)) score += 3; });
         return { item, score };
       }).sort((a, b) => b.score - a.score || a.item.sku.localeCompare(b.item.sku));
 
@@ -602,14 +656,12 @@
         return;
       }
 
-      box.innerHTML = top.map(({ item }) => {
-        const safeSku = KST.esc(item.sku);
-        const safeTitle = KST.esc(item.title || "No title");
-        return `<button type="button" class="sug-btn" onclick="pickMasterSuggestion('${safeSku}')">
-          <div class="mono fw-600" style="font-size:11px;color:var(--sc-teal-dark);">${safeSku}</div>
-          <div class="text-muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeTitle}</div>
-        </button>`;
-      }).join("");
+      box.innerHTML = top.map(({ item }) => `
+        <button type="button" class="sug-btn" onclick="pickMasterSuggestion('${KST.esc(item.sku)}')">
+          <div class="mono fw-600" style="font-size:11px;color:var(--sc-teal-dark);">${KST.esc(item.sku)}</div>
+          <div class="text-muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${KST.esc(item.title || "No title")}</div>
+        </button>
+      `).join("");
     }
 
     function pickMasterSuggestion(sku) {
@@ -629,34 +681,24 @@
       renderMasterSuggestions();
     }
 
-   function switchMode(nextMode) {
+    function switchMode(nextMode) {
       if (mode === nextMode) return;
       mode = nextMode;
       selectedIds.clear();
       syncModeUi();
-      if (mode === "map") {
-        populateSizeDropdown();
-        renderMasterSuggestions();
-      }
-      if (mode === "create") {
-        renderCreateRows();
-      } else if (mode === "boxd") {
-        renderBoxdMissing();
-      } else if (mode === "stock") {
-        renderMasterStockTable();
-      } else {
-        renderTable();
-      }
+      renderKpis();
+      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
+      if (mode === "create") renderCreateRows();
+      else if (mode === "boxd") renderBoxdMissing();
+      else if (mode === "stock") renderMasterStockTable();
+      else renderTable();
     }
 
     function syncModeUi() {
-      document.getElementById("tabBtnBom").classList.toggle("active", mode === "bom");
-      document.getElementById("tabBtnMap").classList.toggle("active", mode === "map");
-      document.getElementById("tabBtnCreate").classList.toggle("active", mode === "create");
-      document.getElementById("tabBtnBoxd").classList.toggle("active", mode === "boxd");
-      document.getElementById("tabBtnStock").classList.toggle("active", mode === "stock");
-
-      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create" || mode === "boxd" || mode === "stock");
+      ["Bom", "Map", "Create", "Boxd", "Stock"].forEach(k => {
+        document.getElementById("tabBtn" + k).classList.toggle("active", mode === k.toLowerCase());
+      });
+      document.getElementById("standardBulkGrid").classList.toggle("hidden", ["create", "boxd", "stock"].includes(mode));
       document.getElementById("panelCreate").classList.toggle("hidden", mode !== "create");
       document.getElementById("panelBoxd").classList.toggle("hidden", mode !== "boxd");
       document.getElementById("panelStock").classList.toggle("hidden", mode !== "stock");
@@ -699,22 +741,9 @@
     }
 
     function renderTable() {
-      if (mode === "create" || mode === "boxd") return;
-      const all = ws.listings || [];
-      document.getElementById("cntTotal").textContent = all.length;
-
-      if (mode === "bom") {
-        const unmapped = all.filter(l => (bomsByChId[l.channel_product_id] || []).length === 0 && l.mapping_status !== "Mapped").length;
-        document.getElementById("lblPending").textContent = "Unmapped BOM";
-        document.getElementById("cntPending").textContent = unmapped;
-      } else {
-        const unlinked = all.filter(l => !getMasterSkuOf(l)).length;
-        document.getElementById("lblPending").textContent = "Unlinked SKU";
-        document.getElementById("cntPending").textContent = unlinked;
-      }
-
+      if (["create", "boxd", "stock"].includes(mode)) return;
       const filtered = getFilteredListings();
-      document.getElementById("cntShowing").textContent = filtered.length;
+      renderKpis({ showing: filtered.length });
       updateSelectedUi(filtered);
 
       const tbody = document.getElementById("tblBody");
@@ -737,12 +766,9 @@
           const szTag = `<span class="badge badge-gray" style="margin-right:4px;">${KST.esc(sizeByChId[chId] || "—")}</span>`;
           statusHtml = ms ? `${szTag}<span class="badge badge-teal mono">${KST.esc(ms)}</span>` : `${szTag}<span class="badge badge-warn">Unlinked</span>`;
         }
-
         return `
           <tr class="clickable ${chk ? "row-selected" : ""}" onclick="toggleRow('${KST.esc(chId)}')">
-            <td onclick="event.stopPropagation()">
-              <input type="checkbox" ${chk ? "checked" : ""} onchange="setRowSelected('${KST.esc(chId)}', this.checked)" />
-            </td>
+            <td onclick="event.stopPropagation()"><input type="checkbox" ${chk ? "checked" : ""} onchange="setRowSelected('${KST.esc(chId)}', this.checked)" /></td>
             <td>
               <div class="fw-600" style="font-size:11.5px;">${KST.esc(l.product_title || "Untitled")}</div>
               <div class="text-muted" style="font-size:10.5px;">${KST.esc(l.variant_title || "Default")}</div>
@@ -756,9 +782,7 @@
 
     function updateSelectedUi(filtered) {
       const n = selectedIds.size;
-      document.getElementById("cntSelected").textContent = n;
       const label = n === 1 ? "Listing" : "Listings";
-
       const btnBom = document.getElementById("btnApplyBom");
       btnBom.textContent = `Save BOM for ${n} Selected ${label}`;
       btnBom.disabled = n === 0;
@@ -789,7 +813,7 @@
     }
 
     // =========================================================================
-    // BULK ADD MASTER SKU & OPENING STOCK (QC-FIRST FLOW)
+    // TAB 3: BULK ADD MASTER SKU & OPENING STOCK (QC-FIRST)
     // =========================================================================
     function syncCreateInputsFromDom() {
       createRows = createRows.map((r, i) => ({
@@ -806,6 +830,7 @@
       document.getElementById("btnSubmitCreate").disabled = true;
       document.getElementById("qcPreviewWrap").classList.add("hidden");
       document.getElementById("progressCreate").textContent = "";
+      if (mode === "create") renderKpis();
     }
 
     function renderCreateRows() {
@@ -819,59 +844,33 @@
           <td><input id="crSku_${i}" type="text" class="inp mono qc-grid-inp" style="min-width:140px;text-transform:uppercase;" value="${KST.esc(r.sku)}" placeholder="GS-KURTI-RED-M" oninput="invalidateQc()" /></td>
           <td><input id="crShelf_${i}" type="text" class="inp mono qc-grid-inp" style="text-transform:uppercase;" value="${KST.esc(r.shelf_code)}" placeholder="A1" oninput="invalidateQc()" /></td>
           <td><input id="crQty_${i}" type="number" min="0" step="1" class="inp qc-grid-inp" value="${KST.esc(r.opening_qty)}" placeholder="0" oninput="invalidateQc()" /></td>
-          <td>
-            ${createRows.length > 1 ? `<button type="button" class="btn btn-xs btn-danger" style="padding:0 6px;height:26px;" onclick="removeCreateRow(${i})">×</button>` : ""}
-          </td>
+          <td>${createRows.length > 1 ? `<button type="button" class="btn btn-xs btn-danger" style="padding:0 6px;height:26px;" onclick="removeCreateRow(${i})">×</button>` : ""}</td>
         </tr>
       `).join("");
     }
 
-    function addCreateRow() {
-      syncCreateInputsFromDom();
-      createRows.push(blankCreateRow());
-      renderCreateRows();
-      invalidateQc();
-    }
-
-    function removeCreateRow(idx) {
-      syncCreateInputsFromDom();
-      createRows.splice(idx, 1);
-      if (!createRows.length) createRows.push(blankCreateRow());
-      renderCreateRows();
-      invalidateQc();
-    }
-
-    function resetCreateRows() {
-      createRows = [blankCreateRow(), blankCreateRow(), blankCreateRow()];
-      document.getElementById("createPasteBox").value = "";
-      renderCreateRows();
-      invalidateQc();
-    }
+    function addCreateRow() { syncCreateInputsFromDom(); createRows.push(blankCreateRow()); renderCreateRows(); invalidateQc(); }
+    function removeCreateRow(idx) { syncCreateInputsFromDom(); createRows.splice(idx, 1); if (!createRows.length) createRows.push(blankCreateRow()); renderCreateRows(); invalidateQc(); }
+    function resetCreateRows() { createRows = [blankCreateRow(), blankCreateRow(), blankCreateRow()]; document.getElementById("createPasteBox").value = ""; renderCreateRows(); invalidateQc(); }
 
     function parsePasteIntoCreateRows() {
       const raw = (document.getElementById("createPasteBox").value || "").trim();
       if (!raw) return KST.showToast("Paste rows from Excel/WPS first.", "error");
-
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
-
       lines.forEach(line => {
         const cols = line.includes("\t") ? line.split("\t") : line.split(",");
         const c0 = String(cols[0] || "").trim();
         const c1 = String(cols[1] || "").trim();
-        const c2 = String(cols[2] || "").trim();
-        const c3 = String(cols[3] || "").trim();
-        const c4 = String(cols[4] || "").trim();
         if (c0.toLowerCase().includes("shopify") && c1.toLowerCase().includes("title")) return;
         parsed.push({
           shopify_id: c0,
           title: c1,
-          sku: c2,
-          shelf_code: c3.toUpperCase(),
-          opening_qty: c4
+          sku: String(cols[2] || "").trim(),
+          shelf_code: String(cols[3] || "").trim().toUpperCase(),
+          opening_qty: String(cols[4] || "").trim()
         });
       });
-
       if (!parsed.length) return KST.showToast("No valid rows found in pasted text.", "error");
       createRows = parsed;
       renderCreateRows();
@@ -880,46 +879,25 @@
     }
 
     async function fetchLiveCollectionProducts() {
-      const domInp = document.getElementById("inpColDomain");
-      const handleInp = document.getElementById("inpColHandle");
+      const storeDomain = (document.getElementById("inpColDomain").value || (ws && ws.store_domain) || "").trim();
+      const handle = (document.getElementById("inpColHandle").value || "").trim();
       const statusEl = document.getElementById("colFetchStatus");
       const skipExisting = document.getElementById("chkSkipExisting").checked;
-
-      const storeDomain = (domInp.value || (ws && ws.store_domain) || "").trim();
-      const handle = (handleInp.value || "").trim();
       if (!handle) return KST.showToast("Collection handle/name enter karein (e.g. shirts).", "error");
 
       statusEl.textContent = `Fetching "${handle}" from ${storeDomain}...`;
       try {
         KST.showLoader(`Fetching collection "${handle}"...`);
-        const res = await KST.apiCall({
-          action: "fetch_live_collection",
-          store_domain: storeDomain,
-          collection_handle: handle
-        });
+        const res = await KST.apiCall({ action: "fetch_live_collection", store_domain: storeDomain, collection_handle: handle });
         if (!res || !res.success) throw new Error((res && res.message) || "Collection fetch failed.");
-
-        const existingChIds = new Set(
-          (ws && ws.listings ? ws.listings : []).map(l => String(l.channel_product_id || "").trim()).filter(Boolean)
-        );
 
         const fetched = Array.isArray(res.rows) ? res.rows : [];
         let skippedCount = 0;
         const nextRows = [];
-
         fetched.forEach(item => {
           const chId = String(item.shopify_id || "").trim();
-          if (skipExisting && chId && existingChIds.has(chId)) {
-            skippedCount++;
-            return;
-          }
-          nextRows.push({
-            shopify_id: chId,
-            title: String(item.title || "").trim(),
-            sku: String(item.sku || "").trim(),
-            shelf_code: "",
-            opening_qty: ""
-          });
+          if (skipExisting && chId && existingListingChIds.has(chId)) { skippedCount++; return; }
+          nextRows.push({ shopify_id: chId, title: String(item.title || "").trim(), sku: String(item.sku || "").trim(), shelf_code: "", opening_qty: "" });
         });
 
         if (!nextRows.length) {
@@ -927,7 +905,6 @@
           KST.showToast("All variants in this collection already exist in ERP.", "success");
           return;
         }
-
         createRows = nextRows;
         renderCreateRows();
         invalidateQc();
@@ -946,16 +923,11 @@
       const nonEmpty = createRows
         .map((r, idx) => ({ ...r, rowNum: idx + 1 }))
         .filter(r => r.shopify_id.trim() || r.title.trim() || r.sku.trim() || r.shelf_code.trim() || String(r.opening_qty).trim());
-
-      if (!nonEmpty.length) {
-        return KST.showToast("Please fill at least 1 row before running QC.", "error");
-      }
+      if (!nonEmpty.length) return KST.showToast("Please fill at least 1 row before running QC.", "error");
 
       const seenMaster = new Map();
       const seenChId = new Map();
-      let okCount = 0;
-      let errCount = 0;
-      let newShelfCount = 0;
+      let okCount = 0, errCount = 0;
       const newShelvesSet = new Set();
 
       qcAnalyzedRows = nonEmpty.map(r => {
@@ -967,108 +939,65 @@
         const qty = rawQty === "" ? 0 : parseInt(rawQty, 10);
         const masterSku = generateAutoMasterSku(sku, title);
 
-        const errors = [];
-        const notes = [];
-
+        const errors = [], notes = [];
         if (!title) errors.push("Title required");
         if (!sku) errors.push("Shopify SKU required");
-        if (shopifyId && !/^\d+-\d+$/.test(shopifyId)) {
-          errors.push("Invalid Shopify ID (use product_id-variant_id)");
-        }
-        if (rawQty !== "" && (isNaN(qty) || qty < 0)) {
-          errors.push("Invalid Qty");
-        }
-        if (qty > 0 && !shelfCode) {
-          errors.push("Shelf Code required for Qty > 0");
-        }
+        if (shopifyId && !/^\d+-\d+$/.test(shopifyId)) errors.push("Invalid Shopify ID (product_id-variant_id)");
+        if (rawQty !== "" && (isNaN(qty) || qty < 0)) errors.push("Invalid Qty");
+        if (qty > 0 && !shelfCode) errors.push("Shelf Code required for Qty > 0");
 
         if (masterSku) {
-          if (seenMaster.has(masterSku)) {
-            notes.push(`Duplicate Master SKU in batch (row ${seenMaster.get(masterSku)})`);
-          } else {
-            seenMaster.set(masterSku, r.rowNum);
-          }
+          if (seenMaster.has(masterSku)) notes.push(`Duplicate Master SKU in batch (row ${seenMaster.get(masterSku)})`);
+          else seenMaster.set(masterSku, r.rowNum);
         }
         if (shopifyId) {
-          if (seenChId.has(shopifyId)) {
-            errors.push(`Duplicate Shopify ID in batch (row ${seenChId.get(shopifyId)})`);
-          } else {
-            seenChId.set(shopifyId, r.rowNum);
-          }
+          if (seenChId.has(shopifyId)) errors.push(`Duplicate Shopify ID in batch (row ${seenChId.get(shopifyId)})`);
+          else seenChId.set(shopifyId, r.rowNum);
+          if (existingListingChIds.has(shopifyId)) notes.push("Already in ERP Listings");
         }
 
         const isExistingSku = masterSkuSet.has(masterSku);
         let shelfState = "none";
         if (shelfCode) {
-          if (shelfSet.has(shelfCode)) {
-            shelfState = "existing";
-          } else {
-            shelfState = "new";
-            newShelvesSet.add(shelfCode);
-          }
+          if (shelfSet.has(shelfCode)) shelfState = "existing";
+          else { shelfState = "new"; newShelvesSet.add(shelfCode); }
         }
 
         const isValid = errors.length === 0;
-        if (isValid) okCount++;
-        else errCount++;
+        if (isValid) okCount++; else errCount++;
 
         return {
-          rowNum: r.rowNum,
-          channel_product_id: shopifyId,
-          title,
-          shopify_sku: sku,
-          master_sku: masterSku,
-          shelf_code: shelfCode,
-          opening_qty: qty > 0 ? qty : 0,
-          isExistingSku,
-          shelfState,
-          errors,
-          notes,
-          isValid
+          rowNum: r.rowNum, channel_product_id: shopifyId, title, shopify_sku: sku,
+          master_sku: masterSku, shelf_code: shelfCode, opening_qty: qty > 0 ? qty : 0,
+          isExistingSku, shelfState, errors, notes, isValid
         };
       });
 
-      newShelfCount = newShelvesSet.size;
+      const newShelfCount = newShelvesSet.size;
       document.getElementById("qcPreviewWrap").classList.remove("hidden");
       document.getElementById("qcSummaryBadges").innerHTML = `
         <span class="badge badge-ok">Ready: ${okCount}</span>
         ${errCount ? `<span class="badge badge-danger">Errors: ${errCount}</span>` : ""}
-        ${newShelfCount ? `<span class="badge badge-warn">New Shelves to Create: ${newShelfCount}</span>` : ""}
+        ${newShelfCount ? `<span class="badge badge-warn">New Shelves: ${newShelfCount}</span>` : ""}
       `;
 
-      const body = document.getElementById("qcPreviewBody");
-      body.innerHTML = qcAnalyzedRows.map((x, idx) => {
+      document.getElementById("qcPreviewBody").innerHTML = qcAnalyzedRows.map((x, idx) => {
         const rowCls = !x.isValid ? "qc-row-err" : (x.notes.length || x.shelfState === "new" ? "qc-row-warn" : "qc-row-ok");
         const skuBadge = x.isExistingSku
           ? '<span class="badge badge-gray" style="margin-left:4px;">Existing</span>'
           : '<span class="badge badge-teal" style="margin-left:4px;">New SKU</span>';
         const shelfHtml = x.shelf_code
-          ? `<span class="mono fw-600">${KST.esc(x.shelf_code)}</span> ` +
-            (x.shelfState === "existing"
-              ? '<span class="badge badge-gray">Existing</span>'
-              : '<span class="badge badge-warn">New Shelf</span>')
+          ? `<span class="mono fw-600">${KST.esc(x.shelf_code)}</span> ` + (x.shelfState === "existing" ? '<span class="badge badge-gray">Existing</span>' : '<span class="badge badge-warn">New Shelf</span>')
           : '<span class="text-muted">—</span>';
-
         const statusHtml = !x.isValid
           ? `<span class="badge badge-danger">${KST.esc(x.errors.join(" • "))}</span>`
-          : (x.notes.length
-            ? `<span class="badge badge-warn">${KST.esc(x.notes.join(" • "))}</span>`
-            : '<span class="badge badge-ok">Ready</span>');
-
+          : (x.notes.length ? `<span class="badge badge-warn">${KST.esc(x.notes.join(" • "))}</span>` : '<span class="badge badge-ok">Ready</span>');
         return `
           <tr class="${rowCls}">
             <td class="text-muted">${x.rowNum}</td>
-            <td>
-              <input type="text" class="inp mono" style="height:24px;font-size:11px;width:140px;text-transform:uppercase;"
-                value="${KST.esc(x.master_sku)}"
-                onchange="updateQcMasterSku(${idx}, this.value)" />
-              ${skuBadge}
-            </td>
+            <td><input type="text" class="inp mono" style="height:24px;font-size:11px;width:140px;text-transform:uppercase;" value="${KST.esc(x.master_sku)}" onchange="updateQcMasterSku(${idx}, this.value)" />${skuBadge}</td>
             <td style="font-size:11.5px;">${KST.esc(x.title || "—")}</td>
-            <td class="mono" style="font-size:10.5px;">
-              <div>${KST.esc(x.channel_product_id || "Standalone")}</div>
-              <div class="text-muted">${KST.esc(x.shopify_sku || "—")}</div>
-            </td>
+            <td class="mono" style="font-size:10.5px;"><div>${KST.esc(x.channel_product_id || "Standalone")}</div><div class="text-muted">${KST.esc(x.shopify_sku || "—")}</div></td>
             <td style="white-space:nowrap;">${shelfHtml}</td>
             <td class="mono fw-600">${x.opening_qty > 0 ? x.opening_qty : "—"}</td>
             <td>${statusHtml}</td>
@@ -1079,10 +1008,10 @@
       const submitBtn = document.getElementById("btnSubmitCreate");
       submitBtn.disabled = okCount === 0;
       submitBtn.textContent = okCount > 0 ? `Submit ${okCount} Valid Row(s)` : "Submit Valid Rows";
-      document.getElementById("progressCreate").textContent =
-        errCount > 0
-          ? `${errCount} row(s) have errors and will be skipped on submit.`
-          : `All ${okCount} row(s) passed QC. Ready to submit.`;
+      document.getElementById("progressCreate").textContent = errCount > 0
+        ? `${errCount} row(s) have errors and will be skipped on submit.`
+        : `All ${okCount} row(s) passed QC. Ready to submit.`;
+      renderKpis();
     }
 
     function updateQcMasterSku(idx, newVal) {
@@ -1092,49 +1021,57 @@
       qcAnalyzedRows[idx].isExistingSku = masterSkuSet.has(clean);
     }
 
-    async function submitCreateRows() {
+    function exportQcCsv() {
+      if (!qcAnalyzedRows.length) return KST.showToast("Run QC / Analyze first.", "error");
+      KST.downloadCsv(`qc_preview_${getIstDateKeySafe(new Date())}.csv`,
+        ["Row", "Master SKU", "Title", "Shopify ID", "Shopify SKU", "Shelf", "Qty", "Status", "Errors / Notes"],
+        qcAnalyzedRows.map(x => [x.rowNum, x.master_sku, x.title, x.channel_product_id, x.shopify_sku, x.shelf_code, x.opening_qty, x.isValid ? "Ready" : "Error", x.errors.concat(x.notes).join(" | ")])
+      );
+    }
+
+    function submitCreateRows() {
       const validRows = qcAnalyzedRows.filter(x => x.isValid && x.master_sku);
       if (!validRows.length) return KST.showToast("No valid QC rows to submit.", "error");
-
       const newShelves = Array.from(new Set(validRows.filter(x => x.shelfState === "new").map(x => x.shelf_code)));
-      const msg = `Submit ${validRows.length} Master SKU row(s)?` +
-        (newShelves.length ? `\nNew shelves will be auto-created: ${newShelves.join(", ")}` : "");
-      if (!confirm(msg)) return;
+      const msg = `Submit <strong>${validRows.length}</strong> Master SKU row(s)?` +
+        (newShelves.length ? `<br/>New shelves will be auto-created: <strong>${KST.esc(newShelves.join(", "))}</strong>` : "");
 
-      const BATCH_SIZE = 40;
-      const totalBatches = Math.ceil(validRows.length / BATCH_SIZE);
-      const progEl = document.getElementById("progressCreate");
-
-      try {
-        for (let b = 0; b < totalBatches; b++) {
-          const chunk = validRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE).map(x => ({
-            master_sku: x.master_sku,
-            title: x.title,
-            shopify_sku: x.shopify_sku,
-            channel_product_id: x.channel_product_id,
-            shelf_code: x.shelf_code,
-            opening_qty: x.opening_qty,
-            note: "Opening Stock (Bulk Master)"
-          }));
-          progEl.textContent = `Submitting batch ${b + 1}/${totalBatches}...`;
-          KST.showLoader(`Saving Master SKUs (${b + 1}/${totalBatches})...`);
-          const res = await KST.apiCall({ action: "save_master_skus", rows: chunk });
-          if (!res || !res.success) throw new Error((res && res.message) || `Batch ${b + 1} failed.`);
+      KST.showConfirm({
+        title: "Submit Master SKUs",
+        message: msg,
+        confirmText: "Submit",
+        onConfirm: async () => {
+          const BATCH_SIZE = 40;
+          const totalBatches = Math.ceil(validRows.length / BATCH_SIZE);
+          const progEl = document.getElementById("progressCreate");
+          try {
+            for (let b = 0; b < totalBatches; b++) {
+              const chunk = validRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE).map(x => ({
+                master_sku: x.master_sku, title: x.title, shopify_sku: x.shopify_sku,
+                channel_product_id: x.channel_product_id, shelf_code: x.shelf_code,
+                opening_qty: x.opening_qty, note: "Opening Stock (Bulk Master)"
+              }));
+              progEl.textContent = `Submitting batch ${b + 1}/${totalBatches}...`;
+              KST.showLoader(`Saving Master SKUs (${b + 1}/${totalBatches})...`);
+              const res = await KST.apiCall({ action: "save_master_skus", rows: chunk });
+              if (!res || !res.success) throw new Error((res && res.message) || `Batch ${b + 1} failed.`);
+            }
+            progEl.textContent = `Done! Submitted ${validRows.length} row(s).`;
+            KST.showToast(`Saved ${validRows.length} Master SKU(s)!`, "success");
+            resetCreateRows();
+            await init(true);
+          } catch (err) {
+            progEl.textContent = `Error: ${err.message}`;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
         }
-        progEl.textContent = `Done! Submitted ${validRows.length} row(s).`;
-        KST.showToast(`Saved ${validRows.length} Master SKU(s)!`, "success");
-        resetCreateRows();
-        await init(true);
-      } catch (err) {
-        progEl.textContent = `Error: ${err.message}`;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
+      });
     }
 
     // =========================================================================
-    // EXISTING BULK BOM & BULK MAP LOGIC
+    // TABS 1 & 2: BULK BOM & BULK MAP ACTIONS
     // =========================================================================
     function syncBomInputs() {
       bomLines = bomLines.map((r, i) => ({
@@ -1157,15 +1094,10 @@
       bomLines.forEach((r, i) => { const sel = document.getElementById(`blFab_${i}`); if (sel && r.fabric_name) sel.value = r.fabric_name; });
     }
 
-    function addBomLine() {
-      syncBomInputs();
-      bomLines.push({ fabric_name: (ws.fabrics && ws.fabrics[0] && ws.fabrics[0].fabric_name) || "", part_name: "Dupatta", avg_qty: "" });
-      renderBomLines();
-    }
-
+    function addBomLine() { syncBomInputs(); bomLines.push({ fabric_name: (ws.fabrics && ws.fabrics[0] && ws.fabrics[0].fabric_name) || "", part_name: "Dupatta", avg_qty: "" }); renderBomLines(); }
     function removeBomLine(idx) { syncBomInputs(); bomLines.splice(idx, 1); renderBomLines(); }
 
-    async function applyBulkBom() {
+    function applyBulkBom() {
       syncBomInputs();
       const validLines = bomLines.filter(r => r.fabric_name && parseFloat(r.avg_qty) > 0);
       if (!validLines.length) return KST.showToast("Enter at least 1 fabric with avg qty > 0.", "error");
@@ -1173,300 +1105,150 @@
       if (!ids.length) return KST.showToast("Select at least 1 listing.", "error");
 
       const summaryTxt = validLines.map(v => `${v.fabric_name} (${v.part_name}: ${v.avg_qty})`).join(", ");
-      if (!confirm(`Apply BOM [${summaryTxt}] to ${ids.length} selected listing(s)? Existing BOM lines on them will be replaced.`)) return;
-
-      const listingMap = {};
-      (ws.listings || []).forEach(l => { listingMap[l.channel_product_id] = l; });
-      const BATCH_SIZE = 25;
-      const totalBatches = Math.ceil(ids.length / BATCH_SIZE);
-      const noteEl = document.getElementById("progressBom");
-
-      try {
-        for (let b = 0; b < totalBatches; b++) {
-          const chunkIds = ids.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
-          const rows = [];
-          chunkIds.forEach(chId => {
-            const l = listingMap[chId];
-            if (!l) return;
-            validLines.forEach(vl => {
-              rows.push({ channel_product_id: chId, sku: l.sku || "", fabric_name: vl.fabric_name, part_name: (vl.part_name || "Main").trim(), avg_qty: parseFloat(vl.avg_qty) });
-            });
-          });
-          noteEl.textContent = `Saving batch ${b + 1}/${totalBatches}...`;
-          KST.showLoader(`Saving BOM batch ${b + 1}/${totalBatches}...`);
-          const res = await KST.apiCall({ action: "save_bom", rows });
-          if (!res || !res.success) throw new Error((res && res.message) || `Batch ${b + 1} failed.`);
+      KST.showConfirm({
+        title: "Save Bulk Fabric BOM",
+        message: `Apply BOM <strong>${KST.esc(summaryTxt)}</strong> to <strong>${ids.length}</strong> listing(s)? Existing BOM lines on them will be replaced.`,
+        confirmText: "Save BOM",
+        onConfirm: async () => {
+          const listingMap = {};
+          (ws.listings || []).forEach(l => { listingMap[l.channel_product_id] = l; });
+          const BATCH_SIZE = 25;
+          const totalBatches = Math.ceil(ids.length / BATCH_SIZE);
+          const noteEl = document.getElementById("progressBom");
+          try {
+            for (let b = 0; b < totalBatches; b++) {
+              const chunkIds = ids.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+              const rows = [];
+              chunkIds.forEach(chId => {
+                const l = listingMap[chId];
+                if (!l) return;
+                validLines.forEach(vl => {
+                  rows.push({ channel_product_id: chId, sku: l.sku || "", fabric_name: vl.fabric_name, part_name: (vl.part_name || "Main").trim(), avg_qty: parseFloat(vl.avg_qty) });
+                });
+              });
+              noteEl.textContent = `Saving batch ${b + 1}/${totalBatches}...`;
+              KST.showLoader(`Saving BOM batch ${b + 1}/${totalBatches}...`);
+              const res = await KST.apiCall({ action: "save_bom", rows });
+              if (!res || !res.success) throw new Error((res && res.message) || `Batch ${b + 1} failed.`);
+            }
+            noteEl.textContent = `Done! Saved BOM for ${ids.length} listing(s).`;
+            KST.showToast(`BOM saved for ${ids.length} listing(s)!`, "success");
+            selectedIds.clear();
+            await init(true);
+          } catch (err) {
+            noteEl.textContent = `Error: ${err.message}`;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
         }
-        noteEl.textContent = `Done! Saved BOM for ${ids.length} listing(s).`;
-        KST.showToast(`BOM saved for ${ids.length} listing(s)!`, "success");
-        selectedIds.clear();
-        await init(true);
-      } catch (err) {
-        noteEl.textContent = `Error: ${err.message}`;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
+      });
     }
 
-    async function unmapSelectedBom() {
+    function unmapSelectedBom() {
       const ids = Array.from(selectedIds);
       if (!ids.length) return;
-      if (!confirm(`Remove (unmap) Fabric BOM from ${ids.length} selected listing(s)?`)) return;
-      const noteEl = document.getElementById("progressBom");
-      try {
-        for (let i = 0; i < ids.length; i++) {
-          noteEl.textContent = `Unmapping ${i + 1}/${ids.length}...`;
-          KST.showLoader(`Unmapping ${i + 1}/${ids.length}...`);
-          const res = await KST.apiCall({ action: "unmap_bom", channel_product_id: ids[i] });
-          if (!res || !res.success) throw new Error((res && res.message) || "Unmap failed.");
+      KST.showConfirm({
+        title: "Unmap Fabric BOM",
+        message: `Remove BOM from <strong>${ids.length}</strong> listing(s)?<br/><span class="text-muted" style="font-size:11px;">Note: Uses ${ids.length} separate backend calls.</span>`,
+        confirmText: "Unmap",
+        danger: true,
+        onConfirm: async () => {
+          const noteEl = document.getElementById("progressBom");
+          try {
+            for (let i = 0; i < ids.length; i++) {
+              noteEl.textContent = `Unmapping ${i + 1}/${ids.length}...`;
+              KST.showLoader(`Unmapping ${i + 1}/${ids.length}...`);
+              const res = await KST.apiCall({ action: "unmap_bom", channel_product_id: ids[i] });
+              if (!res || !res.success) throw new Error((res && res.message) || "Unmap failed.");
+            }
+            noteEl.textContent = `Done! Unmapped ${ids.length} listing(s).`;
+            KST.showToast(`Unmapped ${ids.length} listing(s).`, "success");
+            selectedIds.clear();
+            await init(true);
+          } catch (err) {
+            noteEl.textContent = `Error: ${err.message}`;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
         }
-        noteEl.textContent = `Done! Unmapped ${ids.length} listing(s).`;
-        KST.showToast(`Unmapped ${ids.length} listing(s).`, "success");
-        selectedIds.clear();
-        await init(true);
-      } catch (err) {
-        noteEl.textContent = `Error: ${err.message}`;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
+      });
     }
 
-    async function applyBulkMap() {
+    function applyBulkMap() {
       const masterSku = document.getElementById("inpMasterSku").value.trim().toUpperCase();
       const customTitle = document.getElementById("inpMasterTitle").value.trim();
       if (!masterSku) return KST.showToast("Please enter a Master SKU code.", "error");
       const ids = Array.from(selectedIds);
       if (!ids.length) return KST.showToast("Select at least 1 listing.", "error");
-      if (!confirm(`Link ${ids.length} selected listing(s) to Master SKU "${masterSku}"?`)) return;
 
-      const listingMap = {};
-      (ws.listings || []).forEach(l => { listingMap[l.channel_product_id] = l; });
-      const noteEl = document.getElementById("progressMap");
-
-      try {
-        for (let i = 0; i < ids.length; i++) {
-          const chId = ids[i];
-          const l = listingMap[chId];
-          if (!l) continue;
-          noteEl.textContent = `Linking ${i + 1}/${ids.length}...`;
-          KST.showLoader(`Linking ${i + 1}/${ids.length}...`);
-          const res = await KST.apiCall({
-            action: "approve_sku_alias",
-            channel_product_id: chId,
-            shopify_sku: l.sku || "",
-            master_sku: masterSku,
-            title: customTitle || l.product_title || ""
-          });
-          if (!res || !res.success) throw new Error((res && res.message) || `Failed on ${chId}`);
+      KST.showConfirm({
+        title: "Link Master SKU",
+        message: `Link <strong>${ids.length}</strong> listing(s) to Master SKU <strong>${KST.esc(masterSku)}</strong>?<br/><span class="text-muted" style="font-size:11px;">Note: Uses ${ids.length} separate backend calls.</span>`,
+        confirmText: "Link SKUs",
+        onConfirm: async () => {
+          const listingMap = {};
+          (ws.listings || []).forEach(l => { listingMap[l.channel_product_id] = l; });
+          const noteEl = document.getElementById("progressMap");
+          try {
+            for (let i = 0; i < ids.length; i++) {
+              const chId = ids[i];
+              const l = listingMap[chId];
+              if (!l) continue;
+              noteEl.textContent = `Linking ${i + 1}/${ids.length}...`;
+              KST.showLoader(`Linking ${i + 1}/${ids.length}...`);
+              const res = await KST.apiCall({ action: "approve_sku_alias", channel_product_id: chId, shopify_sku: l.sku || "", master_sku: masterSku, title: customTitle || l.product_title || "" });
+              if (!res || !res.success) throw new Error((res && res.message) || `Failed on ${chId}`);
+            }
+            noteEl.textContent = `Done! Linked ${ids.length} listing(s) to ${masterSku}.`;
+            KST.showToast(`Linked ${ids.length} listing(s) to ${masterSku}!`, "success");
+            selectedIds.clear();
+            await init(true);
+          } catch (err) {
+            noteEl.textContent = `Error: ${err.message}`;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
         }
-        noteEl.textContent = `Done! Linked ${ids.length} listing(s) to ${masterSku}.`;
-        KST.showToast(`Linked ${ids.length} listing(s) to ${masterSku}!`, "success");
-        selectedIds.clear();
-        await init(true);
-      } catch (err) {
-        noteEl.textContent = `Error: ${err.message}`;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
+      });
     }
 
-    async function unlinkSelectedMap() {
+    function unlinkSelectedMap() {
       const ids = Array.from(selectedIds);
       if (!ids.length) return;
-      if (!confirm(`Unlink Master SKU from ${ids.length} selected listing(s)?`)) return;
-      const noteEl = document.getElementById("progressMap");
-      try {
-        for (let i = 0; i < ids.length; i++) {
-          noteEl.textContent = `Unlinking ${i + 1}/${ids.length}...`;
-          KST.showLoader(`Unlinking ${i + 1}/${ids.length}...`);
-          const res = await KST.apiCall({ action: "unlink_sku_alias", channel_product_id: ids[i] });
-          if (!res || !res.success) throw new Error((res && res.message) || "Unlink failed.");
+      KST.showConfirm({
+        title: "Unlink Master SKU",
+        message: `Unlink Master SKU from <strong>${ids.length}</strong> listing(s)?<br/><span class="text-muted" style="font-size:11px;">Note: Uses ${ids.length} separate backend calls.</span>`,
+        confirmText: "Unlink",
+        danger: true,
+        onConfirm: async () => {
+          const noteEl = document.getElementById("progressMap");
+          try {
+            for (let i = 0; i < ids.length; i++) {
+              noteEl.textContent = `Unlinking ${i + 1}/${ids.length}...`;
+              KST.showLoader(`Unlinking ${i + 1}/${ids.length}...`);
+              const res = await KST.apiCall({ action: "unlink_sku_alias", channel_product_id: ids[i] });
+              if (!res || !res.success) throw new Error((res && res.message) || "Unlink failed.");
+            }
+            noteEl.textContent = `Done! Unlinked ${ids.length} listing(s).`;
+            KST.showToast(`Unlinked ${ids.length} listing(s).`, "success");
+            selectedIds.clear();
+            await init(true);
+          } catch (err) {
+            noteEl.textContent = `Error: ${err.message}`;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
         }
-        noteEl.textContent = `Done! Unlinked ${ids.length} listing(s).`;
-        KST.showToast(`Unlinked ${ids.length} listing(s).`, "success");
-        selectedIds.clear();
-        await init(true);
-      } catch (err) {
-        noteEl.textContent = `Error: ${err.message}`;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
-    }
-
-    document.getElementById("fSearch").addEventListener("input", () => {
-      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
-      renderTable();
-    });
-    document.getElementById("fStatus").addEventListener("change", () => {
-      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
-      renderTable();
-    });
-    document.getElementById("fSize").addEventListener("change", () => {
-      renderTable();
-      if (mode === "map") renderMasterSuggestions();
-    });
-
-    // =========================================================================
-    // EMERGENCY BOXD API SYNC + MASKED TOKEN LOGIC
-    // =========================================================================
-    function updateBoxdTokenUi() {
-      const hasTok = Boolean(ws && ws.has_boxd_token);
-      const badge = document.getElementById("boxdTokenBadge");
-      const inp = document.getElementById("inpBoxdToken");
-      const remBtn = document.getElementById("btnRemoveBoxdToken");
-      if (!badge || !inp || !remBtn) return;
-
-      if (hasTok) {
-        badge.className = "badge badge-ok";
-        badge.textContent = "Saved (Hidden ••••••••)";
-        inp.value = "";
-        inp.placeholder = "Paste new token to replace";
-        remBtn.classList.remove("hidden");
-      } else {
-        badge.className = "badge badge-warn";
-        badge.textContent = "Not Set";
-        inp.placeholder = "Paste Boxd token here (auto-hidden)";
-        remBtn.classList.add("hidden");
-      }
-    }
-
-    async function saveBoxdAccountToken() {
-      const inp = document.getElementById("inpBoxdToken");
-      const token = (inp.value || "").trim();
-      if (!token) return KST.showToast("Paste Boxd API token first.", "error");
-      if (!confirm("Save this Boxd API token for your current account? Once saved, it will remain hidden and cannot be viewed or copied back.")) return;
-
-      try {
-        KST.showLoader("Saving token securely...");
-        const res = await KST.apiCall({ action: "save_boxd_token", token });
-        if (!res || !res.success) throw new Error((res && res.message) || "Failed to save token.");
-        inp.value = "";
-        ws.has_boxd_token = true;
-        updateBoxdTokenUi();
-        KST.showToast("Token saved & hidden!", "success");
-      } catch (err) {
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
-    }
-
-    async function clearBoxdAccountToken() {
-      if (!confirm("Remove saved Boxd API token from this account?")) return;
-      try {
-        KST.showLoader("Removing token...");
-        const res = await KST.apiCall({ action: "clear_boxd_token" });
-        if (!res || !res.success) throw new Error((res && res.message) || "Failed to remove token.");
-        ws.has_boxd_token = false;
-        updateBoxdTokenUi();
-        KST.showToast("Token removed.", "success");
-      } catch (err) {
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
-    }
-
-    function getBoxdMissingOrders() {
-      return (ws && ws.orders ? ws.orders : []).filter(o => {
-        const awb = String(o.awb_number || "").trim();
-        const bStat = String(o.boxd_status || "").trim();
-        const stage = String(o.erp_stage || "").toLowerCase();
-        return awb && !bStat && !o.rto_received && stage !== "cancelled" && stage !== "rto_received";
       });
     }
 
-    function renderBoxdMissing() {
-      updateBoxdTokenUi();
-      const tbody = document.getElementById("boxdMissingBody");
-      if (!tbody) return;
-      const limit = parseInt(document.getElementById("boxdLimit").value || "20", 10);
-      const list = getBoxdMissingOrders().slice(0, limit);
-
-      if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">All active AWB orders already have Boxd status updates.</td></tr>';
-        updateBoxdBtnUi(list);
-        return;
-      }
-
-      tbody.innerHTML = list.map(o => {
-        const awb = String(o.awb_number || "").trim();
-        const chk = boxdSelectedAwbs.has(awb);
-        const dt = o.order_created_at ? new Date(o.order_created_at).toLocaleDateString("en-IN") : "—";
-        const ordNo = (o.rawjs && o.rawjs.name) ? o.rawjs.name : o.order_id;
-        return `
-          <tr class="clickable ${chk ? "row-selected" : ""}" onclick="toggleBoxdAwb('${KST.esc(awb)}')">
-            <td onclick="event.stopPropagation()">
-              <input type="checkbox" ${chk ? "checked" : ""} onchange="setBoxdAwb('${KST.esc(awb)}', this.checked)" />
-            </td>
-            <td class="mono fw-600">${KST.esc(ordNo)}</td>
-            <td class="mono">${KST.esc(awb)}</td>
-            <td><span class="badge badge-warn">${KST.esc(o.erp_stage || "")}</span></td>
-            <td class="text-muted">${KST.esc(dt)}</td>
-          </tr>
-        `;
-      }).join("");
-      updateBoxdBtnUi(list);
-    }
-
-    function updateBoxdBtnUi(list) {
-      const n = boxdSelectedAwbs.size;
-      const btn = document.getElementById("btnFetchBoxd");
-      if (btn) {
-        btn.disabled = n === 0;
-        btn.textContent = `Fetch via Boxd API (${n})`;
-      }
-      const head = document.getElementById("chkBoxdHead");
-      if (head) {
-        const visible = list || [];
-        head.checked = visible.length > 0 && visible.every(o => boxdSelectedAwbs.has(String(o.awb_number || "").trim()));
-      }
-    }
-
-    function setBoxdAwb(awb, checked) { if (checked) boxdSelectedAwbs.add(awb); else boxdSelectedAwbs.delete(awb); renderBoxdMissing(); }
-    function toggleBoxdAwb(awb) { if (boxdSelectedAwbs.has(awb)) boxdSelectedAwbs.delete(awb); else boxdSelectedAwbs.add(awb); renderBoxdMissing(); }
-    function toggleBoxdHeadAll(checked) {
-      const limit = parseInt(document.getElementById("boxdLimit").value || "20", 10);
-      getBoxdMissingOrders().slice(0, limit).forEach(o => {
-        const a = String(o.awb_number || "").trim();
-        if (checked) boxdSelectedAwbs.add(a); else boxdSelectedAwbs.delete(a);
-      });
-      renderBoxdMissing();
-    }
-    function selectAllBoxdVisible() { toggleBoxdHeadAll(true); }
-
-    async function runEmergencyBoxdFetch() {
-      const awbs = Array.from(boxdSelectedAwbs);
-      if (!awbs.length) return;
-      if (!ws || !ws.has_boxd_token) return KST.showToast("Pehle Boxd API token Save karein.", "error");
-      if (!confirm(`Emergency Boxd API se ${awbs.length} AWB(s) ka status fetch karke Supabase update karein?`)) return;
-
-      const prog = document.getElementById("progressBoxd");
-      try {
-        prog.textContent = `Fetching ${awbs.length} AWB(s) from Boxd API...`;
-        KST.showLoader(`Fetching ${awbs.length} AWB(s)...`);
-        const res = await KST.apiCall({ action: "bulk_fetch_boxd_api", awbs });
-        if (!res || !res.success) throw new Error((res && res.message) || "Fetch failed.");
-        prog.textContent = res.message || `Updated ${res.updated} AWB(s).`;
-        KST.showToast(res.message || "Boxd API sync complete!", "success");
-        boxdSelectedAwbs.clear();
-        await init(true);
-      } catch (err) {
-        prog.textContent = "Error: " + err.message;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
-    }
     // =========================================================================
-    // BULK MASTER SKU STOCK (ADD / LESS WITH SHELF VALIDATION)
+    // TAB 4: BULK MASTER SKU STOCK (ADD / LESS + AUTO-BATCH 100)
     // =========================================================================
-    let stockDraftBySku = {}; // { [masterSku]: { shelf: "", qty: "" } }
-
     function extractSkuSizeTag(sku) {
       const parts = String(sku || "").trim().toUpperCase().split(/[\-_\s\/]+/).filter(Boolean);
       const last = parts[parts.length - 1] || "";
@@ -1503,50 +1285,63 @@
         const info = stockMap[m.sku] || { total: 0, shelves: {} };
         if (stFilter === "in_stock" && info.total <= 0) return false;
         if (stFilter === "zero_stock" && info.total > 0) return false;
+        if (stFilter === "edited_only") {
+          const d = stockDraftBySku[m.sku];
+          if (!d || !(parseInt(d.qty, 10) > 0)) return false;
+        }
         if (!terms.length) return true;
-        const hay = `${m.sku} ${m.title}`.toLowerCase();
-        return terms.every(t => hay.includes(t));
+        return terms.every(t => `${m.sku} ${m.title}`.toLowerCase().includes(t));
       });
 
-      // Sort by base SKU name first, then by logical size order (XS -> S -> M -> L -> XL -> 2XL...)
       return list.sort((a, b) => {
-        const sa = extractSkuSizeTag(a.sku);
-        const sb = extractSkuSizeTag(b.sku);
+        const sa = extractSkuSizeTag(a.sku), sb = extractSkuSizeTag(b.sku);
         const baseA = sa ? a.sku.slice(0, -(sa.length + 1)) : a.sku;
         const baseB = sb ? b.sku.slice(0, -(sb.length + 1)) : b.sku;
         if (baseA !== baseB) return baseA.localeCompare(baseB);
-        const ia = KNOWN_SIZES.indexOf(sa);
-        const ib = KNOWN_SIZES.indexOf(sb);
+        const ia = KNOWN_SIZES.indexOf(sa), ib = KNOWN_SIZES.indexOf(sb);
         if (ia !== -1 && ib !== -1) return ia - ib;
         return a.sku.localeCompare(b.sku);
       });
+    }
+
+    function buildStockPreviewHtml(sku, shVal, qtyVal, adjMode, stockMap) {
+      const qNum = parseInt(qtyVal, 10);
+      if (isNaN(qNum) || qNum <= 0 || !shVal || !shelfSet.has(shVal)) return "";
+      const curOnShelf = (stockMap[sku] && stockMap[sku].shelves[shVal]) || 0;
+      const nextOnShelf = adjMode === "add" ? (curOnShelf + qNum) : (curOnShelf - qNum);
+      return nextOnShelf < 0
+        ? `<div style="font-size:10px;color:#dc2626;font-weight:600;">Low stock (${curOnShelf})</div>`
+        : `<div style="font-size:10px;color:var(--sc-teal-dark);font-weight:600;">${curOnShelf} → ${nextOnShelf}</div>`;
+    }
+
+    function safeDomId(sku) {
+      return String(sku).replace(/[^a-zA-Z0-9_-]/g, "_");
     }
 
     function renderMasterStockTable() {
       populateShelfDatalist();
       const tbody = document.getElementById("masterStockBody");
       if (!tbody) return;
-
       const stockMap = getShelfStockMap();
       const list = getFilteredMasterForStock();
-      const adjMode = (document.getElementById("selStockMode").value || "add");
+      const adjMode = document.getElementById("selStockMode").value || "add";
 
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No matching Master SKUs found.</td></tr>';
         updateStockSubmitBtn();
+        if (mode === "stock") renderKpis();
         return;
       }
 
       tbody.innerHTML = list.map(m => {
         const sku = m.sku;
+        const domId = safeDomId(sku);
         const sz = extractSkuSizeTag(sku);
         const info = stockMap[sku] || { total: 0, shelves: {} };
         const draft = stockDraftBySku[sku] || { shelf: "", qty: "" };
-
-        // Auto-suggest existing shelf if only 1 shelf holds this SKU and draft is empty
-        const existingShelfKeys = Object.keys(info.shelves);
         const shVal = draft.shelf || "";
         const qtyVal = draft.qty || "";
+        const existingShelfKeys = Object.keys(info.shelves);
 
         const shBadges = existingShelfKeys.length
           ? existingShelfKeys.map(k => `<span class="badge badge-ok mono" style="margin:1px;">${KST.esc(k)}: ${info.shelves[k]}</span>`).join(" ")
@@ -1554,26 +1349,16 @@
 
         let shelfHint = "";
         if (shVal) {
-          if (shelfSet.has(shVal)) {
-            const curOnShelf = info.shelves[shVal] || 0;
-            shelfHint = `<span class="badge badge-ok" style="margin-left:4px;">✓ Valid (${curOnShelf})</span>`;
-          } else {
-            shelfHint = `<span class="badge badge-danger" style="margin-left:4px;">✕ Shelf Not Found</span>`;
-          }
+          shelfHint = shelfSet.has(shVal)
+            ? `<span class="badge badge-ok" style="margin-left:4px;">✓ Valid (${info.shelves[shVal] || 0})</span>`
+            : `<span class="badge badge-danger" style="margin-left:4px;">✕ Not Found</span>`;
         }
 
         const qNum = parseInt(qtyVal, 10);
-        let previewHint = "";
-        if (!isNaN(qNum) && qNum > 0 && shVal && shelfSet.has(shVal)) {
-          const curOnShelf = info.shelves[shVal] || 0;
-          const nextOnShelf = adjMode === "add" ? (curOnShelf + qNum) : (curOnShelf - qNum);
-          previewHint = nextOnShelf < 0
-            ? `<div style="font-size:10px;color:#dc2626;font-weight:600;">Low stock (${curOnShelf})</div>`
-            : `<div style="font-size:10px;color:var(--sc-teal-dark);font-weight:600;">${curOnShelf} → ${nextOnShelf}</div>`;
-        }
+        const previewHint = buildStockPreviewHtml(sku, shVal, qtyVal, adjMode, stockMap);
 
         return `
-          <tr class="${!isNaN(qNum) && qNum > 0 ? "row-selected" : ""}">
+          <tr id="stkRow_${domId}" class="${!isNaN(qNum) && qNum > 0 ? "row-selected" : ""}">
             <td style="white-space:nowrap;">
               <span class="mono fw-600" style="font-size:11px;">${KST.esc(sku)}</span>
               ${sz ? `<span class="badge badge-teal" style="margin-left:4px;">${KST.esc(sz)}</span>` : ""}
@@ -1582,36 +1367,24 @@
             <td style="font-size:10.5px;">${shBadges}</td>
             <td>
               <div style="display:flex;align-items:center;">
-                <input
-                  type="text"
-                  list="shelfDatalist"
-                  class="inp mono"
-                  style="width:92px;height:26px;font-size:11px;text-transform:uppercase;"
-                  value="${KST.esc(shVal)}"
-                  placeholder="Shelf"
-                  onchange="onStockDraftChange('${KST.esc(sku)}', 'shelf', this.value)"
-                />
+                <input type="text" list="shelfDatalist" class="inp mono" style="width:92px;height:26px;font-size:11px;text-transform:uppercase;"
+                  value="${KST.esc(shVal)}" placeholder="Shelf"
+                  onchange="onStockDraftChange('${KST.esc(sku)}', 'shelf', this.value)" />
                 ${shelfHint}
               </div>
             </td>
             <td>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                class="inp mono"
-                style="width:88px;height:26px;font-size:11px;"
-                value="${KST.esc(qtyVal)}"
-                placeholder="0"
-                oninput="onStockDraftChange('${KST.esc(sku)}', 'qty', this.value)"
-              />
-              ${previewHint}
+              <input type="number" min="0" step="1" class="inp mono" style="width:88px;height:26px;font-size:11px;"
+                value="${KST.esc(qtyVal)}" placeholder="0"
+                oninput="onStockDraftChange('${KST.esc(sku)}', 'qty', this.value)" />
+              <div id="stkPrev_${domId}">${previewHint}</div>
             </td>
           </tr>
         `;
       }).join("");
 
       updateStockSubmitBtn();
+      if (mode === "stock") renderKpis();
     }
 
     function onStockDraftChange(sku, field, val) {
@@ -1621,16 +1394,22 @@
         renderMasterStockTable();
       } else {
         stockDraftBySku[sku].qty = String(val || "").trim();
+        const domId = safeDomId(sku);
+        const adjMode = document.getElementById("selStockMode").value || "add";
+        const stockMap = getShelfStockMap();
+        const prevEl = document.getElementById("stkPrev_" + domId);
+        if (prevEl) prevEl.innerHTML = buildStockPreviewHtml(sku, stockDraftBySku[sku].shelf, stockDraftBySku[sku].qty, adjMode, stockMap);
+        const rowEl = document.getElementById("stkRow_" + domId);
+        if (rowEl) rowEl.classList.toggle("row-selected", parseInt(stockDraftBySku[sku].qty, 10) > 0);
         updateStockSubmitBtn();
+        if (mode === "stock") renderKpis();
       }
     }
 
     function applyShelfToAllVisible() {
       const sh = (document.getElementById("inpBulkShelfFill").value || "").trim().toUpperCase();
       if (!sh) return KST.showToast("Pehle upar Shelf box me code likhein.", "error");
-      if (!shelfSet.has(sh)) {
-        return KST.showToast(`Shelf "${sh}" system me nahi bani hai! Pehle Shelves me banayein.`, "error");
-      }
+      if (!shelfSet.has(sh)) return KST.showToast(`Shelf "${sh}" system me nahi bani hai!`, "error");
       getFilteredMasterForStock().forEach(m => {
         if (!stockDraftBySku[m.sku]) stockDraftBySku[m.sku] = { shelf: "", qty: "" };
         stockDraftBySku[m.sku].shelf = sh;
@@ -1639,22 +1418,34 @@
       KST.showToast(`Applied Shelf "${sh}" to all shown rows.`, "success");
     }
 
-    function clearStockInputs() {
-      stockDraftBySku = {};
-      renderMasterStockTable();
-    }
+    function clearStockInputs() { stockDraftBySku = {}; renderMasterStockTable(); }
 
     function updateStockSubmitBtn() {
       const btn = document.getElementById("btnSaveMasterStock");
       if (!btn) return;
       const activeRows = Object.keys(stockDraftBySku).filter(sku => parseInt(stockDraftBySku[sku].qty, 10) > 0);
-      const adjMode = (document.getElementById("selStockMode").value || "add");
+      const adjMode = document.getElementById("selStockMode").value || "add";
       btn.disabled = activeRows.length === 0;
       btn.textContent = `${adjMode === "add" ? "Add" : "Less"} Stock (${activeRows.length})`;
     }
 
-    async function submitMasterStockAdjust() {
-      const adjMode = (document.getElementById("selStockMode").value || "add");
+    function exportMasterStockCsv() {
+      const list = getFilteredMasterForStock();
+      if (!list.length) return KST.showToast("No Master SKUs to export.", "error");
+      const stockMap = getShelfStockMap();
+      KST.downloadCsv(`master_stock_${getIstDateKeySafe(new Date())}.csv`,
+        ["Master SKU", "Size", "Title", "Total Ready Qty", "Shelf Breakdown", "Draft Shelf", "Draft Qty"],
+        list.map(m => {
+          const info = stockMap[m.sku] || { total: 0, shelves: {} };
+          const breakdown = Object.entries(info.shelves).map(([k, v]) => `${k}:${v}`).join(" | ");
+          const d = stockDraftBySku[m.sku] || { shelf: "", qty: "" };
+          return [m.sku, extractSkuSizeTag(m.sku), m.title, info.total, breakdown, d.shelf, d.qty];
+        })
+      );
+    }
+
+    function submitMasterStockAdjust() {
+      const adjMode = document.getElementById("selStockMode").value || "add";
       const stockMap = getShelfStockMap();
       const payloadRows = [];
       const missingShelves = new Set();
@@ -1665,63 +1456,267 @@
         const d = stockDraftBySku[sku];
         const qty = parseInt(d.qty, 10);
         if (isNaN(qty) || qty <= 0) return;
-
         const sh = String(d.shelf || "").trim().toUpperCase();
-        if (!sh) {
-          blankShelfSkus.push(sku);
-          return;
-        }
-        if (!shelfSet.has(sh)) {
-          missingShelves.add(sh);
-          return;
-        }
+        if (!sh) { blankShelfSkus.push(sku); return; }
+        if (!shelfSet.has(sh)) { missingShelves.add(sh); return; }
         if (adjMode === "less") {
           const cur = (stockMap[sku] && stockMap[sku].shelves[sh]) || 0;
-          if (qty > cur) {
-            lowStockErrors.push(`${sku} (Shelf ${sh}: available ${cur}, requested ${qty})`);
-            return;
-          }
+          if (qty > cur) { lowStockErrors.push(`${sku} (Shelf ${sh}: avail ${cur}, req ${qty})`); return; }
         }
-        payloadRows.push({ master_sku: sku, shelf_code: sh, qty: qty });
+        payloadRows.push({ master_sku: sku, shelf_code: sh, qty });
       });
 
-      if (blankShelfSkus.length) {
-        return KST.showToast(`Shelf Code missing for: ${blankShelfSkus.slice(0, 3).join(", ")}`, "error");
-      }
-      if (missingShelves.size > 0) {
-        return KST.showToast(`Ye Shelf nahi bani hain: ${Array.from(missingShelves).join(", ")}`, "error");
-      }
-      if (lowStockErrors.length) {
-        return KST.showToast(`Insufficient stock: ${lowStockErrors[0]}`, "error");
-      }
-      if (!payloadRows.length) {
-        return KST.showToast("Enter Qty > 0 in at least 1 row.", "error");
-      }
+      if (blankShelfSkus.length) return KST.showToast(`Shelf Code missing for: ${blankShelfSkus.slice(0, 3).join(", ")}`, "error");
+      if (missingShelves.size > 0) return KST.showToast(`Ye Shelf nahi bani hain: ${Array.from(missingShelves).join(", ")}`, "error");
+      if (lowStockErrors.length) return KST.showToast(`Insufficient stock: ${lowStockErrors[0]}`, "error");
+      if (!payloadRows.length) return KST.showToast("Enter Qty > 0 in at least 1 row.", "error");
 
-      const label = adjMode === "add" ? "ADD" : "LESS (deduct)";
-      if (!confirm(`${payloadRows.length} Master SKU(s) me stock ${label} karein?`)) return;
+      KST.showConfirm({
+        title: `${adjMode === "add" ? "Add" : "Less"} Master Stock`,
+        message: `<strong>${payloadRows.length}</strong> Master SKU(s) me stock <strong>${adjMode === "add" ? "ADD" : "LESS (deduct)"}</strong> karein?`,
+        confirmText: adjMode === "add" ? "Add Stock" : "Deduct Stock",
+        danger: adjMode === "less",
+        onConfirm: async () => {
+          const prog = document.getElementById("progressStock");
+          const BATCH_SIZE = 100;
+          const totalBatches = Math.ceil(payloadRows.length / BATCH_SIZE);
+          try {
+            for (let b = 0; b < totalBatches; b++) {
+              const chunk = payloadRows.slice(b * BATCH_SIZE, (b + 1) * BATCH_SIZE);
+              prog.textContent = `Updating batch ${b + 1}/${totalBatches}...`;
+              KST.showLoader(`Updating stock (${b + 1}/${totalBatches})...`);
+              const res = await KST.apiCall({ action: "bulk_adjust_master_stock", adjust_mode: adjMode, rows: chunk });
+              if (!res || !res.success) throw new Error((res && res.message) || `Batch ${b + 1} failed.`);
+            }
+            prog.textContent = `Done! Updated ${payloadRows.length} SKU row(s).`;
+            KST.showToast(`Updated stock for ${payloadRows.length} SKU(s)!`, "success");
+            stockDraftBySku = {};
+            await init(true);
+          } catch (err) {
+            prog.textContent = "Error: " + err.message;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
+    }
 
-      const prog = document.getElementById("progressStock");
-      try {
-        prog.textContent = `Updating stock for ${payloadRows.length} SKU(s)...`;
-        KST.showLoader(`Updating ${payloadRows.length} SKU(s)...`);
-        const res = await KST.apiCall({
-          action: "bulk_adjust_master_stock",
-          adjust_mode: adjMode,
-          rows: payloadRows
-        });
-        if (!res || !res.success) throw new Error((res && res.message) || "Stock update failed.");
-        prog.textContent = res.message || "Stock updated!";
-        KST.showToast(res.message || "Stock updated!", "success");
-        stockDraftBySku = {};
-        await init(true);
-      } catch (err) {
-        prog.textContent = "Error: " + err.message;
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
+    // =========================================================================
+    // TAB 5: EMERGENCY BOXD API SYNC + SEARCH / IST DATE FILTER
+    // =========================================================================
+    function updateBoxdTokenUi() {
+      const hasTok = Boolean(ws && ws.has_boxd_token);
+      const badge = document.getElementById("boxdTokenBadge");
+      const inp = document.getElementById("inpBoxdToken");
+      const remBtn = document.getElementById("btnRemoveBoxdToken");
+      if (!badge || !inp || !remBtn) return;
+
+      if (hasTok) {
+        badge.className = "badge badge-ok";
+        badge.textContent = "Saved (Hidden ••••••••)";
+        inp.value = "";
+        inp.placeholder = "Paste new token to replace";
+        remBtn.classList.remove("hidden");
+      } else {
+        badge.className = "badge badge-warn";
+        badge.textContent = "Not Set";
+        inp.placeholder = "Paste Boxd token here (auto-hidden)";
+        remBtn.classList.add("hidden");
       }
     }
+
+    function saveBoxdAccountToken() {
+      const inp = document.getElementById("inpBoxdToken");
+      const token = (inp.value || "").trim();
+      if (!token) return KST.showToast("Paste Boxd API token first.", "error");
+      KST.showConfirm({
+        title: "Save Boxd API Token",
+        message: "Save this token for your current account? Once saved, it remains hidden and cannot be viewed or copied back.",
+        confirmText: "Save Token",
+        onConfirm: async () => {
+          try {
+            KST.showLoader("Saving token securely...");
+            const res = await KST.apiCall({ action: "save_boxd_token", token });
+            if (!res || !res.success) throw new Error((res && res.message) || "Failed to save token.");
+            inp.value = "";
+            ws.has_boxd_token = true;
+            updateBoxdTokenUi();
+            if (mode === "boxd") renderKpis();
+            KST.showToast("Token saved & hidden!", "success");
+          } catch (err) {
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
+    }
+
+    function clearBoxdAccountToken() {
+      KST.showConfirm({
+        title: "Remove Boxd Token",
+        message: "Remove saved Boxd API token from this account?",
+        confirmText: "Remove",
+        danger: true,
+        onConfirm: async () => {
+          try {
+            KST.showLoader("Removing token...");
+            const res = await KST.apiCall({ action: "clear_boxd_token" });
+            if (!res || !res.success) throw new Error((res && res.message) || "Failed to remove token.");
+            ws.has_boxd_token = false;
+            updateBoxdTokenUi();
+            if (mode === "boxd") renderKpis();
+            KST.showToast("Token removed.", "success");
+          } catch (err) {
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
+    }
+
+    function getBoxdMissingOrders(applyFilters = true) {
+      const q = applyFilters ? (document.getElementById("fBoxdSearch").value || "").trim().toLowerCase() : "";
+      const fromD = applyFilters ? (document.getElementById("fBoxdFrom").value || "") : "";
+      const toD = applyFilters ? (document.getElementById("fBoxdTo").value || "") : "";
+
+      return (ws && ws.orders ? ws.orders : []).filter(o => {
+        const awb = String(o.awb_number || "").trim();
+        const bStat = String(o.boxd_status || "").trim();
+        const stage = String(o.erp_stage || "").toLowerCase();
+        if (!(awb && !bStat && !o.rto_received && stage !== "cancelled" && stage !== "rto_received")) return false;
+        if (applyFilters) {
+          const dStr = getIstDateKeySafe(o.order_created_at);
+          if (fromD && dStr < fromD) return false;
+          if (toD && dStr > toD) return false;
+          if (q) {
+            const hay = `${getOrderNumber(o)} ${awb} ${stage}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function clearBoxdFilters() {
+      document.getElementById("fBoxdSearch").value = "";
+      document.getElementById("fBoxdFrom").value = "";
+      document.getElementById("fBoxdTo").value = "";
+      renderBoxdMissing();
+    }
+
+    function renderBoxdMissing() {
+      updateBoxdTokenUi();
+      const tbody = document.getElementById("boxdMissingBody");
+      if (!tbody) return;
+      const limit = parseInt(document.getElementById("boxdLimit").value || "20", 10);
+      const list = getBoxdMissingOrders(true).slice(0, limit);
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No missing AWBs match current filters.</td></tr>';
+        updateBoxdBtnUi(list);
+        if (mode === "boxd") renderKpis();
+        return;
+      }
+
+      tbody.innerHTML = list.map(o => {
+        const awb = String(o.awb_number || "").trim();
+        const chk = boxdSelectedAwbs.has(awb);
+        const ordNo = getOrderNumber(o);
+        const dateHtml = KST.renderOrderDates ? KST.renderOrderDates(o) : KST.formatIST(o.order_created_at, false);
+        return `
+          <tr class="clickable ${chk ? "row-selected" : ""}" onclick="toggleBoxdAwb('${KST.esc(awb)}')">
+            <td onclick="event.stopPropagation()"><input type="checkbox" ${chk ? "checked" : ""} onchange="setBoxdAwb('${KST.esc(awb)}', this.checked)" /></td>
+            <td class="mono fw-600">${KST.esc(ordNo)}</td>
+            <td class="mono">${KST.esc(awb)}</td>
+            <td><span class="badge badge-warn">${KST.esc(o.erp_stage || "")}</span></td>
+            <td>${dateHtml}</td>
+          </tr>
+        `;
+      }).join("");
+      updateBoxdBtnUi(list);
+      if (mode === "boxd") renderKpis();
+    }
+
+    function updateBoxdBtnUi(list) {
+      const n = boxdSelectedAwbs.size;
+      const btn = document.getElementById("btnFetchBoxd");
+      if (btn) { btn.disabled = n === 0; btn.textContent = `Fetch via Boxd API (${n})`; }
+      const head = document.getElementById("chkBoxdHead");
+      if (head) {
+        const visible = list || [];
+        head.checked = visible.length > 0 && visible.every(o => boxdSelectedAwbs.has(String(o.awb_number || "").trim()));
+      }
+    }
+
+    function setBoxdAwb(awb, checked) { if (checked) boxdSelectedAwbs.add(awb); else boxdSelectedAwbs.delete(awb); renderBoxdMissing(); }
+    function toggleBoxdAwb(awb) { if (boxdSelectedAwbs.has(awb)) boxdSelectedAwbs.delete(awb); else boxdSelectedAwbs.add(awb); renderBoxdMissing(); }
+    function toggleBoxdHeadAll(checked) {
+      const limit = parseInt(document.getElementById("boxdLimit").value || "20", 10);
+      getBoxdMissingOrders(true).slice(0, limit).forEach(o => {
+        const a = String(o.awb_number || "").trim();
+        if (checked) boxdSelectedAwbs.add(a); else boxdSelectedAwbs.delete(a);
+      });
+      renderBoxdMissing();
+    }
+    function selectAllBoxdVisible() { toggleBoxdHeadAll(true); }
+
+    function runEmergencyBoxdFetch() {
+      const awbs = Array.from(boxdSelectedAwbs);
+      if (!awbs.length) return;
+      if (!ws || !ws.has_boxd_token) return KST.showToast("Pehle Boxd API token Save karein.", "error");
+      KST.showConfirm({
+        title: "Emergency Boxd API Sync",
+        message: `Fetch tracking status for <strong>${awbs.length}</strong> AWB(s) from Boxd API?<br/><span class="text-muted" style="font-size:11px;">Note: Sirf missing-webhook AWBs ke liye use karein (saves UrlFetchApp quota).</span>`,
+        confirmText: "Fetch Status",
+        onConfirm: async () => {
+          const prog = document.getElementById("progressBoxd");
+          try {
+            prog.textContent = `Fetching ${awbs.length} AWB(s) from Boxd API...`;
+            KST.showLoader(`Fetching ${awbs.length} AWB(s)...`);
+            const res = await KST.apiCall({ action: "bulk_fetch_boxd_api", awbs });
+            if (!res || !res.success) throw new Error((res && res.message) || "Fetch failed.");
+            prog.textContent = res.message || `Updated ${res.updated} AWB(s).`;
+            KST.showToast(res.message || "Boxd API sync complete!", "success");
+            boxdSelectedAwbs.clear();
+            await init(true);
+          } catch (err) {
+            prog.textContent = "Error: " + err.message;
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
+    }
+
+    // Debounced Search Bindings (180ms)
+    let tMainSearch = null, tStockSearch = null, tBoxdSearch = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(tMainSearch);
+      tMainSearch = setTimeout(() => {
+        if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
+        renderTable();
+      }, 180);
+    });
+    document.getElementById("fStatus").addEventListener("change", () => {
+      if (mode === "map") { populateSizeDropdown(); renderMasterSuggestions(); }
+      renderTable();
+    });
+    document.getElementById("fSize").addEventListener("change", () => {
+      renderTable();
+      if (mode === "map") renderMasterSuggestions();
+    });
+    document.getElementById("fStockSearch").addEventListener("input", () => {
+      clearTimeout(tStockSearch);
+      tStockSearch = setTimeout(() => renderMasterStockTable(), 180);
+    });
+    document.getElementById("fBoxdSearch").addEventListener("input", () => {
+      clearTimeout(tBoxdSearch);
+      tBoxdSearch = setTimeout(() => renderBoxdMissing(), 180);
+    });
 
     init(false);
   </script>
