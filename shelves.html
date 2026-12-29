@@ -31,8 +31,13 @@
 
         <section class="card card-flex">
           <div class="toolbar">
-            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search Shelf Code, Master SKU, Note (/)" />
-            <button type="button" class="btn btn-xs" onclick="document.getElementById('fSearch').value='';currentPage=1;renderTable();">Reset</button>
+            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search Shelf Code, Master SKU, Title, Note (/)" />
+            <select id="fTxnType" class="sel hidden" title="Filter Ledger by Type">
+              <option value="all">All Types</option>
+            </select>
+            <input type="date" id="fFrom" class="inp hidden" title="From Date (IST)" />
+            <input type="date" id="fTo" class="inp hidden" title="To Date (IST)" />
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
           </div>
 
           <div class="table-scroll">
@@ -56,6 +61,17 @@
     let activeTab = "stock";
     let currentPage = 1;
     let pageSize = KST.getPreferredPageSize();
+    let titleBySku = {};
+    let shelfStatsMap = {};
+
+    function getIstDateKey(isoStr) {
+      if (KST.toISTDateKey) return KST.toISTDateKey(isoStr);
+      return isoStr ? String(isoStr).slice(0, 10) : "";
+    }
+
+    function getTodayIstKey() {
+      return getIstDateKey(new Date().toISOString());
+    }
 
     async function init(forceSync = false) {
       if (!session) return;
@@ -66,9 +82,41 @@
           KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
           return;
         }
+        indexData();
         renderAll();
       } catch (err) {
         KST.showToast(err.message, "error");
+      }
+    }
+
+    function indexData() {
+      titleBySku = {};
+      (ws.master_skus || []).forEach(m => {
+        const k = String(m.master_sku || "").trim().toUpperCase();
+        if (k && m.title) titleBySku[k] = String(m.title).trim();
+      });
+      (ws.listings || []).forEach(l => {
+        const k = String(l.master_sku || "").trim().toUpperCase();
+        if (k && !titleBySku[k] && l.product_title) titleBySku[k] = String(l.product_title).trim();
+      });
+
+      shelfStatsMap = {};
+      (ws.shelf_stock || []).forEach(s => {
+        const q = Number(s.qty || 0);
+        if (q <= 0) return;
+        const sh = String(s.shelf_code || "").trim().toUpperCase();
+        if (!sh) return;
+        if (!shelfStatsMap[sh]) shelfStatsMap[sh] = { pcs: 0, skus: new Set() };
+        shelfStatsMap[sh].pcs += q;
+        shelfStatsMap[sh].skus.add(String(s.master_sku || "").toUpperCase());
+      });
+
+      const txnSel = document.getElementById("fTxnType");
+      if (txnSel) {
+        const prev = txnSel.value || "all";
+        const types = Array.from(new Set((ws.ready_stock_ledger || []).map(l => String(l.txn_type || "").trim()).filter(Boolean))).sort();
+        txnSel.innerHTML = '<option value="all">All Types</option>' + types.map(t => `<option value="${KST.esc(t)}">${KST.esc(t)}</option>`).join("");
+        txnSel.value = types.includes(prev) ? prev : "all";
       }
     }
 
@@ -78,10 +126,11 @@
       const ledger = ws.ready_stock_ledger || [];
       const totalPcs = stock.reduce((s, x) => s + Number(x.qty || 0), 0);
       const uniqueSkus = new Set(stock.map(x => x.master_sku)).size;
+      const emptyShelves = shelves.filter(s => !shelfStatsMap[String(s.shelf_code || "").toUpperCase()]).length;
 
-      document.getElementById("subMeta").textContent = `${shelves.length} shelves • ${totalPcs} ready pieces`;
+      document.getElementById("subMeta").textContent = `${shelves.length} shelves (${emptyShelves} empty) • ${totalPcs} ready pieces`;
       document.getElementById("kpiStrip").innerHTML = `
-        <div class="kpi-card"><span class="kpi-label">Active Shelves</span><span class="kpi-val">${shelves.length}</span><span class="kpi-sub">Warehouse racks</span></div>
+        <div class="kpi-card"><span class="kpi-label">Active Shelves</span><span class="kpi-val">${shelves.length}</span><span class="kpi-sub">${emptyShelves} empty</span></div>
         <div class="kpi-card"><span class="kpi-label">Total Ready Pcs</span><span class="kpi-val" style="color:var(--success);">${totalPcs.toLocaleString("en-IN")}</span><span class="kpi-sub">In stock</span></div>
         <div class="kpi-card"><span class="kpi-label">Unique Master SKUs</span><span class="kpi-val" style="color:var(--sc-teal);">${uniqueSkus}</span><span class="kpi-sub">Ready to ship</span></div>
         <div class="kpi-card"><span class="kpi-label">Ledger Events</span><span class="kpi-val">${ledger.length}</span><span class="kpi-sub">Audit trail</span></div>
@@ -93,6 +142,11 @@
         <button type="button" class="tab-btn ${activeTab === "ledger" ? "active" : ""}" onclick="switchTab('ledger')">Ready Stock Ledger<span class="tab-cnt">${ledger.length}</span></button>
       `;
 
+      const isLedger = activeTab === "ledger";
+      document.getElementById("fTxnType").classList.toggle("hidden", !isLedger);
+      document.getElementById("fFrom").classList.toggle("hidden", !isLedger);
+      document.getElementById("fTo").classList.toggle("hidden", !isLedger);
+
       renderTable();
     }
 
@@ -102,7 +156,23 @@
       renderAll();
     }
 
-    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
+    function resetFilters() {
+      document.getElementById("fSearch").value = "";
+      document.getElementById("fTxnType").value = "all";
+      document.getElementById("fFrom").value = "";
+      document.getElementById("fTo").value = "";
+      currentPage = 1;
+      renderTable();
+    }
+
+    let shSearchTimer = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(shSearchTimer);
+      shSearchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 180);
+    });
+    ["fTxnType", "fFrom", "fTo"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => { currentPage = 1; renderTable(); });
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
         e.preventDefault();
@@ -113,12 +183,27 @@
     function getFilteredData() {
       const q = document.getElementById("fSearch").value.trim().toLowerCase();
       if (activeTab === "stock") {
-        return (ws.shelf_stock || []).filter(s => Number(s.qty || 0) > 0 && (!q || `${s.shelf_code} ${s.master_sku}`.toLowerCase().includes(q)));
+        return (ws.shelf_stock || []).filter(s => {
+          if (Number(s.qty || 0) <= 0) return false;
+          if (!q) return true;
+          const title = titleBySku[String(s.master_sku || "").toUpperCase()] || "";
+          return `${s.shelf_code} ${s.master_sku} ${title}`.toLowerCase().includes(q);
+        });
       }
       if (activeTab === "shelves") {
         return (ws.shelves || []).filter(s => !q || `${s.shelf_code} ${s.zone || ""} ${s.status}`.toLowerCase().includes(q));
       }
-      return (ws.ready_stock_ledger || []).filter(l => !q || `${l.shelf_code} ${l.master_sku} ${l.txn_type} ${l.reference_note || ""}`.toLowerCase().includes(q));
+      const txn = document.getElementById("fTxnType").value || "all";
+      const fromD = document.getElementById("fFrom").value || "";
+      const toD = document.getElementById("fTo").value || "";
+      return (ws.ready_stock_ledger || []).filter(l => {
+        if (txn !== "all" && String(l.txn_type || "") !== txn) return false;
+        const dKey = getIstDateKey(l.created_at);
+        if (fromD && dKey < fromD) return false;
+        if (toD && dKey > toD) return false;
+        if (!q) return true;
+        return `${l.shelf_code} ${l.master_sku} ${l.txn_type} ${l.reference_note || ""}`.toLowerCase().includes(q);
+      });
     }
 
     function renderTable() {
@@ -128,25 +213,46 @@
       const slice = list.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
       if (activeTab === "stock") {
-        document.getElementById("tblHead").innerHTML = `<tr><th>Shelf Code</th><th>Master SKU</th><th class="text-right">Qty</th><th>Updated</th><th class="text-right">Action</th></tr>`;
+        document.getElementById("tblHead").innerHTML = `<tr><th>Shelf Code</th><th>Master SKU &amp; Title</th><th class="text-right">Qty</th><th>Updated (IST)</th><th class="text-right">Actions</th></tr>`;
         document.getElementById("tblBody").innerHTML = slice.length
-          ? slice.map(s => `
-              <tr>
-                <td class="mono fw-700">${KST.esc(s.shelf_code)}</td>
-                <td class="mono fw-600">${KST.esc(s.master_sku)}</td>
-                <td class="text-right fw-700">${s.qty}</td>
-                <td class="text-muted">${KST.formatIST(s.updated_at)}</td>
-                <td class="text-right"><button type="button" class="btn btn-xs" onclick="openAdjustStockDrawer('${KST.esc(s.shelf_code)}', '${KST.esc(s.master_sku)}')">Adjust</button></td>
-              </tr>
-            `).join("")
+          ? slice.map(s => {
+              const title = titleBySku[String(s.master_sku || "").toUpperCase()] || "";
+              const safeSh = KST.esc(s.shelf_code);
+              const safeSku = KST.esc(s.master_sku);
+              return `
+                <tr>
+                  <td class="mono fw-700">${safeSh}</td>
+                  <td>
+                    <div class="mono fw-600">${safeSku}</div>
+                    ${title ? `<div class="text-muted" style="font-size:10.5px;">${KST.esc(title)}</div>` : ""}
+                  </td>
+                  <td class="text-right fw-700">${s.qty}</td>
+                  <td class="text-muted">${KST.formatIST(s.updated_at)}</td>
+                  <td class="text-right" style="white-space:nowrap;">
+                    <button type="button" class="btn btn-xs" onclick="openTransferDrawer('${safeSh}', '${safeSku}')">⇄ Transfer</button>
+                    <button type="button" class="btn btn-xs btn-primary" onclick="openAdjustStockDrawer('${safeSh}', '${safeSku}')">Adjust</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")
           : '<tr><td colspan="5" class="text-center text-muted" style="padding:26px;">No ready stock recorded.</td></tr>';
       } else if (activeTab === "shelves") {
-        document.getElementById("tblHead").innerHTML = `<tr><th>Shelf Code</th><th>Zone</th><th>Status</th><th>Created</th></tr>`;
+        document.getElementById("tblHead").innerHTML = `<tr><th>Shelf Code</th><th>Zone</th><th class="text-right">Unique SKUs</th><th class="text-right">Ready Pcs</th><th>Status</th><th>Created (IST)</th></tr>`;
         document.getElementById("tblBody").innerHTML = slice.length
-          ? slice.map(s => `<tr><td class="mono fw-700">${KST.esc(s.shelf_code)}</td><td>${KST.esc(s.zone || "Main")}</td><td><span class="badge badge-ok">${KST.esc(s.status || "Active")}</span></td><td class="text-muted">${KST.formatIST(s.created_at, true)}</td></tr>`).join("")
-          : '<tr><td colspan="4" class="text-center text-muted" style="padding:26px;">No shelves created yet.</td></tr>';
+          ? slice.map(s => {
+              const st = shelfStatsMap[String(s.shelf_code || "").toUpperCase()] || { pcs: 0, skus: new Set() };
+              return `<tr>
+                <td class="mono fw-700">${KST.esc(s.shelf_code)}</td>
+                <td>${KST.esc(s.zone || "Main")}</td>
+                <td class="text-right">${st.skus.size}</td>
+                <td class="text-right fw-700" style="color:${st.pcs > 0 ? "var(--success)" : "var(--text-muted)"};">${st.pcs}</td>
+                <td><span class="badge ${st.pcs > 0 ? "badge-ok" : "badge-gray"}">${st.pcs > 0 ? "Occupied" : "Empty"}</span></td>
+                <td class="text-muted">${KST.formatIST(s.created_at, true)}</td>
+              </tr>`;
+            }).join("")
+          : '<tr><td colspan="6" class="text-center text-muted" style="padding:26px;">No shelves created yet.</td></tr>';
       } else {
-        document.getElementById("tblHead").innerHTML = `<tr><th>Date</th><th>Shelf</th><th>Master SKU</th><th>Type</th><th class="text-right">Change</th><th class="text-right">Balance</th><th>Note</th><th class="text-right">Action</th></tr>`;
+        document.getElementById("tblHead").innerHTML = `<tr><th>Date (IST)</th><th>Shelf</th><th>Master SKU</th><th>Type</th><th class="text-right">Change</th><th class="text-right">Balance</th><th>Note</th><th class="text-right">Action</th></tr>`;
         document.getElementById("tblBody").innerHTML = slice.length
           ? slice.map(l => {
               const ch = Number(l.qty_change || 0);
@@ -235,18 +341,38 @@
       }
     }
 
-    function openTransferDrawer() {
-      const opts = (ws.shelves || []).map(s => `<option value="${KST.esc(s.shelf_code)}">${KST.esc(s.shelf_code)}</option>`).join("");
+    function updateTransferAvailHint() {
+      const hint = document.getElementById("trAvailHint");
+      if (!hint) return;
+      const fromSh = document.getElementById("trFrom").value;
+      const sku = document.getElementById("trSku").value.trim().toUpperCase();
+      if (!fromSh || !sku) { hint.textContent = ""; return; }
+      const match = (ws.shelf_stock || []).find(s => String(s.shelf_code || "").toUpperCase() === fromSh && String(s.master_sku || "").toUpperCase() === sku);
+      const avail = match ? Number(match.qty || 0) : 0;
+      hint.innerHTML = avail > 0
+        ? `<span style="color:var(--success);font-weight:600;">Available on ${KST.esc(fromSh)}: ${avail} pcs</span>`
+        : `<span style="color:var(--danger);font-weight:600;">No stock on ${KST.esc(fromSh)} for this SKU</span>`;
+    }
+
+    function openTransferDrawer(prefFrom = "", prefSku = "") {
+      const optsFrom = (ws.shelves || []).map(s => `<option value="${KST.esc(s.shelf_code)}" ${s.shelf_code === prefFrom ? "selected" : ""}>${KST.esc(s.shelf_code)}</option>`).join("");
+      const optsTo = (ws.shelves || []).map(s => `<option value="${KST.esc(s.shelf_code)}">${KST.esc(s.shelf_code)}</option>`).join("");
       const skuOpts = (ws.master_skus || []).map(m => `<option value="${KST.esc(m.master_sku)}">`).join("");
       KST.openDrawer("Transfer Between Shelves", `
         <div style="display:grid;gap:8px;">
-          <div><label class="text-muted" style="font-size:11px;font-weight:600;">From Shelf</label><select id="trFrom" class="sel" style="width:100%;">${opts}</select></div>
-          <div><label class="text-muted" style="font-size:11px;font-weight:600;">To Shelf</label><select id="trTo" class="sel" style="width:100%;">${opts}</select></div>
-          <div><label class="text-muted" style="font-size:11px;font-weight:600;">Master SKU</label><input id="trSku" list="trDl" class="inp mono" style="width:100%;" /><datalist id="trDl">${skuOpts}</datalist></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">From Shelf</label><select id="trFrom" class="sel" style="width:100%;" onchange="updateTransferAvailHint()">${optsFrom}</select></div>
+          <div><label class="text-muted" style="font-size:11px;font-weight:600;">To Shelf</label><select id="trTo" class="sel" style="width:100%;">${optsTo}</select></div>
+          <div>
+            <label class="text-muted" style="font-size:11px;font-weight:600;">Master SKU</label>
+            <input id="trSku" list="trDl" class="inp mono" style="width:100%;" value="${KST.esc(prefSku)}" oninput="updateTransferAvailHint()" />
+            <datalist id="trDl">${skuOpts}</datalist>
+            <div id="trAvailHint" style="font-size:10.5px;margin-top:3px;"></div>
+          </div>
           <div><label class="text-muted" style="font-size:11px;font-weight:600;">Qty to Transfer</label><input id="trQty" type="number" min="1" class="inp" style="width:100%;" /></div>
           <button type="button" class="btn btn-primary" onclick="submitTransfer()">Transfer Stock</button>
         </div>
       `);
+      updateTransferAvailHint();
     }
 
     async function submitTransfer() {
@@ -296,12 +422,16 @@
     function exportShelvesCsv() {
       const list = getFilteredData();
       if (!list.length) return KST.showToast("Nothing to export.", "error");
+      const dateTag = getTodayIstKey();
       if (activeTab === "stock") {
-        KST.downloadCsv(`shelf_stock_${new Date().toISOString().slice(0, 10)}.csv`, ["Shelf Code", "Master SKU", "Qty", "Updated"], list.map(s => [s.shelf_code, s.master_sku, s.qty, KST.formatIST(s.updated_at)]));
+        KST.downloadCsv(`shelf_stock_${dateTag}.csv`, ["Shelf Code", "Master SKU", "Title", "Qty", "Updated (IST)"], list.map(s => [s.shelf_code, s.master_sku, titleBySku[String(s.master_sku || "").toUpperCase()] || "", s.qty, KST.formatIST(s.updated_at)]));
       } else if (activeTab === "shelves") {
-        KST.downloadCsv(`shelves_${new Date().toISOString().slice(0, 10)}.csv`, ["Shelf Code", "Zone", "Status", "Created"], list.map(s => [s.shelf_code, s.zone, s.status, KST.formatIST(s.created_at)]));
+        KST.downloadCsv(`shelves_${dateTag}.csv`, ["Shelf Code", "Zone", "Unique SKUs", "Ready Pcs", "Status", "Created (IST)"], list.map(s => {
+          const st = shelfStatsMap[String(s.shelf_code || "").toUpperCase()] || { pcs: 0, skus: new Set() };
+          return [s.shelf_code, s.zone, st.skus.size, st.pcs, st.pcs > 0 ? "Occupied" : "Empty", KST.formatIST(s.created_at)];
+        }));
       } else {
-        KST.downloadCsv(`ready_stock_ledger_${new Date().toISOString().slice(0, 10)}.csv`, ["Date", "Shelf", "Master SKU", "Type", "Change", "Balance", "Note"], list.map(l => [KST.formatIST(l.created_at), l.shelf_code, l.master_sku, l.txn_type, l.qty_change, l.balance_after, l.reference_note || ""]));
+        KST.downloadCsv(`ready_stock_ledger_${dateTag}.csv`, ["Date (IST)", "Shelf", "Master SKU", "Type", "Change", "Balance", "Note"], list.map(l => [KST.formatIST(l.created_at), l.shelf_code, l.master_sku, l.txn_type, l.qty_change, l.balance_after, l.reference_note || ""]));
       }
     }
 
