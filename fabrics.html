@@ -37,7 +37,12 @@
               <option value="low">Low Stock Only</option>
               <option value="hold">Has Hold Stock</option>
             </select>
-            <button type="button" class="btn btn-xs" onclick="document.getElementById('fSearch').value='';document.getElementById('fFilter').value='all';currentPage=1;renderTable();">Reset</button>
+            <select id="fTxnType" class="sel hidden" title="Filter Ledger by Type">
+              <option value="all">All Types</option>
+            </select>
+            <input type="date" id="fFrom" class="inp hidden" title="From Date (IST)" />
+            <input type="date" id="fTo" class="inp hidden" title="To Date (IST)" />
+            <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
           </div>
 
           <div class="table-scroll">
@@ -61,6 +66,16 @@
     let activeTab = "master";
     let currentPage = 1;
     let pageSize = KST.getPreferredPageSize();
+    let skuCountByFabric = {};
+
+    function getIstDateKey(isoStr) {
+      if (KST.toISTDateKey) return KST.toISTDateKey(isoStr);
+      return isoStr ? String(isoStr).slice(0, 10) : "";
+    }
+
+    function getTodayIstKey() {
+      return getIstDateKey(new Date().toISOString());
+    }
 
     async function init(forceSync = false) {
       if (!session) return;
@@ -71,9 +86,30 @@
           KST.renderPendingLock(document.getElementById("pageBody"), ws.store_domain || session.store_domain);
           return;
         }
+        indexData();
         renderAll();
       } catch (err) {
         KST.showToast(err.message, "error");
+      }
+    }
+
+    function indexData() {
+      skuCountByFabric = {};
+      const sets = {};
+      (ws.boms || []).forEach(b => {
+        const fn = String(b.fabric_name || "").trim();
+        if (!fn) return;
+        if (!sets[fn]) sets[fn] = new Set();
+        sets[fn].add(b.channel_product_id);
+      });
+      Object.keys(sets).forEach(k => { skuCountByFabric[k] = sets[k].size; });
+
+      const txnSel = document.getElementById("fTxnType");
+      if (txnSel) {
+        const prev = txnSel.value || "all";
+        const types = Array.from(new Set((ws.ledger || []).map(l => String(l.txn_type || "").trim()).filter(Boolean))).sort();
+        txnSel.innerHTML = '<option value="all">All Types</option>' + types.map(t => `<option value="${KST.esc(t)}">${KST.esc(t)}</option>`).join("");
+        txnSel.value = types.includes(prev) ? prev : "all";
       }
     }
 
@@ -101,6 +137,12 @@
         <button type="button" class="tab-btn ${activeTab === "ledger" ? "active" : ""}" onclick="switchTab('ledger')">Fabric Ledger<span class="tab-cnt">${ledg.length}</span></button>
       `;
 
+      const isMaster = activeTab === "master";
+      document.getElementById("fFilter").classList.toggle("hidden", !isMaster);
+      document.getElementById("fTxnType").classList.toggle("hidden", isMaster);
+      document.getElementById("fFrom").classList.toggle("hidden", isMaster);
+      document.getElementById("fTo").classList.toggle("hidden", isMaster);
+
       renderTable();
     }
 
@@ -110,8 +152,24 @@
       renderAll();
     }
 
-    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
-    document.getElementById("fFilter").addEventListener("change", () => { currentPage = 1; renderTable(); });
+    function resetFilters() {
+      document.getElementById("fSearch").value = "";
+      document.getElementById("fFilter").value = "all";
+      document.getElementById("fTxnType").value = "all";
+      document.getElementById("fFrom").value = "";
+      document.getElementById("fTo").value = "";
+      currentPage = 1;
+      renderTable();
+    }
+
+    let fabSearchTimer = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(fabSearchTimer);
+      fabSearchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 180);
+    });
+    ["fFilter", "fTxnType", "fFrom", "fTo"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => { currentPage = 1; renderTable(); });
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
         e.preventDefault();
@@ -121,8 +179,8 @@
 
     function getFilteredData() {
       const q = document.getElementById("fSearch").value.trim().toLowerCase();
-      const fl = document.getElementById("fFilter").value;
       if (activeTab === "master") {
+        const fl = document.getElementById("fFilter").value;
         return (ws.fabrics || []).filter(f => {
           const phys = parseFloat(f.physical_stock || 0);
           const avail = phys - parseFloat(f.hold_stock || 0);
@@ -133,7 +191,14 @@
           return `${f.fabric_name} ${f.category || ""} ${f.uom || ""}`.toLowerCase().includes(q);
         });
       }
+      const txn = document.getElementById("fTxnType").value || "all";
+      const fromD = document.getElementById("fFrom").value || "";
+      const toD = document.getElementById("fTo").value || "";
       return (ws.ledger || []).filter(l => {
+        if (txn !== "all" && String(l.txn_type || "") !== txn) return false;
+        const dKey = getIstDateKey(l.created_at);
+        if (fromD && dKey < fromD) return false;
+        if (toD && dKey > toD) return false;
         if (!q) return true;
         return `${l.fabric_name} ${l.txn_type} ${l.reference_note || ""}`.toLowerCase().includes(q);
       });
@@ -150,6 +215,7 @@
           <tr>
             <th>Fabric Name</th>
             <th>Category / Width</th>
+            <th class="text-right">Used in SKUs</th>
             <th class="text-right">Physical</th>
             <th class="text-right">Hold</th>
             <th class="text-right">Available</th>
@@ -164,6 +230,7 @@
               const avail = parseFloat((phys - hold).toFixed(3));
               const isShortfall = phys < 0 || avail < 0;
               const isLow = !isShortfall && avail <= parseFloat(f.min_alert_qty || 0);
+              const usedCnt = skuCountByFabric[String(f.fabric_name || "").trim()] || 0;
               const statusBadge = isShortfall
                 ? '<span class="badge badge-danger">Shortfall</span>'
                 : isLow ? '<span class="badge badge-warn">Low Stock</span>'
@@ -173,6 +240,7 @@
                 <tr>
                   <td class="fw-700">${KST.esc(f.fabric_name)}</td>
                   <td class="text-muted">${KST.esc(f.category || "General")} &bull; ${f.width_inch || 44}" &bull; ${KST.esc(f.uom || "Meter")}</td>
+                  <td class="text-right">${usedCnt > 0 ? `<span class="badge badge-teal">${usedCnt}</span>` : '<span class="text-muted">0</span>'}</td>
                   <td class="text-right fw-600" style="color:${phys < 0 ? "var(--danger)" : "inherit"};">${phys.toFixed(2)}</td>
                   <td class="text-right" style="color:var(--info);">${hold.toFixed(2)}</td>
                   <td class="text-right fw-700" style="color:${isShortfall ? "var(--danger)" : isLow ? "var(--warning)" : "var(--success)"};">${avail.toFixed(2)}</td>
@@ -183,11 +251,11 @@
                 </tr>
               `;
             }).join("")
-          : '<tr><td colspan="7" class="text-center text-muted" style="padding:26px;">No fabrics found.</td></tr>';
+          : '<tr><td colspan="8" class="text-center text-muted" style="padding:26px;">No fabrics found.</td></tr>';
       } else {
         document.getElementById("tblHead").innerHTML = `
           <tr>
-            <th>Date</th>
+            <th>Date (IST)</th>
             <th>Fabric</th>
             <th>Type</th>
             <th class="text-right">Change</th>
@@ -265,7 +333,22 @@
     }
 
     function openAdjustDrawer(fabName) {
+      const f = (ws.fabrics || []).find(x => x.fabric_name === fabName) || {};
+      const phys = parseFloat(f.physical_stock || 0);
+      const hold = parseFloat(f.hold_stock || 0);
+      const avail = parseFloat((phys - hold).toFixed(3));
       KST.openDrawer(`Inward / Adjust — ${fabName}`, `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center;font-size:11px;">
+          <div style="border:1px solid var(--border-light);border-radius:5px;padding:6px;background:#f8fafc;">
+            <div class="text-muted">Physical</div><strong>${phys.toFixed(2)}</strong>
+          </div>
+          <div style="border:1px solid var(--border-light);border-radius:5px;padding:6px;background:#f8fafc;">
+            <div class="text-muted">Hold</div><strong style="color:var(--info);">${hold.toFixed(2)}</strong>
+          </div>
+          <div style="border:1px solid var(--border-light);border-radius:5px;padding:6px;background:#f8fafc;">
+            <div class="text-muted">Available</div><strong style="color:${avail < 0 ? "var(--danger)" : "var(--success)"};">${avail.toFixed(2)}</strong>
+          </div>
+        </div>
         <div style="display:grid;gap:8px;">
           <div>
             <label class="text-muted" style="font-size:11px;font-weight:600;">Quantity (+ for Inward, - for Deduction)</label>
@@ -351,14 +434,15 @@
     function exportFabricCsv() {
       const list = getFilteredData();
       if (!list.length) return KST.showToast("Nothing to export.", "error");
+      const dateTag = getTodayIstKey();
       if (activeTab === "master") {
-        KST.downloadCsv(`fabrics_${new Date().toISOString().slice(0, 10)}.csv`,
-          ["Fabric Name", "Category", "Width (in)", "UOM", "Physical", "Hold", "Available", "Min Alert"],
-          list.map(f => [f.fabric_name, f.category, f.width_inch, f.uom, f.physical_stock, f.hold_stock, (parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0)).toFixed(3), f.min_alert_qty])
+        KST.downloadCsv(`fabrics_${dateTag}.csv`,
+          ["Fabric Name", "Category", "Width (in)", "UOM", "Used in SKUs", "Physical", "Hold", "Available", "Min Alert"],
+          list.map(f => [f.fabric_name, f.category, f.width_inch, f.uom, skuCountByFabric[String(f.fabric_name || "").trim()] || 0, f.physical_stock, f.hold_stock, (parseFloat(f.physical_stock || 0) - parseFloat(f.hold_stock || 0)).toFixed(3), f.min_alert_qty])
         );
       } else {
-        KST.downloadCsv(`fabric_ledger_${new Date().toISOString().slice(0, 10)}.csv`,
-          ["Date", "Fabric", "Type", "Change", "Balance After", "Reference Note", "Reversed"],
+        KST.downloadCsv(`fabric_ledger_${dateTag}.csv`,
+          ["Date (IST)", "Fabric", "Type", "Change", "Balance After", "Reference Note", "Reversed"],
           list.map(l => [KST.formatIST(l.created_at), l.fabric_name, l.txn_type, l.qty_change, l.balance_after, l.reference_note || "", l.is_reversed ? "Yes" : "No"])
         );
       }
