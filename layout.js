@@ -429,14 +429,14 @@
       }
     }
 
-    // 2) Boxd Reconciliation right after Urgent Desk (or Dashboard)
+    // 2) Shipping & Returns right after Urgent Desk (or Dashboard)
     if (!hasId("rto")) {
       const targetG = groups.find(g => g.items.some(it => it.id === "flags" || it.id === "dashboard")) || groups[0];
       if (targetG) {
         const afterIdx = targetG.items.findIndex(it => it.id === "flags");
         const dashIdx = targetG.items.findIndex(it => it.id === "dashboard");
         const insertAt = afterIdx !== -1 ? afterIdx + 1 : (dashIdx !== -1 ? dashIdx + 1 : targetG.items.length);
-        targetG.items.splice(insertAt, 0, { id: "rto", label: "Boxd Reconciliation", href: "rto.html", icon: "rto", badgeId: "sbRtoBadge" });
+        targetG.items.splice(insertAt, 0, { id: "rto", label: "Shipping & Returns", href: "rto.html", icon: "rto", badgeId: "sbRtoBadge" });
       }
     }
 
