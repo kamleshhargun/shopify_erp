@@ -308,7 +308,7 @@
           if (f.size !== "all" && !getOrderSizes(o).has(f.size)) return false;
           if (f.fabric !== "all" && !getOrderFabrics(o).has(f.fabric)) return false;
         }
-        const dStr = o.order_created_at ? o.order_created_at.slice(0, 10) : "";
+        const dStr = KST.toISTDateKey(o.order_created_at);
         if (f.from && dStr < f.from) return false;
         if (f.to && dStr > f.to) return false;
         if (!q) return true;
@@ -387,10 +387,21 @@
         renderChips();
         renderTable();
       };
+
+      let searchTimer = null;
       ["fSearch", "fPay", "fChannel", "fFlag", "fSize", "fFabric", "fFrom", "fTo"].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener(id === "fSearch" ? "input" : "change", onChange);
+        if (!el) return;
+        if (id === "fSearch") {
+          el.addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(onChange, 180);
+          });
+        } else {
+          el.addEventListener("change", onChange);
+        }
       });
+
       document.addEventListener("keydown", (e) => {
         if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
           e.preventDefault();
@@ -450,7 +461,7 @@
       document.getElementById("tblHead").innerHTML = `
         <tr>
           <th style="width:28px;"><input type="checkbox" ${allChecked ? "checked" : ""} onchange="toggleSelectPage(this.checked)" /></th>
-          <th>Order # &amp; Date</th>
+          <th>Order # &amp; Dates (IST)</th>
           <th>Stage / Slip</th>
           <th>Customer &amp; City</th>
           <th>SKU, Qty &amp; Shelf</th>
@@ -492,7 +503,7 @@
               <td onclick="event.stopPropagation()"><input type="checkbox" ${chk ? "checked" : ""} onchange="toggleOrder('${KST.esc(o.order_id)}', this.checked)" /></td>
               <td style="white-space:nowrap;">
                 <div class="fw-700">${KST.esc(getOrderNumber(o))}${flagTag}</div>
-                <div class="text-muted" style="font-size:10.5px;">${KST.formatIST(o.order_created_at, true)}</div>
+                ${KST.renderOrderDates(o)}
               </td>
               <td>
                 ${stageBadge}
@@ -747,7 +758,20 @@
         const res = await KST.apiCall({ action: "update_item_shelf", line_item_id: lineItemId, shelf_code });
         if (!res || !res.success) throw new Error((res && res.message) || "Failed to update shelf.");
         KST.showToast(res.message || "Shelf updated.", "success");
-        await init(true);
+
+        // Update local state + cache without extra full workspace API call
+        const targetItem = (ws.order_items || []).find(x => String(x.line_item_id) === String(lineItemId));
+        if (targetItem) targetItem.assigned_shelf_code = shelf_code || null;
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(window.KST_CONFIG.CACHE_KEY) || "null");
+          if (cached && cached.data) {
+            cached.data = ws;
+            sessionStorage.setItem(window.KST_CONFIG.CACHE_KEY, JSON.stringify(cached));
+          }
+        } catch (e) {}
+
+        indexData();
+        renderTable();
         openOrderDrawer(orderId);
       } catch (err) {
         KST.showToast(err.message, "error");
@@ -814,6 +838,13 @@
         </div>
         ${flagBox}
 
+        <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Order &amp; Webhook Timestamps (IST)</h4>
+        <div style="border:1px solid var(--border-light);border-radius:6px;padding:9px;margin-bottom:12px;font-size:11.5px;line-height:1.5;">
+          <div><strong>Order Created:</strong> ${KST.formatIST(o.order_created_at)}</div>
+          <div><strong>Shopify Webhook Update:</strong> ${KST.formatIST(o.shopify_updated_at)}</div>
+          <div><strong>Boxd Webhook Update:</strong> ${KST.formatIST(o.boxd_updated_at)}</div>
+        </div>
+
         <h4 style="font-size:11.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:5px;">Customer Details</h4>
         <div style="border:1px solid var(--border-light);border-radius:6px;padding:9px;margin-bottom:12px;">
           <div class="fw-700" style="font-size:13px;">${KST.esc(cust.name)}</div>
@@ -857,19 +888,19 @@
       const list = getFilteredOrders(activeTab === "matrix" ? "all" : activeTab);
       if (!list.length) return KST.showToast("No orders to export.", "error");
 
-      const headers = ["Order #", "Date", "Stage", "Urgent", "Flag Status", "Internal Note", "Repeat Count", "Eligible", "Picklist", "Customer Name", "Phone", "Email", "Address", "City", "State", "Pincode", "SKU, Qty & Shelf", "Payment Mode", "Total", "Tax (GST)", "AWB", "Courier", "Tracking URL", "Channel", "UTM Campaign", "Tags"];
+      const headers = ["Order #", "Order Date (IST)", "Shopify Updated (IST)", "Boxd Updated (IST)", "Stage", "Urgent", "Flag Status", "Internal Note", "Repeat Count", "Eligible", "Picklist", "Customer Name", "Phone", "Email", "Address", "City", "State", "Pincode", "SKU, Qty & Shelf", "Payment Mode", "Total", "Tax (GST)", "AWB", "Courier", "Tracking URL", "Channel", "UTM Campaign", "Tags"];
       const rows = list.map(o => {
         const c = KST.getCustomerInfo(o);
         const skuSummary = (itemsByOrder[o.order_id] || []).map(i => `${i.sku || i.master_sku} x${i.ordered_qty}${i.assigned_shelf_code ? " [" + i.assigned_shelf_code + "]" : ""}`).join(" | ");
         return [
-          getOrderNumber(o), KST.formatIST(o.order_created_at), o.erp_stage, o.is_urgent ? "Yes" : "No", o.flag_status || "none", o.internal_note || "", getRepeatCount(o),
+          getOrderNumber(o), KST.formatIST(o.order_created_at), KST.formatIST(o.shopify_updated_at), o.boxd_updated_at ? KST.formatIST(o.boxd_updated_at) : "", o.erp_stage, o.is_urgent ? "Yes" : "No", o.flag_status || "none", o.internal_note || "", getRepeatCount(o),
           o.inventory_eligible ? "Yes" : "No", o.picklist_code || "",
           c.name, c.phone, c.email, c.address, c.city, c.state, c.zip, skuSummary,
           o.payment_mode || "", o.total_price || 0, o.total_tax || 0, o.awb_number || "",
           c.tracking_company, c.tracking_url, o.detected_channel || "", o.utm_campaign || "", c.tags
         ];
       });
-      KST.downloadCsv(`orders_${activeTab}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      KST.downloadCsv(`orders_${activeTab}_${KST.toISTDateKey(new Date())}.csv`, headers, rows);
       KST.showToast(`Exported ${rows.length} order(s).`, "success");
     }
 
