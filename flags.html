@@ -51,7 +51,7 @@
 
         <section class="card card-flex">
           <div class="toolbar">
-            <input type="text" id="fSearch" class="inp" style="flex:1;min-width:200px;" placeholder="Search Order #, Order ID, Customer Name, Phone, or Note..." />
+            <input type="text" id="fSearch" class="inp" style="flex:1;min-width:200px;" placeholder="Search Order #, Order ID, Customer Name, Phone, or Note (/)" />
             <button type="button" class="btn btn-xs" onclick="clearSearch()">Clear</button>
           </div>
 
@@ -59,12 +59,12 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Order # &amp; Date</th>
+                  <th>Order # &amp; Dates (IST)</th>
                   <th>Stage</th>
                   <th>Customer</th>
                   <th>Flag / Status</th>
                   <th>Internal Note</th>
-                  <th>Updated</th>
+                  <th>Flag Updated (IST)</th>
                   <th class="text-right">Action</th>
                 </tr>
               </thead>
@@ -149,6 +149,16 @@
 
       document.getElementById("subMeta").textContent = `${openCnt} open • ${urgentCnt} urgent • ${all.length} total orders`;
 
+      const sbBadge = document.getElementById("sbUrgentBadge");
+      if (sbBadge) {
+        if (openCnt > 0) {
+          sbBadge.textContent = openCnt;
+          sbBadge.classList.remove("hidden");
+        } else {
+          sbBadge.classList.add("hidden");
+        }
+      }
+
       document.getElementById("kpiStrip").innerHTML = `
         <div class="kpi-card"><span class="kpi-label">Open Flags</span><span class="kpi-val" style="color:var(--warning);">${openCnt}</span><span class="kpi-sub">Needs attention</span></div>
         <div class="kpi-card"><span class="kpi-label">Urgent Open</span><span class="kpi-val" style="color:var(--danger);">${urgentCnt}</span><span class="kpi-sub">Red tag priority</span></div>
@@ -217,7 +227,7 @@
             <tr class="clickable ${isUrgentOpen ? "row-urgent" : ""}" onclick="openFlagDrawer('${safeId}')">
               <td style="white-space:nowrap;">
                 <div class="fw-700">${KST.esc(getOrderNumber(o))}</div>
-                <div class="text-muted" style="font-size:10px;">${KST.formatIST(o.order_created_at, true)}</div>
+                ${KST.renderOrderDates ? KST.renderOrderDates(o) : `<div class="text-muted" style="font-size:10px;">${KST.formatIST(o.order_created_at, false)}</div>`}
               </td>
               <td><span class="badge badge-gray">${KST.esc(o.erp_stage || "—")}</span></td>
               <td>
@@ -274,12 +284,12 @@
         <div style="display:grid;gap:7px;">
           <button type="button" class="btn btn-primary" style="height:32px;" onclick="saveFlagFromDrawer('${safeId}', 'open')">Save Note / Flag (Open)</button>
           ${st === "open"
-            ? `<button type="button" class="btn btn-success" style="height:30px;" onclick="saveFlagFromDrawer('\${safeId}', 'done')">Save &amp; Mark Done</button>`
+            ? `<button type="button" class="btn btn-success" style="height:30px;" onclick="saveFlagFromDrawer('${safeId}', 'done')">Save &amp; Mark Done</button>`
             : (st === "done"
-              ? `<button type="button" class="btn btn-danger" style="height:30px;" onclick="saveFlagFromDrawer('\${safeId}', 'open')">Undo (Reopen Flag)</button>`
+              ? `<button type="button" class="btn btn-danger" style="height:30px;" onclick="saveFlagFromDrawer('${safeId}', 'open')">Undo (Reopen Flag)</button>`
               : "")}
           ${st !== "none"
-            ? `<button type="button" class="btn btn-xs" style="height:28px;" onclick="clearOrderFlag('\${safeId}')">Clear Flag Completely</button>`
+            ? `<button type="button" class="btn btn-xs" style="height:28px;" onclick="clearOrderFlag('${safeId}')">Clear Flag Completely</button>`
             : ""}
         </div>
       `;
@@ -319,7 +329,24 @@
         });
         if (!res || !res.success) throw new Error((res && res.message) || "Update failed.");
         KST.showToast(res.message || "Updated!", "success");
-        await init(true);
+
+        // Update local state & cache without extra full workspace API call
+        const target = (ws.orders || []).find(x => String(x.order_id) === String(orderId));
+        if (target) {
+          target.is_urgent = res.order ? Boolean(res.order.is_urgent) : isUrgent;
+          target.internal_note = res.order ? (res.order.internal_note || "") : internalNote;
+          target.flag_status = res.order ? (res.order.flag_status || flagStatus) : flagStatus;
+          target.flag_updated_at = res.order ? res.order.flag_updated_at : new Date().toISOString();
+        }
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(window.KST_CONFIG.CACHE_KEY) || "null");
+          if (cached && cached.data) {
+            cached.data = ws;
+            sessionStorage.setItem(window.KST_CONFIG.CACHE_KEY, JSON.stringify(cached));
+          }
+        } catch (e) {}
+
+        renderAll();
       } catch (err) {
         KST.showToast(err.message, "error");
       } finally {
@@ -327,9 +354,16 @@
       }
     }
 
+    let flagSearchTimer = null;
     document.getElementById("fSearch").addEventListener("input", () => {
-      currentPage = 1;
-      renderTable();
+      clearTimeout(flagSearchTimer);
+      flagSearchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 180);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
+      }
     });
 
     init(false);
