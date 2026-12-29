@@ -59,6 +59,34 @@
     return d.toLocaleString("en-IN", opts);
   }
 
+  // Exact IST date key ("YYYY-MM-DD") for accurate date filters
+  function toISTDateKey(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(d);
+  }
+
+  // Combined Order Date + Shopify Webhook Update + Boxd Webhook Update (IST)
+  function renderOrderDates(o) {
+    if (!o) return "—";
+    const ord = formatIST(o.order_created_at, false);
+    const upd = formatIST(o.shopify_updated_at, false);
+    const boxd = o.boxd_updated_at ? formatIST(o.boxd_updated_at, false) : "";
+    return `
+      <div style="line-height:1.3;font-size:10px;white-space:nowrap;">
+        <div><strong>Ord:</strong> ${ord}</div>
+        <div class="text-muted"><strong>Upd:</strong> ${upd}</div>
+        ${boxd ? `<div style="color:#0369a1;"><strong>Boxd:</strong> ${boxd}</div>` : ""}
+      </div>
+    `;
+  }
+
   function formatCurrency(val) {
     const n = parseFloat(val || 0);
     return "₹" + (isNaN(n) ? "0.00" : n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -296,11 +324,15 @@
         if (res.webhook_url) s.webhook_url = res.webhook_url;
         saveSession(s);
       }
-      sessionStorage.setItem(CFG.CACHE_KEY, JSON.stringify({
-        client_id: s.client_id,
-        ts: Date.now(),
-        data: res
-      }));
+      try {
+        sessionStorage.setItem(CFG.CACHE_KEY, JSON.stringify({
+          client_id: s.client_id,
+          ts: Date.now(),
+          data: res
+        }));
+      } catch (e) {
+        console.warn("Workspace cache skipped (storage full):", e.message);
+      }
       updateSidebarMeta(res);
       return res;
     } finally {
@@ -615,6 +647,8 @@
   window.KST = {
     esc,
     formatIST,
+    toISTDateKey,
+    renderOrderDates,
     formatCurrency,
     formatNum,
     getLocalSettings,
