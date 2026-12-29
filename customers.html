@@ -31,6 +31,7 @@
             <select id="fSeg" class="sel">
               <option value="all">All Customers</option>
               <option value="repeat">Repeat Buyers (2+ Orders)</option>
+              <option value="repeat_cod">Repeat + COD (Risky)</option>
               <option value="rto">Has RTO History</option>
               <option value="high_value">High Spend (₹5,000+)</option>
             </select>
@@ -54,7 +55,7 @@
                   <th class="text-right">Prepaid / COD</th>
                   <th class="text-right">Delivered / RTO</th>
                   <th class="text-right">Total Spend</th>
-                  <th>Last Order</th>
+                  <th>Last Order (IST)</th>
                   <th class="text-right">Contact</th>
                 </tr>
               </thead>
@@ -146,6 +147,7 @@
 
       const list = customers.filter(c => {
         if (seg === "repeat" && c.orders < 2) return false;
+        if (seg === "repeat_cod" && !(c.orders >= 2 && c.cod > 0)) return false;
         if (seg === "rto" && c.rto === 0) return false;
         if (seg === "high_value" && c.spend < 5000) return false;
         if (!q) return true;
@@ -184,7 +186,11 @@
       renderTable();
     }
 
-    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
+    let custSearchTimer = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(custSearchTimer);
+      custSearchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 180);
+    });
     document.getElementById("fSeg").addEventListener("change", () => { currentPage = 1; renderTable(); });
     document.getElementById("fSort").addEventListener("change", () => { currentPage = 1; renderTable(); });
     document.addEventListener("keydown", (e) => {
@@ -211,7 +217,7 @@
           return `<tr class="clickable" onclick="openCustomerDrawer('${safeKey}')">
             <td>
               <div class="fw-700">${KST.esc(c.name)}</div>
-              ${c.orders >= 2 ? '<span class="badge badge-ok">Repeat (' + c.orders + ')</span>' : ''}
+              ${c.orders >= 2 ? `<span class="badge badge-ok">Repeat (\${c.orders})</span>` : ""}
               ${c.rto > 0 ? `<span class="badge badge-danger">RTO Risk</span>` : ""}
             </td>
             <td style="font-size:11px;">
@@ -228,7 +234,7 @@
             </td>
             <td class="text-right"><span style="color:var(--success);">${c.delivered}</span> / <span style="color:${c.rto ? "var(--danger)" : "inherit"};">${c.rto}</span></td>
             <td class="text-right fw-700">${KST.formatCurrency(c.spend)}</td>
-            <td class="text-muted">${KST.formatIST(c.lastAt, true)}</td>
+            <td class="text-muted" style="font-size:10.5px;white-space:nowrap;">${KST.formatIST(c.lastAt, false)}</td>
             <td class="text-right" onclick="event.stopPropagation()">${wa ? `<a href="\${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : "—"}</td>
           </tr>`;
         }).join("");
@@ -259,7 +265,7 @@
             <span class="badge ${stageCls}">${KST.esc(o.erp_stage || "—")}</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:3px;">
-            <span class="text-muted">${KST.formatIST(o.order_created_at, true)} &bull; ${KST.esc(o.payment_mode || "Prepaid")}</span>
+            <span class="text-muted">${KST.formatIST(o.order_created_at, false)} &bull; ${KST.esc(o.payment_mode || "Prepaid")}</span>
             <strong>${KST.formatCurrency(o.total_price)}</strong>
           </div>
           ${o.internal_note ? `<div style="font-size:10.5px;color:var(--warning);margin-top:3px;">Note: \${KST.esc(o.internal_note)}</div>` : ""}
@@ -297,9 +303,10 @@
     function exportCustomersCsv() {
       const list = getFiltered();
       if (!list.length) return KST.showToast("Nothing to export.", "error");
-      KST.downloadCsv(`customers_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Name", "Phone", "Email", "City", "State", "Orders", "Cancelled", "Prepaid", "COD", "Delivered", "RTO", "Total Spend", "Last Order"],
-        list.map(c => [c.name, c.phone, c.email, c.city, c.state, c.orders, c.cancelled, c.prepaid, c.cod, c.delivered, c.rto, c.spend.toFixed(2), KST.formatIST(c.lastAt, true)])
+      const dateTag = KST.toISTDateKey ? KST.toISTDateKey(new Date()) : new Date().toISOString().slice(0, 10);
+      KST.downloadCsv(`customers_${dateTag}.csv`,
+        ["Name", "Phone", "Email", "City", "State", "Orders", "Cancelled", "Prepaid", "COD", "Delivered", "RTO", "Total Spend", "Last Order (IST)"],
+        list.map(c => [c.name, c.phone, c.email, c.city, c.state, c.orders, c.cancelled, c.prepaid, c.cod, c.delivered, c.rto, c.spend.toFixed(2), KST.formatIST(c.lastAt, false)])
       );
     }
 
