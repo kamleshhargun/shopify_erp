@@ -11,7 +11,7 @@
   <style>
     .settings-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 10px;
       align-items: start;
     }
@@ -19,7 +19,21 @@
     .wh-box {
       display: flex;
       gap: 6px;
-      margin: 8px 0;
+      margin: 8px 0 10px;
+      flex-wrap: wrap;
+    }
+    .wh-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .wh-panel {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 11.5px;
     }
     .field-row {
       display: grid;
@@ -42,7 +56,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 class="page-title">Settings &amp; Webhook</h1>
-          <span class="page-subtitle">Shopify, Boxd &amp; ReturnHQ integration, account status &amp; GST/shipping defaults</span>
+          <span class="page-subtitle">Unified webhook endpoint, account status &amp; GST/shipping defaults</span>
         </div>
         <div class="topbar-right">
           <span id="statusBadge" class="badge badge-gray">Checking...</span>
@@ -51,28 +65,55 @@
 
       <main class="page-body scrollable">
         <div class="settings-grid">
-          <!-- Shopify Webhook Setup Card -->
+          <!-- Unified Webhook Setup Card (3 Platforms in 1 Compact Card) -->
           <section class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <h2 style="font-size:13.5px;">Shopify 1-Way Webhook (<code>orders/updated</code>)</h2>
-              <span id="whStatusPill" class="badge badge-teal">Active Endpoint</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">
+              <h2 style="font-size:13.5px;">Unified Webhook Endpoint</h2>
+              <span class="badge badge-teal">Same URL for All 3</span>
             </div>
             <p class="text-muted" style="font-size:11.5px;">
-              Paste this URL in your Shopify Admin to sync orders, fulfillments, AWB, cancellations, GST, and Meta UTMs automatically.
+              Shopify, Boxd Logistics, aur ReturnHQ teenon me <strong>yahi ek URL</strong> paste karein. Backend payload auto-detect karke orders, live tracking aur DTO sync karta hai.
             </p>
             <div class="wh-box">
-              <input type="text" id="webhookUrl" class="inp mono" style="flex:1;background:#f8fafc;" readonly placeholder="Webhook URL loads after sync..." />
+              <input type="text" id="webhookUrl" class="inp mono" style="flex:1;min-width:210px;background:#f8fafc;" readonly placeholder="Webhook URL loads after sync..." />
               <button type="button" class="btn btn-primary" onclick="copyWebhook()">Copy URL</button>
             </div>
 
-            <div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-top:8px;font-size:11.5px;">
-              <div class="fw-700" style="margin-bottom:5px;">Shopify Setup Steps:</div>
+            <div class="wh-tabs">
+              <button type="button" class="tab-btn active" id="whTabShopify" onclick="switchWhTab('shopify')">Shopify (Orders)</button>
+              <button type="button" class="tab-btn" id="whTabBoxd" onclick="switchWhTab('boxd')">Boxd Logistics</button>
+              <button type="button" class="tab-btn" id="whTabRhq" onclick="switchWhTab('rhq')">ReturnHQ (DTO)</button>
+            </div>
+
+            <div class="wh-panel" id="whPanelShopify">
+              <div class="fw-700" style="margin-bottom:5px;">Shopify Setup Steps (<code>orders/updated</code>):</div>
               <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
                 <li>Shopify Admin → <strong>Settings → Notifications → Webhooks</strong></li>
                 <li>Click <strong>Create webhook</strong></li>
                 <li>Event: <strong>Order update</strong> (<code>orders/updated</code>) &bull; Format: <strong>JSON</strong></li>
                 <li>Paste the URL above and click <strong>Save</strong></li>
                 <li>Send a test or contact support to activate your account.</li>
+              </ol>
+            </div>
+
+            <div class="wh-panel hidden" id="whPanelBoxd">
+              <div class="fw-700" style="margin-bottom:5px;">Boxd Logistics Setup Steps (Live Tracking &amp; RTO):</div>
+              <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
+                <li>Boxd Logistics Admin Panel → <strong>Settings → API Setting</strong> (opens <strong>API Access</strong>)</li>
+                <li>Click <strong>Webhooks</strong> next to your API Token</li>
+                <li>Click <strong>Add Webhook</strong> on the right side of the page</li>
+                <li>Paste the URL above into <strong>Endpoint URL</strong> and click <strong>Save Webhook</strong></li>
+              </ol>
+            </div>
+
+            <div class="wh-panel hidden" id="whPanelRhq">
+              <div class="fw-700" style="margin-bottom:5px;">ReturnHQ Setup Steps (Returns &amp; Exchanges / DTO):</div>
+              <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
+                <li>Shopify Admin → Open the <strong>ReturnHQ</strong> app</li>
+                <li>App submenu → <strong>Settings → Integrations</strong></li>
+                <li>Click <strong>Connect</strong> next to <strong>Webhooks</strong></li>
+                <li>Paste the URL above and click <strong>Save</strong> (signing secret is optional)</li>
+                <li>Events sync directly into the <strong>ReturnHQ (DTO)</strong> tab inside <strong>Shipping &amp; Returns</strong>.</li>
               </ol>
             </div>
 
@@ -117,66 +158,14 @@
             </div>
           </section>
 
-          <!-- Boxd Logistics Webhook Setup Card -->
-          <section class="card" style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-              <h2 style="font-size:13.5px;">Boxd Logistics Webhook (RTO Reconcile)</h2>
-              <span class="badge badge-teal">Same Endpoint URL</span>
-            </div>
-            <p class="text-muted" style="font-size:11.5px;">
-              Use the <strong>same webhook URL</strong> for both Shopify and Boxd Logistics. The backend automatically detects the payload and updates live shipment and RTO statuses.
-            </p>
-            <div class="wh-box" style="flex-wrap:wrap;">
-              <input type="text" id="boxdWebhookUrl" class="inp mono" style="flex:1;min-width:220px;background:#f8fafc;" readonly placeholder="Webhook URL loads after sync..." />
-              <button type="button" class="btn btn-primary" onclick="copyBoxdWebhook()">Copy URL</button>
-            </div>
-
-            <div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-top:8px;font-size:11.5px;">
-              <div class="fw-700" style="margin-bottom:5px;">Boxd Logistics Setup Steps:</div>
-              <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
-                <li>Boxd Logistics Admin Panel → <strong>Settings → API Setting</strong> (opens the <strong>API Access</strong> page)</li>
-                <li>Click <strong>Webhooks</strong> next to your API Token</li>
-                <li>Click <strong>Add Webhook</strong> on the right side of the page</li>
-                <li>Paste the URL above into <strong>Endpoint URL</strong> and click <strong>Save Webhook</strong></li>
-              </ol>
-            </div>
-          </section>
-
-          <!-- ReturnHQ Webhook Setup Card -->
-          <section class="card" style="grid-column:1 / -1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-              <h2 style="font-size:13.5px;">ReturnHQ Webhook (Returns &amp; Exchanges / DTO)</h2>
-              <span class="badge badge-teal">Same Endpoint URL</span>
-            </div>
-            <p class="text-muted" style="font-size:11.5px;">
-              Use the <strong>same webhook URL</strong> for ReturnHQ. Events are auto-detected and synced strictly into the <strong>ReturnHQ</strong> tab inside <strong>Boxd Reconciliation</strong> (signing secret is optional).
-            </p>
-            <div class="wh-box" style="flex-wrap:wrap;">
-              <input type="text" id="returnhqWebhookUrl" class="inp mono" style="flex:1;min-width:220px;background:#f8fafc;" readonly placeholder="Webhook URL loads after sync..." />
-              <button type="button" class="btn btn-primary" onclick="copyReturnHqWebhook()">Copy URL</button>
-            </div>
-
-            <div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:6px;padding:10px;margin-top:8px;font-size:11.5px;">
-              <div class="fw-700" style="margin-bottom:5px;">ReturnHQ Setup Steps:</div>
-              <ol style="padding-left:18px;display:flex;flex-direction:column;gap:3px;color:var(--text-secondary);">
-                <li>Shopify Admin → Open the <strong>ReturnHQ</strong> app</li>
-                <li>From the app submenu, click <strong>Settings</strong></li>
-                <li>In the settings menu, open <strong>Integrations</strong></li>
-                <li>Click <strong>Connect</strong> next to <strong>Webhooks</strong></li>
-                <li>Paste the URL above into the webhook URL field and click <strong>Save</strong> (Save button appears after pasting the URL)</li>
-                <li>The Webhooks tab will now show <strong>Connected</strong></li>
-              </ol>
-            </div>
-          </section>
-
           <!-- Account & Cache Maintenance Card -->
           <section class="card" style="grid-column:1 / -1;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <div>
                 <h2 style="font-size:13.5px;">Data Cache &amp; Session</h2>
-                <p class="text-muted" style="font-size:11.5px;">Workspace data is cached for 15 minutes to save Google Apps Script daily API quota.</p>
+                <p class="text-muted" style="font-size:11.5px;" id="cacheMetaText">Workspace data is cached to save Google Apps Script daily API quota.</p>
               </div>
-              <div style="display:flex;gap:6px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="btn" onclick="syncNow()">↻ Force Sync Latest Data</button>
                 <button type="button" class="btn btn-danger" onclick="clearLocalCache()">Clear Browser Cache</button>
               </div>
@@ -196,13 +185,38 @@
       if (!session) return;
       loadLocalForm();
       renderAccountMeta(session);
+      renderCacheMeta();
       try {
         const ws = await KST.loadWorkspace(false);
         if (ws) renderAccountMeta(Object.assign({}, session, ws));
+        renderCacheMeta();
       } catch (err) {
         KST.showToast(err.message, "error");
       }
     })();
+
+    function switchWhTab(tab) {
+      document.getElementById("whTabShopify").classList.toggle("active", tab === "shopify");
+      document.getElementById("whTabBoxd").classList.toggle("active", tab === "boxd");
+      document.getElementById("whTabRhq").classList.toggle("active", tab === "rhq");
+
+      document.getElementById("whPanelShopify").classList.toggle("hidden", tab !== "shopify");
+      document.getElementById("whPanelBoxd").classList.toggle("hidden", tab !== "boxd");
+      document.getElementById("whPanelRhq").classList.toggle("hidden", tab !== "rhq");
+    }
+
+    function renderCacheMeta() {
+      const ttlMin = Math.round((window.KST_CONFIG.CACHE_TTL_MS || 1800000) / 60000);
+      let syncTxt = "Not cached yet";
+      try {
+        const raw = JSON.parse(sessionStorage.getItem(window.KST_CONFIG.CACHE_KEY) || "null");
+        if (raw && raw.ts) {
+          syncTxt = "Last Sync (IST): " + KST.formatIST(new Date(raw.ts).toISOString(), false);
+        }
+      } catch (e) {}
+      document.getElementById("cacheMetaText").innerHTML =
+        `Workspace data is cached for <strong>${ttlMin} minutes</strong> to save Google Apps Script API quota. &bull; <strong>${KST.esc(syncTxt)}</strong>`;
+    }
 
     function loadLocalForm() {
       const st = KST.getLocalSettings();
@@ -217,11 +231,8 @@
       badge.className = "badge " + (isAct ? "badge-ok" : "badge-warn");
       badge.textContent = isAct ? "ACCOUNT ACTIVE" : "PENDING ACTIVATION";
 
-      const url = data.webhook_url || "";
       document.getElementById("storeDomain").value = data.store_domain || "";
-      document.getElementById("webhookUrl").value = url;
-      document.getElementById("boxdWebhookUrl").value = url;
-      document.getElementById("returnhqWebhookUrl").value = url;
+      document.getElementById("webhookUrl").value = data.webhook_url || "";
 
       const pendingHint = document.getElementById("pendingHint");
       pendingHint.classList.toggle("hidden", isAct);
@@ -247,41 +258,30 @@
       KST.showToast("Defaults restored.");
     }
 
-    function copyTextValue(inputId, successMsg) {
-      const inp = document.getElementById(inputId);
+    function copyWebhook() {
+      const inp = document.getElementById("webhookUrl");
       const val = inp ? inp.value.trim() : "";
       if (!val) return KST.showToast("Webhook URL not loaded yet. Click Force Sync.", "error");
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(val)
-          .then(() => KST.showToast(successMsg, "success"))
+          .then(() => KST.showToast("Unified Webhook URL copied!", "success"))
           .catch(() => {
             inp.select();
             document.execCommand("copy");
-            KST.showToast(successMsg, "success");
+            KST.showToast("Unified Webhook URL copied!", "success");
           });
       } else {
         inp.select();
         document.execCommand("copy");
-        KST.showToast(successMsg, "success");
+        KST.showToast("Unified Webhook URL copied!", "success");
       }
-    }
-
-    function copyWebhook() {
-      copyTextValue("webhookUrl", "Shopify Webhook URL copied!");
-    }
-
-    function copyBoxdWebhook() {
-      copyTextValue("boxdWebhookUrl", "Boxd Webhook URL copied!");
-    }
-
-    function copyReturnHqWebhook() {
-      copyTextValue("returnhqWebhookUrl", "ReturnHQ Webhook URL copied!");
     }
 
     async function syncNow() {
       try {
         const ws = await KST.loadWorkspace(true);
         if (ws) renderAccountMeta(Object.assign({}, session, ws));
+        renderCacheMeta();
         KST.showToast("Workspace synced.", "success");
       } catch (err) {
         KST.showToast(err.message, "error");
@@ -290,6 +290,7 @@
 
     function clearLocalCache() {
       KST.invalidateWorkspaceCache();
+      renderCacheMeta();
       KST.showToast("Browser cache cleared. Next page load will fetch fresh data.", "success");
     }
   </script>
