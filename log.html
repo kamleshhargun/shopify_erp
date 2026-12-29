@@ -23,18 +23,13 @@
       </header>
 
       <main class="page-body" id="pageBody">
+        <nav class="tabs-bar" id="modTabs"></nav>
+
         <section class="card card-flex">
           <div class="toolbar">
-            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search Fabric, SKU, Slip, Note (/)" />
-            <select id="fMod" class="sel">
-              <option value="all">All Modules</option>
-              <option value="Fabric">Fabric Ledger</option>
-              <option value="Shelves">Shelf Ready Stock</option>
-              <option value="Picklist">Cutting Picklists</option>
-              <option value="Order">Orders</option>
-            </select>
-            <input type="date" id="fFrom" class="inp" />
-            <input type="date" id="fTo" class="inp" />
+            <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search Order #, Fabric, SKU, Slip, Note (/)" />
+            <input type="date" id="fFrom" class="inp" title="From Date (IST)" />
+            <input type="date" id="fTo" class="inp" title="To Date (IST)" />
             <button type="button" class="btn btn-xs" onclick="resetFilters()">Reset</button>
           </div>
 
@@ -42,7 +37,7 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Date &amp; Time</th>
+                  <th>Date &amp; Time (IST)</th>
                   <th>Module</th>
                   <th>Event Type</th>
                   <th>Subject</th>
@@ -64,9 +59,27 @@
   <script src="layout.js"></script>
   <script>
     const session = KST.renderShell("log", { onSync: () => init(true) });
+    const MOD_TABS = [
+      { id: "all", label: "All Events" },
+      { id: "Fabric", label: "Fabric" },
+      { id: "Shelves", label: "Shelves" },
+      { id: "Picklist", label: "Picklists" },
+      { id: "Order", label: "Orders" }
+    ];
+
     let events = [];
+    let activeMod = "all";
     let currentPage = 1;
     let pageSize = KST.getPreferredPageSize();
+
+    function getIstDateKey(isoStr) {
+      if (KST.toISTDateKey) return KST.toISTDateKey(isoStr);
+      return isoStr ? String(isoStr).slice(0, 10) : "";
+    }
+
+    function getTodayIstKey() {
+      return getIstDateKey(new Date().toISOString());
+    }
 
     async function init(forceSync = false) {
       if (!session) return;
@@ -78,6 +91,7 @@
           return;
         }
         buildTimeline(ws);
+        renderTabs();
         renderTable();
       } catch (err) {
         KST.showToast(err.message, "error");
@@ -85,6 +99,13 @@
     }
 
     function buildTimeline(ws) {
+      const orderNumById = {};
+      (ws.order_items || []).forEach(it => {
+        if (it.order_id && it.order_number && !orderNumById[it.order_id]) {
+          orderNumById[it.order_id] = it.order_number;
+        }
+      });
+
       const out = [];
       (ws.ledger || []).forEach(l => out.push({
         ts: l.created_at || "", module: "Fabric", type: l.txn_type, subject: l.fabric_name,
@@ -101,21 +122,37 @@
         delta: "—", note: p.notes || "Cutting slip created"
       }));
       (ws.orders || []).slice(0, 500).forEach(o => out.push({
-        ts: o.order_created_at || "", module: "Order", type: o.erp_stage, subject: `#${o.order_id}`,
-        delta: KST.formatCurrency(o.total_price), note: `${o.payment_mode || ""} • ${o.shipping_city || ""} ${o.awb_number ? "AWB: " + o.awb_number : ""}`
+        ts: o.order_created_at || "", module: "Order", type: o.erp_stage,
+        subject: orderNumById[o.order_id] || ("#" + o.order_id),
+        delta: KST.formatCurrency(o.total_price),
+        note: `${o.payment_mode || ""} • ${o.shipping_city || ""}${o.awb_number ? " • AWB: " + o.awb_number : ""}`
       }));
       events = out.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
       document.getElementById("subMeta").textContent = `${events.length.toLocaleString("en-IN")} audit events`;
     }
 
+    function renderTabs() {
+      const counts = { all: events.length, Fabric: 0, Shelves: 0, Picklist: 0, Order: 0 };
+      events.forEach(e => { if (counts[e.module] !== undefined) counts[e.module]++; });
+      document.getElementById("modTabs").innerHTML = MOD_TABS.map(t =>
+        `<button type="button" class="tab-btn ${activeMod === t.id ? "active" : ""}" onclick="switchMod('${t.id}')">${KST.esc(t.label)}<span class="tab-cnt">${counts[t.id] || 0}</span></button>`
+      ).join("");
+    }
+
+    function switchMod(mod) {
+      activeMod = mod;
+      currentPage = 1;
+      renderTabs();
+      renderTable();
+    }
+
     function getFiltered() {
       const q = document.getElementById("fSearch").value.trim().toLowerCase();
-      const mod = document.getElementById("fMod").value;
       const f = document.getElementById("fFrom").value;
       const t = document.getElementById("fTo").value;
       return events.filter(e => {
-        if (mod !== "all" && e.module !== mod) return false;
-        const d = e.ts ? e.ts.slice(0, 10) : "";
+        if (activeMod !== "all" && e.module !== activeMod) return false;
+        const d = getIstDateKey(e.ts);
         if (f && d < f) return false;
         if (t && d > t) return false;
         if (!q) return true;
@@ -125,13 +162,25 @@
 
     function resetFilters() {
       ["fSearch", "fFrom", "fTo"].forEach(id => document.getElementById(id).value = "");
-      document.getElementById("fMod").value = "all";
+      activeMod = "all";
       currentPage = 1;
+      renderTabs();
       renderTable();
     }
 
-    ["fSearch", "fMod", "fFrom", "fTo"].forEach(id => {
-      document.getElementById(id).addEventListener(id === "fSearch" ? "input" : "change", () => { currentPage = 1; renderTable(); });
+    let logSearchTimer = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(logSearchTimer);
+      logSearchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 180);
+    });
+    ["fFrom", "fTo"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => { currentPage = 1; renderTable(); });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
+      }
     });
 
     function renderTable() {
@@ -162,8 +211,9 @@
 
     function exportLogCsv() {
       const list = getFiltered();
-      KST.downloadCsv(`activity_log_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Date & Time", "Module", "Type", "Subject", "Qty / Amt", "Details"],
+      if (!list.length) return KST.showToast("Nothing to export.", "error");
+      KST.downloadCsv(`activity_log_${getTodayIstKey()}.csv`,
+        ["Date & Time (IST)", "Module", "Type", "Subject", "Qty / Amt", "Details"],
         list.map(e => [KST.formatIST(e.ts), e.module, e.type, e.subject, e.delta, e.note])
       );
     }
