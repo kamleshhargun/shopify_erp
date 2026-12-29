@@ -67,6 +67,7 @@
           <button type="button" class="tab-btn" id="tabBtnMap" onclick="switchMode('map')">Bulk Map (Master SKU &amp; Size)</button>
           <button type="button" class="tab-btn" id="tabBtnCreate" onclick="switchMode('create')">Bulk Add Master &amp; Stock</button>
           <button type="button" class="tab-btn" id="tabBtnBoxd" onclick="switchMode('boxd')">Emergency Boxd Sync</button>
+          <button type="button" class="tab-btn" id="tabBtnStock" onclick="switchMode('stock')">Bulk Stock (Add / Less)</button>
         </div>
 
         <!-- Existing Grid: Bulk BOM & Bulk Map -->
@@ -327,6 +328,75 @@
           </div>
           <div id="progressBoxd" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
         </section>
+        <!-- Tab 5: Bulk Master SKU Stock Add / Less -->
+        <section class="card hidden" id="panelStock" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h2 style="font-size:14px;margin-bottom:2px;">Bulk Master SKU Stock (Add / Less Inventory)</h2>
+              <p class="text-muted" style="font-size:11px;">
+                Bina size ke Master SKU search karein (e.g. <code>bangalore-garden-paisley</code>) — saare sizes ek saath dikhenge. Shelf code daal kar stock <strong>Add (+)</strong> ya <strong>Less (-)</strong> karein.
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="selStockMode" class="sel" style="height:28px;font-weight:700;" onchange="renderMasterStockTable()">
+                <option value="add">+ Add Stock</option>
+                <option value="less">- Less Stock</option>
+              </select>
+              <button type="button" class="btn btn-xs" onclick="clearStockInputs()">Reset Inputs</button>
+              <button type="button" class="btn btn-primary" id="btnSaveMasterStock" disabled onclick="submitMasterStockAdjust()">Save Stock (0)</button>
+            </div>
+          </div>
+
+          <!-- Search & Quick Bulk Shelf Fill Bar -->
+          <div style="border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;background:#f8fafc;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:260px;">
+              <input
+                type="text"
+                id="fStockSearch"
+                class="inp mono"
+                style="flex:1;min-width:210px;height:28px;font-size:11px;"
+                placeholder="Search Master SKU without size or Title..."
+                oninput="renderMasterStockTable()"
+              />
+              <select id="fStockState" class="sel" style="height:28px;font-size:11px;" onchange="renderMasterStockTable()">
+                <option value="all">All Master SKUs</option>
+                <option value="in_stock">In Stock (&gt; 0)</option>
+                <option value="zero_stock">Zero Stock (0)</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <input
+                type="text"
+                id="inpBulkShelfFill"
+                list="shelfDatalist"
+                class="inp mono"
+                style="width:120px;height:28px;font-size:11px;text-transform:uppercase;"
+                placeholder="Shelf (e.g. A1)"
+              />
+              <button type="button" class="btn btn-xs" onclick="applyShelfToAllVisible()">Fill Shelf in Shown</button>
+            </div>
+          </div>
+
+          <datalist id="shelfDatalist"></datalist>
+
+          <div class="bulk-table-wrap" style="max-height:54vh;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Master SKU &amp; Size</th>
+                  <th>Title</th>
+                  <th>Current Shelf Stock</th>
+                  <th style="width:190px;">Target Shelf Code *</th>
+                  <th style="width:130px;">Add / Less Qty</th>
+                </tr>
+              </thead>
+              <tbody id="masterStockBody">
+                <tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No Master SKUs found.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="progressStock" class="text-muted" style="font-size:11.5px;margin-top:8px;text-align:right;"></div>
+        </section>
       </div>
     </main>
   </div>
@@ -559,7 +629,7 @@
       renderMasterSuggestions();
     }
 
-    function switchMode(nextMode) {
+   function switchMode(nextMode) {
       if (mode === nextMode) return;
       mode = nextMode;
       selectedIds.clear();
@@ -572,6 +642,8 @@
         renderCreateRows();
       } else if (mode === "boxd") {
         renderBoxdMissing();
+      } else if (mode === "stock") {
+        renderMasterStockTable();
       } else {
         renderTable();
       }
@@ -582,10 +654,12 @@
       document.getElementById("tabBtnMap").classList.toggle("active", mode === "map");
       document.getElementById("tabBtnCreate").classList.toggle("active", mode === "create");
       document.getElementById("tabBtnBoxd").classList.toggle("active", mode === "boxd");
+      document.getElementById("tabBtnStock").classList.toggle("active", mode === "stock");
 
-      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create" || mode === "boxd");
+      document.getElementById("standardBulkGrid").classList.toggle("hidden", mode === "create" || mode === "boxd" || mode === "stock");
       document.getElementById("panelCreate").classList.toggle("hidden", mode !== "create");
       document.getElementById("panelBoxd").classList.toggle("hidden", mode !== "boxd");
+      document.getElementById("panelStock").classList.toggle("hidden", mode !== "stock");
 
       document.getElementById("panelBom").classList.toggle("hidden", mode !== "bom");
       document.getElementById("panelMap").classList.toggle("hidden", mode !== "map");
@@ -1380,6 +1454,266 @@
         prog.textContent = res.message || `Updated ${res.updated} AWB(s).`;
         KST.showToast(res.message || "Boxd API sync complete!", "success");
         boxdSelectedAwbs.clear();
+        await init(true);
+      } catch (err) {
+        prog.textContent = "Error: " + err.message;
+        KST.showToast(err.message, "error");
+      } finally {
+        KST.hideLoader();
+      }
+    }
+    // =========================================================================
+    // BULK MASTER SKU STOCK (ADD / LESS WITH SHELF VALIDATION)
+    // =========================================================================
+    let stockDraftBySku = {}; // { [masterSku]: { shelf: "", qty: "" } }
+
+    function extractSkuSizeTag(sku) {
+      const parts = String(sku || "").trim().toUpperCase().split(/[\-_\s\/]+/).filter(Boolean);
+      const last = parts[parts.length - 1] || "";
+      return KNOWN_SIZES.includes(last) ? last : "";
+    }
+
+    function getShelfStockMap() {
+      const map = {};
+      (ws && ws.shelf_stock ? ws.shelf_stock : []).forEach(s => {
+        const sku = String(s.master_sku || "").trim().toUpperCase();
+        const sh = String(s.shelf_code || "").trim().toUpperCase();
+        const q = Number(s.qty ?? s.available_qty ?? s.stock_qty ?? 0);
+        if (!sku) return;
+        if (!map[sku]) map[sku] = { total: 0, shelves: {} };
+        map[sku].total += q;
+        if (sh) map[sku].shelves[sh] = (map[sku].shelves[sh] || 0) + q;
+      });
+      return map;
+    }
+
+    function populateShelfDatalist() {
+      const dl = document.getElementById("shelfDatalist");
+      if (!dl) return;
+      dl.innerHTML = Array.from(shelfSet).sort().map(s => `<option value="${KST.esc(s)}"></option>`).join("");
+    }
+
+    function getFilteredMasterForStock() {
+      const q = (document.getElementById("fStockSearch").value || "").trim().toLowerCase();
+      const stFilter = document.getElementById("fStockState").value || "all";
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      const stockMap = getShelfStockMap();
+
+      const list = masterCatalog.filter(m => {
+        const info = stockMap[m.sku] || { total: 0, shelves: {} };
+        if (stFilter === "in_stock" && info.total <= 0) return false;
+        if (stFilter === "zero_stock" && info.total > 0) return false;
+        if (!terms.length) return true;
+        const hay = `${m.sku} ${m.title}`.toLowerCase();
+        return terms.every(t => hay.includes(t));
+      });
+
+      // Sort by base SKU name first, then by logical size order (XS -> S -> M -> L -> XL -> 2XL...)
+      return list.sort((a, b) => {
+        const sa = extractSkuSizeTag(a.sku);
+        const sb = extractSkuSizeTag(b.sku);
+        const baseA = sa ? a.sku.slice(0, -(sa.length + 1)) : a.sku;
+        const baseB = sb ? b.sku.slice(0, -(sb.length + 1)) : b.sku;
+        if (baseA !== baseB) return baseA.localeCompare(baseB);
+        const ia = KNOWN_SIZES.indexOf(sa);
+        const ib = KNOWN_SIZES.indexOf(sb);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        return a.sku.localeCompare(b.sku);
+      });
+    }
+
+    function renderMasterStockTable() {
+      populateShelfDatalist();
+      const tbody = document.getElementById("masterStockBody");
+      if (!tbody) return;
+
+      const stockMap = getShelfStockMap();
+      const list = getFilteredMasterForStock();
+      const adjMode = (document.getElementById("selStockMode").value || "add");
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:24px;">No matching Master SKUs found.</td></tr>';
+        updateStockSubmitBtn();
+        return;
+      }
+
+      tbody.innerHTML = list.map(m => {
+        const sku = m.sku;
+        const sz = extractSkuSizeTag(sku);
+        const info = stockMap[sku] || { total: 0, shelves: {} };
+        const draft = stockDraftBySku[sku] || { shelf: "", qty: "" };
+
+        // Auto-suggest existing shelf if only 1 shelf holds this SKU and draft is empty
+        const existingShelfKeys = Object.keys(info.shelves);
+        const shVal = draft.shelf || "";
+        const qtyVal = draft.qty || "";
+
+        const shBadges = existingShelfKeys.length
+          ? existingShelfKeys.map(k => `<span class="badge badge-ok mono" style="margin:1px;">${KST.esc(k)}: ${info.shelves[k]}</span>`).join(" ")
+          : '<span class="badge badge-gray">0 Stock</span>';
+
+        let shelfHint = "";
+        if (shVal) {
+          if (shelfSet.has(shVal)) {
+            const curOnShelf = info.shelves[shVal] || 0;
+            shelfHint = `<span class="badge badge-ok" style="margin-left:4px;">✓ Valid (${curOnShelf})</span>`;
+          } else {
+            shelfHint = `<span class="badge badge-danger" style="margin-left:4px;">✕ Shelf Not Found</span>`;
+          }
+        }
+
+        const qNum = parseInt(qtyVal, 10);
+        let previewHint = "";
+        if (!isNaN(qNum) && qNum > 0 && shVal && shelfSet.has(shVal)) {
+          const curOnShelf = info.shelves[shVal] || 0;
+          const nextOnShelf = adjMode === "add" ? (curOnShelf + qNum) : (curOnShelf - qNum);
+          previewHint = nextOnShelf < 0
+            ? `<div style="font-size:10px;color:#dc2626;font-weight:600;">Low stock (${curOnShelf})</div>`
+            : `<div style="font-size:10px;color:var(--sc-teal-dark);font-weight:600;">${curOnShelf} → ${nextOnShelf}</div>`;
+        }
+
+        return `
+          <tr class="${!isNaN(qNum) && qNum > 0 ? "row-selected" : ""}">
+            <td style="white-space:nowrap;">
+              <span class="mono fw-600" style="font-size:11px;">${KST.esc(sku)}</span>
+              ${sz ? `<span class="badge badge-teal" style="margin-left:4px;">${KST.esc(sz)}</span>` : ""}
+            </td>
+            <td style="font-size:11.5px;">${KST.esc(m.title || "—")}</td>
+            <td style="font-size:10.5px;">${shBadges}</td>
+            <td>
+              <div style="display:flex;align-items:center;">
+                <input
+                  type="text"
+                  list="shelfDatalist"
+                  class="inp mono"
+                  style="width:92px;height:26px;font-size:11px;text-transform:uppercase;"
+                  value="${KST.esc(shVal)}"
+                  placeholder="Shelf"
+                  onchange="onStockDraftChange('${KST.esc(sku)}', 'shelf', this.value)"
+                />
+                ${shelfHint}
+              </div>
+            </td>
+            <td>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                class="inp mono"
+                style="width:88px;height:26px;font-size:11px;"
+                value="${KST.esc(qtyVal)}"
+                placeholder="0"
+                oninput="onStockDraftChange('${KST.esc(sku)}', 'qty', this.value)"
+              />
+              ${previewHint}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      updateStockSubmitBtn();
+    }
+
+    function onStockDraftChange(sku, field, val) {
+      if (!stockDraftBySku[sku]) stockDraftBySku[sku] = { shelf: "", qty: "" };
+      if (field === "shelf") {
+        stockDraftBySku[sku].shelf = String(val || "").trim().toUpperCase();
+        renderMasterStockTable();
+      } else {
+        stockDraftBySku[sku].qty = String(val || "").trim();
+        updateStockSubmitBtn();
+      }
+    }
+
+    function applyShelfToAllVisible() {
+      const sh = (document.getElementById("inpBulkShelfFill").value || "").trim().toUpperCase();
+      if (!sh) return KST.showToast("Pehle upar Shelf box me code likhein.", "error");
+      if (!shelfSet.has(sh)) {
+        return KST.showToast(`Shelf "${sh}" system me nahi bani hai! Pehle Shelves me banayein.`, "error");
+      }
+      getFilteredMasterForStock().forEach(m => {
+        if (!stockDraftBySku[m.sku]) stockDraftBySku[m.sku] = { shelf: "", qty: "" };
+        stockDraftBySku[m.sku].shelf = sh;
+      });
+      renderMasterStockTable();
+      KST.showToast(`Applied Shelf "${sh}" to all shown rows.`, "success");
+    }
+
+    function clearStockInputs() {
+      stockDraftBySku = {};
+      renderMasterStockTable();
+    }
+
+    function updateStockSubmitBtn() {
+      const btn = document.getElementById("btnSaveMasterStock");
+      if (!btn) return;
+      const activeRows = Object.keys(stockDraftBySku).filter(sku => parseInt(stockDraftBySku[sku].qty, 10) > 0);
+      const adjMode = (document.getElementById("selStockMode").value || "add");
+      btn.disabled = activeRows.length === 0;
+      btn.textContent = `${adjMode === "add" ? "Add" : "Less"} Stock (${activeRows.length})`;
+    }
+
+    async function submitMasterStockAdjust() {
+      const adjMode = (document.getElementById("selStockMode").value || "add");
+      const stockMap = getShelfStockMap();
+      const payloadRows = [];
+      const missingShelves = new Set();
+      const blankShelfSkus = [];
+      const lowStockErrors = [];
+
+      Object.keys(stockDraftBySku).forEach(sku => {
+        const d = stockDraftBySku[sku];
+        const qty = parseInt(d.qty, 10);
+        if (isNaN(qty) || qty <= 0) return;
+
+        const sh = String(d.shelf || "").trim().toUpperCase();
+        if (!sh) {
+          blankShelfSkus.push(sku);
+          return;
+        }
+        if (!shelfSet.has(sh)) {
+          missingShelves.add(sh);
+          return;
+        }
+        if (adjMode === "less") {
+          const cur = (stockMap[sku] && stockMap[sku].shelves[sh]) || 0;
+          if (qty > cur) {
+            lowStockErrors.push(`${sku} (Shelf ${sh}: available ${cur}, requested ${qty})`);
+            return;
+          }
+        }
+        payloadRows.push({ master_sku: sku, shelf_code: sh, qty: qty });
+      });
+
+      if (blankShelfSkus.length) {
+        return KST.showToast(`Shelf Code missing for: ${blankShelfSkus.slice(0, 3).join(", ")}`, "error");
+      }
+      if (missingShelves.size > 0) {
+        return KST.showToast(`Ye Shelf nahi bani hain: ${Array.from(missingShelves).join(", ")}`, "error");
+      }
+      if (lowStockErrors.length) {
+        return KST.showToast(`Insufficient stock: ${lowStockErrors[0]}`, "error");
+      }
+      if (!payloadRows.length) {
+        return KST.showToast("Enter Qty > 0 in at least 1 row.", "error");
+      }
+
+      const label = adjMode === "add" ? "ADD" : "LESS (deduct)";
+      if (!confirm(`${payloadRows.length} Master SKU(s) me stock ${label} karein?`)) return;
+
+      const prog = document.getElementById("progressStock");
+      try {
+        prog.textContent = `Updating stock for ${payloadRows.length} SKU(s)...`;
+        KST.showLoader(`Updating ${payloadRows.length} SKU(s)...`);
+        const res = await KST.apiCall({
+          action: "bulk_adjust_master_stock",
+          adjust_mode: adjMode,
+          rows: payloadRows
+        });
+        if (!res || !res.success) throw new Error((res && res.message) || "Stock update failed.");
+        prog.textContent = res.message || "Stock updated!";
+        KST.showToast(res.message || "Stock updated!", "success");
+        stockDraftBySku = {};
         await init(true);
       } catch (err) {
         prog.textContent = "Error: " + err.message;
