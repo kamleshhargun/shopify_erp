@@ -18,6 +18,7 @@
           <span class="page-subtitle" id="subMeta">Listings, Master SKU linking &amp; Fabric BOM</span>
         </div>
         <div class="topbar-right">
+          <a href="bulk_action.html" class="btn">Bulk Actions</a>
           <button type="button" class="btn" onclick="openAddListingDrawer()">+ Add Listing</button>
           <button type="button" class="btn" onclick="openBulkCsvDrawer()">Bulk CSV Import</button>
           <button type="button" class="btn btn-amber" onclick="exportCatalogCsv()">Export CSV</button>
@@ -72,6 +73,7 @@
     let bomsByChId = {};
     let aliasByChId = {};
     let pendingItemsByChId = {};
+    let readyQtyByMasterSku = {};
 
     async function init(forceSync = false) {
       if (!session) return;
@@ -98,6 +100,13 @@
       aliasByChId = {};
       (ws.sku_aliases || []).forEach(a => {
         aliasByChId[a.channel_product_id] = a;
+      });
+      readyQtyByMasterSku = {};
+      (ws.shelf_stock || []).forEach(s => {
+        const q = Number(s.qty || 0);
+        if (q <= 0) return;
+        const k = String(s.master_sku || "").trim().toUpperCase();
+        if (k) readyQtyByMasterSku[k] = (readyQtyByMasterSku[k] || 0) + q;
       });
 
       const eligibleOrderIds = new Set(
@@ -143,6 +152,7 @@
       const mapped = listings.filter(l => l.mapping_status === "Mapped" || (bomsByChId[l.channel_product_id] || []).length > 0).length;
       const unmapped = listings.length - mapped;
       const linked = listings.filter(l => Boolean(l.master_sku)).length;
+      const pendListings = Object.keys(pendingItemsByChId).length;
       const fabs = (ws.fabrics || []).length;
 
       document.getElementById("subMeta").textContent = `${listings.length} listings • ${fabs} fabrics in master`;
@@ -150,6 +160,7 @@
         <div class="kpi-card"><span class="kpi-label">Total Listings</span><span class="kpi-val">${listings.length}</span><span class="kpi-sub">Synced variants</span></div>
         <div class="kpi-card"><span class="kpi-label">BOM Mapped</span><span class="kpi-val" style="color:var(--success);">${mapped}</span><span class="kpi-sub">Auto fabric hold</span></div>
         <div class="kpi-card"><span class="kpi-label">BOM Unmapped</span><span class="kpi-val" style="color:var(--warning);">${unmapped}</span><span class="kpi-sub">Needs mapping</span></div>
+        <div class="kpi-card"><span class="kpi-label">Pending Deduction</span><span class="kpi-val" style="color:${pendListings ? "var(--danger)" : "var(--success)"};">${pendListings}</span><span class="kpi-sub">Affected listings</span></div>
         <div class="kpi-card"><span class="kpi-label">Master SKUs Linked</span><span class="kpi-val" style="color:var(--sc-teal);">${linked}</span><span class="kpi-sub">${(ws.master_skus || []).length} total master SKUs</span></div>
       `;
 
@@ -174,7 +185,11 @@
       renderTable();
     }
 
-    document.getElementById("fSearch").addEventListener("input", () => { currentPage = 1; renderTable(); });
+    let catSearchTimer = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(catSearchTimer);
+      catSearchTimer = setTimeout(() => { currentPage = 1; renderTable(); }, 180);
+    });
     document.getElementById("fStatus").addEventListener("change", () => { currentPage = 1; renderTable(); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
@@ -193,7 +208,7 @@
         <tr>
           <th>Product / Variant</th>
           <th>Shopify SKU</th>
-          <th>Master SKU</th>
+          <th>Master SKU &amp; Ready Stock</th>
           <th class="text-right">Price</th>
           <th>Fabric BOM</th>
           <th class="text-right">Actions</th>
@@ -213,8 +228,10 @@
           const pendHtml = pendCnt
             ? `<div style="margin-top:2px;"><span class="badge badge-danger">${pendCnt} pending deduction</span></div>`
             : "";
-          const masterHtml = l.master_sku
-            ? `<span class="badge badge-teal mono">${KST.esc(l.master_sku)}</span>`
+          const mSku = String(l.master_sku || "").trim().toUpperCase();
+          const readyQty = mSku ? (readyQtyByMasterSku[mSku] || 0) : 0;
+          const masterHtml = mSku
+            ? `<span class="badge badge-teal mono">${KST.esc(mSku)}</span> <span class="badge ${readyQty > 0 ? "badge-ok" : "badge-gray"}">${readyQty} pcs</span>`
             : '<span class="text-muted">—</span>';
 
           return `
@@ -359,11 +376,8 @@
         if (!res || !res.success) throw new Error((res && res.message) || "Failed to save BOM.");
         KST.showToast("BOM saved successfully.", "success");
         await init(true);
-        if ((pendingItemsByChId[chId] || []).length > 0) {
-          openBomDrawer(chId);
-        } else {
-          KST.closeDrawer();
-        }
+        if ((pendingItemsByChId[chId] || []).length > 0) openBomDrawer(chId);
+        else KST.closeDrawer();
       } catch (err) {
         KST.showToast(err.message, "error");
       } finally {
@@ -493,9 +507,7 @@
     // --- Bulk CSV Import Drawer ---
     function openBulkCsvDrawer() {
       KST.openDrawer("Bulk CSV Import (Listings / BOM)", `
-        <p class="text-muted" style="font-size:11.5px;margin-bottom:8px;">
-          Upload CSV for either <strong>Listings</strong> or <strong>Fabric BOM</strong>.
-        </p>
+        <p class="text-muted" style="font-size:11.5px;margin-bottom:8px;">Upload CSV for either <strong>Listings</strong> or <strong>Fabric BOM</strong>.</p>
         <label style="font-size:11px;font-weight:600;">Import Type</label>
         <select id="bulkType" class="sel" style="width:100%;margin:4px 0 8px;">
           <option value="bom">Fabric BOM (channel_product_id, sku, fabric_name, part_name, avg_qty)</option>
@@ -526,29 +538,38 @@
       const { rows } = KST.parseCsv(text);
       if (!rows.length) return KST.showToast("CSV file is empty.", "error");
 
-      KST.showLoader(`Importing ${rows.length} ${kind} row(s)...`);
-      try {
-        const res = await KST.apiCall({ action: kind === "bom" ? "save_bom" : "save_listings", rows });
-        if (!res || !res.success) throw new Error((res && res.message) || "Import failed.");
-        KST.closeDrawer();
-        KST.showToast(`Imported successfully (${res.mapped_count || res.count || rows.length}).`, "success");
-        await init(true);
-      } catch (err) {
-        KST.showToast(err.message, "error");
-      } finally {
-        KST.hideLoader();
-      }
+      KST.showConfirm({
+        title: "Confirm Bulk CSV Import",
+        message: `Import <strong>${rows.length}</strong> row(s) as <strong>${kind === "bom" ? "Fabric BOM" : "Listings"}</strong>?`,
+        confirmText: "Import Now",
+        onConfirm: async () => {
+          KST.showLoader(`Importing ${rows.length} ${kind} row(s)...`);
+          try {
+            const res = await KST.apiCall({ action: kind === "bom" ? "save_bom" : "save_listings", rows });
+            if (!res || !res.success) throw new Error((res && res.message) || "Import failed.");
+            KST.closeDrawer();
+            KST.showToast(`Imported successfully (${res.mapped_count || res.count || rows.length}).`, "success");
+            await init(true);
+          } catch (err) {
+            KST.showToast(err.message, "error");
+          } finally {
+            KST.hideLoader();
+          }
+        }
+      });
     }
 
     function exportCatalogCsv() {
       const list = getFilteredRows();
       if (!list.length) return KST.showToast("Nothing to export.", "error");
-      const headers = ["Channel Product ID", "Product ID", "Variant ID", "Product Title", "Variant Title", "SKU", "Master SKU", "Sale Price", "BOM Status", "BOM Details"];
+      const dateTag = KST.toISTDateKey ? KST.toISTDateKey(new Date()) : new Date().toISOString().slice(0, 10);
+      const headers = ["Channel Product ID", "Product ID", "Variant ID", "Product Title", "Variant Title", "SKU", "Master SKU", "Ready Stock Qty", "Sale Price", "BOM Status", "BOM Details"];
       const rows = list.map(l => {
         const boms = (bomsByChId[l.channel_product_id] || []).map(b => `${b.fabric_name} (${b.part_name}: ${b.avg_qty})`).join(" | ");
-        return [l.channel_product_id, l.product_id, l.variant_id, l.product_title, l.variant_title, l.sku, l.master_sku || "", l.sale_price || 0, boms ? "Mapped" : "Unmapped", boms];
+        const mSku = String(l.master_sku || "").trim().toUpperCase();
+        return [l.channel_product_id, l.product_id, l.variant_id, l.product_title, l.variant_title, l.sku, l.master_sku || "", mSku ? (readyQtyByMasterSku[mSku] || 0) : 0, l.sale_price || 0, boms ? "Mapped" : "Unmapped", boms];
       });
-      KST.downloadCsv(`catalog_bom_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+      KST.downloadCsv(`catalog_bom_${dateTag}.csv`, headers, rows);
     }
 
     init(false);
