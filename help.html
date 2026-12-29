@@ -41,8 +41,9 @@
             <select id="supTopic" class="sel" style="width:100%;margin:4px 0 8px;">
               <option>Webhook Setup / Activation</option>
               <option>BOM / Fabric Stock Issue</option>
+              <option>Shipping &amp; Returns / DTO / RTO Issue</option>
+              <option>Bulk Actions / Master SKU Stock</option>
               <option>GST / Accounts Report</option>
-              <option>Shelf / Ready Stock Issue</option>
               <option>Other Question</option>
             </select>
             <label class="text-muted" style="font-size:11px;font-weight:600;">Message</label>
@@ -58,23 +59,24 @@
   <script src="layout.js"></script>
   <script>
     const session = KST.renderShell("help");
+    const CACHE_MIN = Math.round((window.KST_CONFIG.CACHE_TTL_MS || 1800000) / 60000);
 
     const GUIDES = {
       en: [
-        ["1. Shopify Webhook Setup (Settings)", "Copy your webhook URL from Settings & Webhook, then add it under Shopify Admin → Settings → Notifications → Webhooks (event: Order update / orders/updated, format: JSON)."],
-        ["2. Fabric Stock & Catalog BOM", "First add your fabrics in Fabric Stock, then open Catalog & BOM to link each product variant to its fabric & avg meter per piece (or upload via Bulk CSV)."],
-        ["3. Cutting Picklist & Dispatch (Orders)", "Select Unfulfilled orders → Create Picklist (CUT-XXXX). Required fabric goes On Hold automatically. Once stitched, click Mark Ready to consume fabric, and print the Cutting Slip PDF."],
-        ["4. Shelves & Ready Stock", "Create rack codes in Shelves (Ready), inward ready pieces by Master SKU, and transfer across racks. On RTO Received, you can optionally restock pieces directly to a shelf."],
-        ["5. Marketing & Accounts", "Use Marketing & Sources to track UTM/Meta ROAS and daily ad spend. Use Accounts & GST to export GSTR-1 ready CGST/SGST/IGST order ledgers."],
-        ["6. Shortcut Keys & Quota Saving", "Press '/' on any page to jump straight to the Search box. Data stays cached for 15 minutes across pages to save Google Apps Script API quota—click Sync anytime for fresh updates."]
+        ["1. Unified Webhook Setup (Settings)", "Copy your single webhook URL from Settings & Webhook and paste it into Shopify (orders/updated), Boxd Logistics, and ReturnHQ. The backend auto-detects each payload."],
+        ["2. Fabric Stock & Catalog BOM", "First add your fabrics in Fabric Stock, then open Catalog & BOM (or Bulk Actions) to link each product variant to its fabric & avg meter per piece."],
+        ["3. Cutting Picklist & Urgent Desk", "Select Unfulfilled orders → Create Picklist (CUT-XXXX) to hold fabric automatically. Use Urgent Desk to add red urgent tags and internal team notes without modifying Shopify."],
+        ["4. Shipping & Returns (Boxd + ReturnHQ DTO)", "Track all forward AWBs across Ready, Picked Up, Live Status, Delivered, and RTO with the Reconciliation match bar. Reverse ReturnHQ requests stay in a separate tab, cross-linked by Order #. Use Bulk Pickup, RTO & DTO scans with local QC."],
+        ["5. Bulk Actions & Shelves", "Use Bulk Actions for BOM mapping, Master SKU linking, QC-first Master SKU creation (with live Shopify collection fetch), Bulk Stock Add/Less, and Emergency Boxd API sync for missing webhooks."],
+        ["6. Marketing, Accounts & Shortcuts", "Track UTM/Meta ROAS in Marketing & Sources and export GSTR-1 ready ledgers in Accounts & GST. Press '/' anywhere to jump to Search. Data stays cached for " + CACHE_MIN + " minutes to save Apps Script quota — click Sync anytime for fresh updates."]
       ],
       hi: [
-        ["1. Shopify Webhook Setup (Settings)", "Settings & Webhook se apna URL copy karein aur Shopify Admin → Settings → Notifications → Webhooks me Order update (orders/updated, JSON) event par paste karke save karein."],
-        ["2. Fabric Stock & Catalog BOM", "Pehle Fabric Stock me apne fabrics add karein, phir Catalog & BOM me har product variant ke saath fabric aur avg meter link karein (ya Bulk CSV upload karein)."],
-        ["3. Cutting Picklist & Dispatch", "Unfulfilled orders select karke Create Picklist (CUT-XXXX) dabayein—fabric automatically Hold par chala jayega. Ready hone par Mark Ready karein aur Cutting Slip PDF print karein."],
-        ["4. Shelves & Ready Stock", "Shelves page par rack codes banayein aur Master SKU ke hisaab se ready pcs rakhein. RTO Received mark karte waqt pieces ko seedha shelf me restock kar sakte hain."],
-        ["5. Marketing & Accounts", "Marketing & Sources me UTM/Meta ROAS aur daily ad spend dekhein. Accounts & GST se CA/GSTR-1 ke liye CGST/SGST/IGST Excel CSV export karein."],
-        ["6. Shortcuts & Fast Caching", "Kisi bhi page par '/' dabane se seedha Search box focus hota hai. Data 15 minute tak cache rehta hai taaki API limit na bhare—fresh data ke liye sidebar me Sync button dabayein."]
+        ["1. Unified Webhook Setup (Settings)", "Settings & Webhook se ek hi URL copy karke Shopify (orders/updated), Boxd Logistics, aur ReturnHQ teenon me paste karein. Backend har payload ko apne aap pehchan leta hai."],
+        ["2. Fabric Stock & Catalog BOM", "Pehle Fabric Stock me apne fabrics add karein, phir Catalog & BOM (ya Bulk Actions) me har product variant ke saath fabric aur avg meter link karein."],
+        ["3. Cutting Picklist & Urgent Desk", "Unfulfilled orders select karke Create Picklist (CUT-XXXX) dabayein — fabric automatically Hold par chala jayega. Urgent Desk me orders par red urgent tag aur team note laga sakte hain (Shopify order change kiye bina)."],
+        ["4. Shipping & Returns (Boxd + ReturnHQ DTO)", "Reconciliation bar ke saath Ready, Picked Up, Live Status, Delivered aur RTO ke forward AWBs match karein. ReturnHQ reverse requests alag tab me hain aur Order # se linked hain. Bulk Pickup, RTO aur DTO scan me local QC pehle errors batata hai."],
+        ["5. Bulk Actions & Shelves", "Bulk Actions se ek saath BOM map, Master SKU link, QC-first naye Master SKU (Live Shopify Collection Fetch ke saath), Bulk Stock Add/Less, aur missing webhooks ke liye Emergency Boxd Sync kar sakte hain."],
+        ["6. Marketing, Accounts & Shortcuts", "Marketing & Sources me UTM/Meta ROAS dekhein aur Accounts & GST se GSTR-1 CSV export karein. Kisi bhi page par '/' dabane se Search focus hota hai. Data " + CACHE_MIN + " minute tak cache rehta hai taaki API quota bache — fresh data ke liye Sync dabayein."]
       ]
     };
 
