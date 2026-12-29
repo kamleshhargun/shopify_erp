@@ -16,6 +16,14 @@
     }
     .adm-login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
     .adm-login-card { width: 340px; max-width: 94vw; background: #fff; border: 1px solid var(--border-light); border-radius: 8px; padding: 20px; box-shadow: 0 6px 20px rgba(15,23,42,0.08); }
+    .store-link { color: var(--sc-teal-dark); text-decoration: none; }
+    .store-link:hover { text-decoration: underline; }
+    .wa-link {
+      display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 4px;
+      font-size: 9.5px; font-weight: 700; text-decoration: none;
+      background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border);
+    }
+    .wa-link:hover { filter: brightness(0.96); }
   </style>
 </head>
 <body>
@@ -47,11 +55,18 @@
 
     <section class="card card-flex">
       <div class="toolbar">
-        <input type="text" id="fSearch" class="inp" style="width:240px;" placeholder="Search Brand, Domain, Email, Mobile" oninput="currentPage=1;renderTable();" />
+        <input type="text" id="fSearch" class="inp" style="width:230px;" placeholder="Search Brand, Domain, Email, Mobile" />
         <select id="fStatus" class="sel" onchange="currentPage=1;renderTable();">
-          <option value="all">All Status</option>
+          <option value="all">All Status / Health</option>
           <option value="active">Active</option>
           <option value="pending">Pending</option>
+          <option value="stale">Stale (&gt;7d no order)</option>
+          <option value="no_orders">No Orders Yet</option>
+        </select>
+        <select id="fSort" class="sel" onchange="currentPage=1;renderTable();">
+          <option value="newest">Sort: Newest Signup</option>
+          <option value="most_orders">Sort: Most Orders</option>
+          <option value="stale_first">Sort: Oldest Last Order (Stale First)</option>
         </select>
         <button type="button" class="btn btn-xs" onclick="loadClients()">↻ Refresh</button>
         <button type="button" class="btn btn-xs btn-amber" onclick="exportClientsCsv()">Export CSV</button>
@@ -61,11 +76,11 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Brand / Domain</th>
+              <th>Brand / Domain / Signup</th>
               <th>Contact</th>
               <th>Status</th>
               <th class="text-right">Orders</th>
-              <th>Last Order / Health</th>
+              <th>Last Order / Health (IST)</th>
               <th class="text-right">Actions</th>
             </tr>
           </thead>
@@ -86,6 +101,16 @@
     let pageSize = KST.getPreferredPageSize();
 
     document.getElementById("admPin").addEventListener("keydown", (e) => { if (e.key === "Enter") loadClients(); });
+
+    // 180ms Search Debounce
+    let admSearchTimer = null;
+    document.getElementById("fSearch").addEventListener("input", () => {
+      clearTimeout(admSearchTimer);
+      admSearchTimer = setTimeout(() => {
+        currentPage = 1;
+        renderTable();
+      }, 180);
+    });
 
     async function loadClients() {
       const entered = document.getElementById("admPin").value.trim();
@@ -124,21 +149,50 @@
       document.getElementById("btnAdmLogout").classList.add("hidden");
     }
 
+    function isStaleClient(c) {
+      if (String(c.status || "").toLowerCase() !== "active") return false;
+      if (!c.last_order_at) return true;
+      return (Date.now() - new Date(c.last_order_at).getTime()) > 7 * 86400000;
+    }
+
     function getFiltered() {
       const q = document.getElementById("fSearch").value.trim().toLowerCase();
       const st = document.getElementById("fStatus").value;
-      return clients.filter(c => {
-        if (st !== "all" && String(c.status || "").toLowerCase() !== st) return false;
+      const sortBy = document.getElementById("fSort").value;
+
+      const list = clients.filter(c => {
+        const cStatus = String(c.status || "").toLowerCase();
+        if (st === "active" && cStatus !== "active") return false;
+        if (st === "pending" && cStatus !== "pending") return false;
+        if (st === "stale" && !isStaleClient(c)) return false;
+        if (st === "no_orders" && Number(c.order_count || 0) > 0) return false;
         if (!q) return true;
-        return `${c.brand_name} ${c.store_domain} ${c.email || ""} ${c.mobile || ""}`.toLowerCase().includes(q);
+        return `${c.brand_name} ${c.store_domain} ${c.email || ""} ${c.mobile || ""} ${c.shop_id || ""}`.toLowerCase().includes(q);
       });
+
+      list.sort((a, b) => {
+        if (sortBy === "most_orders") {
+          return Number(b.order_count || 0) - Number(a.order_count || 0);
+        }
+        if (sortBy === "stale_first") {
+          const ta = a.last_order_at ? new Date(a.last_order_at).getTime() : 0;
+          const tb = b.last_order_at ? new Date(b.last_order_at).getTime() : 0;
+          return ta - tb;
+        }
+        // Default: newest signup
+        const ca = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const cb = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return cb - ca;
+      });
+
+      return list;
     }
 
     function renderAll() {
       const active = clients.filter(c => c.status === "active").length;
       const pending = clients.filter(c => c.status !== "active").length;
       const totalOrders = clients.reduce((s, c) => s + Number(c.order_count || 0), 0);
-      const stale = clients.filter(c => c.status === "active" && (!c.last_order_at || (Date.now() - new Date(c.last_order_at).getTime()) > 7 * 86400000)).length;
+      const stale = clients.filter(isStaleClient).length;
 
       document.getElementById("kpiStrip").innerHTML = `
         <div class="kpi-card"><span class="kpi-label">Total Stores</span><span class="kpi-val">${clients.length}</span><span class="kpi-sub">Registered tenants</span></div>
@@ -147,6 +201,17 @@
         <div class="kpi-card"><span class="kpi-label">Total Synced Orders</span><span class="kpi-val" style="color:var(--sc-teal);">${totalOrders.toLocaleString("en-IN")}</span><span class="kpi-sub">${stale} stale (&gt;7d)</span></div>
       `;
       renderTable();
+    }
+
+    function buildWaLink(c) {
+      const digits = String(c.mobile || "").replace(/\D/g, "");
+      if (digits.length < 10) return "";
+      const waPhone = digits.length === 10 ? "91" + digits : digits;
+      const isAct = String(c.status || "").toLowerCase() === "active";
+      const msg = isAct
+        ? `Hi ${c.brand_name || ""}, Kone Soft Tech ERP se sampark kar rahe hain (${c.store_domain}). Aapke Shopify webhook / orders sync ke baare me update dena tha.`
+        : `Hi ${c.brand_name || ""}, aapka Kone Soft Tech ERP account (${c.store_domain}) pending hai. Activation ke liye Shopify orders/updated webhook setup complete karke batayein.`;
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
     }
 
     function renderTable() {
@@ -162,18 +227,32 @@
             const health = !c.last_order_at ? '<span class="badge badge-gray">No Orders</span>'
               : ageDays > 7 ? `<span class="badge badge-warn">${ageDays}d ago</span>`
               : `<span class="badge badge-ok">Healthy</span>`;
+            const waHref = buildWaLink(c);
+            const domainClean = String(c.store_domain || "").replace(/^https?:\/\//i, "").trim();
+            const domainHref = domainClean ? `https://${encodeURI(domainClean)}` : "";
+            const shopIdBadge = c.shop_id ? `<span class="badge badge-teal mono" style="margin-left:5px;">ID: ${KST.esc(c.shop_id)}</span>` : "";
+
             return `<tr>
               <td>
-                <div class="fw-700">${KST.esc(c.brand_name)}</div>
-                <div class="mono text-muted">${KST.esc(c.store_domain)}</div>
+                <div class="fw-700">${KST.esc(c.brand_name)}${shopIdBadge}</div>
+                <div class="mono text-muted">
+                  ${domainHref ? `<a href="${domainHref}" target="_blank" rel="noopener" class="store-link">${KST.esc(c.store_domain)} ↗</a>` : KST.esc(c.store_domain)}
+                </div>
+                <div class="text-muted" style="font-size:10px;margin-top:1px;">Joined: ${c.created_at ? KST.formatIST(c.created_at, true) : "—"}</div>
               </td>
               <td style="font-size:11px;">
                 <div>${KST.esc(c.email || "—")}</div>
-                <div class="mono text-muted">${KST.esc(c.mobile || "—")}</div>
+                <div class="mono text-muted" style="margin-top:1px;">
+                  ${KST.esc(c.mobile || "—")}
+                  ${waHref ? `<a href="${waHref}" target="_blank" rel="noopener" class="wa-link">WhatsApp</a>` : ""}
+                </div>
               </td>
               <td><span class="badge ${isAct ? "badge-ok" : "badge-warn"}">${KST.esc(c.status)}</span></td>
               <td class="text-right fw-700">${Number(c.order_count || 0).toLocaleString("en-IN")}</td>
-              <td style="font-size:11px;">${health} <span class="text-muted">${c.last_order_at ? KST.formatIST(c.last_order_at, true) : ""}</span></td>
+              <td style="font-size:11px;">
+                <div>${health}</div>
+                <div class="text-muted" style="font-size:10px;margin-top:2px;">${c.last_order_at ? KST.formatIST(c.last_order_at, false) : "—"}</div>
+              </td>
               <td class="text-right" style="white-space:nowrap;">
                 <button type="button" class="btn btn-xs" onclick="copyText('${KST.esc(c.webhook_url)}')">Copy WH</button>
                 <button type="button" class="btn btn-xs ${isAct ? "btn-danger" : "btn-success"}" onclick="toggleStatus('${KST.esc(c.client_id)}', '${isAct ? "pending" : "active"}')">${isAct ? "Suspend" : "Activate"}</button>
@@ -239,9 +318,15 @@
 
     function exportClientsCsv() {
       const list = getFiltered();
-      KST.downloadCsv(`admin_clients_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Brand Name", "Store Domain", "Email", "Mobile", "Status", "Order Count", "Last Order", "Webhook URL"],
-        list.map(c => [c.brand_name, c.store_domain, c.email, c.mobile, c.status, c.order_count, c.last_order_at ? KST.formatIST(c.last_order_at) : "", c.webhook_url])
+      const dateTag = KST.toISTDateKey ? KST.toISTDateKey(new Date()) : new Date().toISOString().slice(0, 10);
+      KST.downloadCsv(`admin_clients_${dateTag}.csv`,
+        ["Brand Name", "Store Domain", "Shop ID", "Email", "Mobile", "Status", "Order Count", "Joined (IST)", "Last Order (IST)", "Webhook URL"],
+        list.map(c => [
+          c.brand_name, c.store_domain, c.shop_id || "", c.email, c.mobile, c.status, c.order_count,
+          c.created_at ? KST.formatIST(c.created_at, false) : "",
+          c.last_order_at ? KST.formatIST(c.last_order_at, false) : "",
+          c.webhook_url
+        ])
       );
     }
   </script>
