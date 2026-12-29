@@ -13,7 +13,7 @@ window.KST_CONFIG = {
   PAGE_SIZE_KEY: "kst_preferred_page_size",
 
   // Cache TTL (milliseconds) — 15 mins to minimize GAS UrlFetchApp quota usage
-  CACHE_TTL_MS: 15 * 60 * 1000,
+  CACHE_TTL_MS: 30 * 60 * 1000,
   API_TIMEOUT_MS: 35000,
 
   // Support Contact (update if needed)
