@@ -19,7 +19,7 @@
         </div>
         <div class="topbar-right">
           <a href="settings.html" class="btn">GST / Ship Defaults</a>
-          <button type="button" class="btn btn-amber" onclick="exportAccountsCsv()">Export CSV (GSTR-1)</button>
+          <button type="button" class="btn btn-amber" onclick="exportAccountsCsv()">Export CSV</button>
         </div>
       </header>
 
@@ -30,8 +30,8 @@
         <section class="card card-flex">
           <div class="toolbar">
             <input type="text" id="fSearch" class="inp" style="width:220px;" placeholder="Search Order #, State, SKU, Gateway (/)" />
-            <input type="date" id="fFrom" class="inp" />
-            <input type="date" id="fTo" class="inp" />
+            <input type="date" id="fFrom" class="inp" title="From Date (IST)" />
+            <input type="date" id="fTo" class="inp" title="To Date (IST)" />
             <select id="fPay" class="sel">
               <option value="all">All Payments</option>
               <option value="Prepaid">Prepaid</option>
@@ -62,6 +62,15 @@
     let currentPage = 1;
     let pageSize = KST.getPreferredPageSize();
     let itemsByOrder = {};
+
+    function getIstDateKey(isoStr) {
+      if (KST.toISTDateKey) return KST.toISTDateKey(isoStr);
+      return isoStr ? String(isoStr).slice(0, 10) : "";
+    }
+
+    function getTodayIstKey() {
+      return getIstDateKey(new Date().toISOString());
+    }
 
     async function init(forceSync = false) {
       if (!session) return;
@@ -95,7 +104,7 @@
       const p = document.getElementById("fPay").value;
       return (ws.orders || []).filter(o => {
         if (o.erp_stage === "cancelled") return false;
-        const d = o.order_created_at ? o.order_created_at.slice(0, 10) : "";
+        const d = getIstDateKey(o.order_created_at);
         if (f && d < f) return false;
         if (t && d > t) return false;
         if (p !== "all" && o.payment_mode !== p) return false;
@@ -119,6 +128,50 @@
         state: st || "Unknown",
         isIntra
       };
+    }
+
+    function buildGstRows(orders, homeState) {
+      const m = {};
+      orders.forEach(o => {
+        const g = calcGst(o, homeState);
+        if (!m[g.state]) m[g.state] = { state: g.state, orders: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0 };
+        m[g.state].orders++;
+        m[g.state].taxable += g.taxable;
+        m[g.state].cgst += g.cgst;
+        m[g.state].sgst += g.sgst;
+        m[g.state].igst += g.igst;
+        m[g.state].total += parseFloat(o.total_price || 0);
+      });
+      return Object.values(m).sort((a, b) => b.total - a.total);
+    }
+
+    function buildPaymentRows(orders) {
+      const m = {};
+      orders.forEach(o => {
+        const k = `${o.payment_mode || "Prepaid"}|||${o.payment_gateway || "Standard"}`;
+        if (!m[k]) m[k] = { mode: o.payment_mode || "Prepaid", gw: o.payment_gateway || "Standard", orders: 0, total: 0, rto: 0 };
+        m[k].orders++;
+        m[k].total += parseFloat(o.total_price || 0);
+        if (o.erp_stage === "return" || o.erp_stage === "rto_received") m[k].rto++;
+      });
+      return Object.values(m).sort((a, b) => b.total - a.total);
+    }
+
+    function buildSkuRows(orders) {
+      const m = {};
+      const ordMap = {};
+      orders.forEach(o => { ordMap[o.order_id] = o; });
+      (ws.order_items || []).forEach(it => {
+        const o = ordMap[it.order_id];
+        if (!o) return;
+        const k = String(it.master_sku || it.sku || "NO-SKU").toUpperCase();
+        if (!m[k]) m[k] = { sku: k, qty: 0, del: 0, rto: 0, orders: new Set() };
+        m[k].qty += Number(it.ordered_qty || 0);
+        m[k].orders.add(it.order_id);
+        if (o.erp_stage === "delivered") m[k].del += Number(it.ordered_qty || 0);
+        if (o.erp_stage === "return" || o.erp_stage === "rto_received") m[k].rto += Number(it.ordered_qty || 0);
+      });
+      return Object.values(m).map(x => ({ sku: x.sku, qty: x.qty, del: x.del, rto: x.rto, ordCnt: x.orders.size })).sort((a, b) => b.qty - a.qty);
     }
 
     function renderAll() {
@@ -155,55 +208,39 @@
       renderAll();
     }
 
+    let accSearchTimer = null;
     ["fSearch", "fFrom", "fTo", "fPay"].forEach(id => {
-      document.getElementById(id).addEventListener(id === "fSearch" ? "input" : "change", () => { currentPage = 1; renderAll(); });
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === "fSearch") {
+        el.addEventListener("input", () => {
+          clearTimeout(accSearchTimer);
+          accSearchTimer = setTimeout(() => { currentPage = 1; renderAll(); }, 180);
+        });
+      } else {
+        el.addEventListener("change", () => { currentPage = 1; renderAll(); });
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("fSearch").focus();
+      }
     });
 
     function renderTable(orders = getFilteredOrders(), st = KST.getLocalSettings()) {
       let list = [];
       if (activeTab === "ledger") {
         list = orders;
-        document.getElementById("tblHead").innerHTML = `<tr><th>Order #</th><th>Date</th><th>State</th><th>Pay / Stage</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Total</th></tr>`;
+        document.getElementById("tblHead").innerHTML = `<tr><th>Order #</th><th>Dates (IST)</th><th>State</th><th>Pay / Stage</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Total</th></tr>`;
       } else if (activeTab === "gst") {
-        const m = {};
-        orders.forEach(o => {
-          const g = calcGst(o, st.home_state);
-          if (!m[g.state]) m[g.state] = { state: g.state, orders: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, total: 0 };
-          m[g.state].orders++;
-          m[g.state].taxable += g.taxable;
-          m[g.state].cgst += g.cgst;
-          m[g.state].sgst += g.sgst;
-          m[g.state].igst += g.igst;
-          m[g.state].total += parseFloat(o.total_price || 0);
-        });
-        list = Object.values(m).sort((a, b) => b.total - a.total);
+        list = buildGstRows(orders, st.home_state);
         document.getElementById("tblHead").innerHTML = `<tr><th>Place of Supply (State)</th><th class="text-right">Orders</th><th class="text-right">Taxable Value</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Gross Total</th></tr>`;
       } else if (activeTab === "payments") {
-        const m = {};
-        orders.forEach(o => {
-          const k = `${o.payment_mode || "Prepaid"}|||${o.payment_gateway || "Standard"}`;
-          if (!m[k]) m[k] = { mode: o.payment_mode || "Prepaid", gw: o.payment_gateway || "Standard", orders: 0, total: 0, rto: 0 };
-          m[k].orders++;
-          m[k].total += parseFloat(o.total_price || 0);
-          if (o.erp_stage === "return" || o.erp_stage === "rto_received") m[k].rto++;
-        });
-        list = Object.values(m).sort((a, b) => b.total - a.total);
+        list = buildPaymentRows(orders);
         document.getElementById("tblHead").innerHTML = `<tr><th>Payment Mode</th><th>Gateway</th><th class="text-right">Orders</th><th class="text-right">Gross Amount</th><th class="text-right">RTO Count</th></tr>`;
       } else {
-        const m = {};
-        const ordMap = {};
-        orders.forEach(o => { ordMap[o.order_id] = o; });
-        (ws.order_items || []).forEach(it => {
-          const o = ordMap[it.order_id];
-          if (!o) return;
-          const k = String(it.master_sku || it.sku || "NO-SKU").toUpperCase();
-          if (!m[k]) m[k] = { sku: k, qty: 0, del: 0, rto: 0, orders: new Set() };
-          m[k].qty += Number(it.ordered_qty || 0);
-          m[k].orders.add(it.order_id);
-          if (o.erp_stage === "delivered") m[k].del += Number(it.ordered_qty || 0);
-          if (o.erp_stage === "return" || o.erp_stage === "rto_received") m[k].rto += Number(it.ordered_qty || 0);
-        });
-        list = Object.values(m).map(x => ({ sku: x.sku, qty: x.qty, del: x.del, rto: x.rto, ordCnt: x.orders.size })).sort((a, b) => b.qty - a.qty);
+        list = buildSkuRows(orders);
         document.getElementById("tblHead").innerHTML = `<tr><th>Master / Shopify SKU</th><th class="text-right">Orders</th><th class="text-right">Total Qty</th><th class="text-right">Delivered Qty</th><th class="text-right">RTO Qty</th><th class="text-right">RTO %</th></tr>`;
       }
 
@@ -219,7 +256,7 @@
           const g = calcGst(o, st.home_state);
           return `<tr>
             <td class="fw-700">${KST.esc(getOrderNumber(o))}</td>
-            <td class="text-muted">${KST.formatIST(o.order_created_at, true)}</td>
+            <td>${KST.renderOrderDates ? KST.renderOrderDates(o) : KST.formatIST(o.order_created_at, false)}</td>
             <td>${KST.esc(g.state)}</td>
             <td><span class="badge ${o.payment_mode === 'COD' ? 'badge-warn' : 'badge-ok'}">${KST.esc(o.payment_mode)}</span> <span class="text-muted">${KST.esc(o.erp_stage)}</span></td>
             <td class="text-right">${g.taxable.toFixed(2)}</td>
@@ -267,12 +304,54 @@
     function exportAccountsCsv() {
       const st = KST.getLocalSettings();
       const orders = getFilteredOrders();
+      const dateTag = getTodayIstKey();
+
+      if (activeTab === "gst") {
+        const rows = buildGstRows(orders, st.home_state);
+        if (!rows.length) return KST.showToast("Nothing to export.", "error");
+        KST.downloadCsv(`gstr1_state_summary_${dateTag}.csv`,
+          ["Place of Supply (State)", "Orders", "Taxable Value", "CGST", "SGST", "IGST", "Gross Total"],
+          rows.map(r => [r.state, r.orders, r.taxable.toFixed(2), r.cgst.toFixed(2), r.sgst.toFixed(2), r.igst.toFixed(2), r.total.toFixed(2)])
+        );
+        KST.showToast(`Exported ${rows.length} state rows.`, "success");
+        return;
+      }
+
+      if (activeTab === "payments") {
+        const rows = buildPaymentRows(orders);
+        if (!rows.length) return KST.showToast("Nothing to export.", "error");
+        KST.downloadCsv(`accounts_payments_${dateTag}.csv`,
+          ["Payment Mode", "Gateway", "Orders", "Gross Amount", "RTO Count"],
+          rows.map(r => [r.mode, r.gw, r.orders, r.total.toFixed(2), r.rto])
+        );
+        KST.showToast(`Exported ${rows.length} payment rows.`, "success");
+        return;
+      }
+
+      if (activeTab === "sku") {
+        const rows = buildSkuRows(orders);
+        if (!rows.length) return KST.showToast("Nothing to export.", "error");
+        KST.downloadCsv(`accounts_sku_reconciliation_${dateTag}.csv`,
+          ["Master / Shopify SKU", "Orders", "Total Qty", "Delivered Qty", "RTO Qty", "RTO %"],
+          rows.map(r => [r.sku, r.ordCnt, r.qty, r.del, r.rto, r.qty ? ((r.rto / r.qty) * 100).toFixed(1) : "0"])
+        );
+        KST.showToast(`Exported ${rows.length} SKU rows.`, "success");
+        return;
+      }
+
       if (!orders.length) return KST.showToast("Nothing to export.", "error");
-      KST.downloadCsv(`gstr1_order_ledger_${new Date().toISOString().slice(0, 10)}.csv`,
-        ["Order #", "Date", "Place of Supply", "Payment Mode", "Gateway", "Stage", "Taxable Value", "CGST", "SGST", "IGST", "Total GST", "Invoice Total"],
+      KST.downloadCsv(`gstr1_order_ledger_${dateTag}.csv`,
+        ["Order #", "Order Date (IST)", "Shopify Updated (IST)", "Place of Supply", "Payment Mode", "Gateway", "Stage", "Taxable Value", "CGST", "SGST", "IGST", "Total GST", "Invoice Total"],
         orders.map(o => {
           const g = calcGst(o, st.home_state);
-          return [getOrderNumber(o), KST.formatIST(o.order_created_at, true), g.state, o.payment_mode || "", o.payment_gateway || "", o.erp_stage, g.taxable.toFixed(2), g.cgst.toFixed(2), g.sgst.toFixed(2), g.igst.toFixed(2), g.tax.toFixed(2), parseFloat(o.total_price || 0).toFixed(2)];
+          return [
+            getOrderNumber(o),
+            KST.formatIST(o.order_created_at, false),
+            KST.formatIST(o.shopify_updated_at, false),
+            g.state, o.payment_mode || "", o.payment_gateway || "", o.erp_stage,
+            g.taxable.toFixed(2), g.cgst.toFixed(2), g.sgst.toFixed(2), g.igst.toFixed(2),
+            g.tax.toFixed(2), parseFloat(o.total_price || 0).toFixed(2)
+          ];
         })
       );
       KST.showToast(`Exported ${orders.length} ledger rows.`, "success");
