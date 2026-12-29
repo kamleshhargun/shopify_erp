@@ -876,3 +876,75 @@ table.data-table tbody tr.row-selected td { background: #e6f4f7; }
   }
   .btn-xs { height: 26px; padding: 0 8px; font-size: 11px; }
 }
+
+/* =========================================================================
+   ANDROID & iOS POLISH (Desktop 100% Untouched)
+   ========================================================================= */
+:root {
+  color-scheme: light;
+}
+
+/* Android Pull-to-Refresh & iOS rubber-band fix */
+html, body {
+  overscroll-behavior-y: none;
+}
+
+/* Remove tap flash & double-tap zoom delay on buttons/tabs */
+.btn, .tab-btn, .sb-link, .sb-foot-btn, .mob-menu-btn, tr.clickable {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  /* 1. iOS Safari Auto-Zoom Fix (16px minimum on focusable fields) */
+  input.inp,
+  select.sel,
+  textarea.inp,
+  .toolbar .inp,
+  .toolbar .sel,
+  .qc-grid-inp {
+    font-size: 16px !important;
+    min-height: 32px;
+  }
+
+  /* 2. iOS Native Appearance Reset */
+  input.inp,
+  textarea.inp {
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 6px;
+  }
+
+  /* 3. iPhone Notch / Top Safe Area */
+  .topbar {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: calc(44px + env(safe-area-inset-top, 0px));
+    min-height: calc(44px + env(safe-area-inset-top, 0px));
+  }
+  .sidebar {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* 4. Prevent Swipe-Back while scrolling wide tables/bars */
+  .table-scroll,
+  .kpi-strip,
+  .tabs-bar,
+  .toolbar,
+  .chips-row {
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 5. Slightly easier thumb tap targets */
+  .btn,
+  .btn-xs,
+  .tab-btn {
+    min-height: 30px;
+    padding: 0 10px;
+  }
+
+  /* 6. Smooth sticky header shadow on mobile scroll */
+  table.data-table thead th {
+    box-shadow: 0 1px 0 var(--border-light);
+  }
+}
