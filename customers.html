@@ -235,7 +235,7 @@
             <td class="text-right"><span style="color:var(--success);">${c.delivered}</span> / <span style="color:${c.rto ? "var(--danger)" : "inherit"};">${c.rto}</span></td>
             <td class="text-right fw-700">${KST.formatCurrency(c.spend)}</td>
             <td class="text-muted" style="font-size:10.5px;white-space:nowrap;">${KST.formatIST(c.lastAt, false)}</td>
-            <td class="text-right" onclick="event.stopPropagation()">${wa ? `<a href="\${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : "—"}</td>
+            <td class="text-right" onclick="event.stopPropagation()">${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : "—"}</td>
           </tr>`;
         }).join("");
       }
@@ -280,7 +280,7 @@
               <div class="text-muted" style="font-size:11px;margin-top:2px;">${KST.esc(c.phone || "—")} &bull; ${KST.esc(c.email || "—")}</div>
               <div class="text-muted" style="font-size:11px;">${KST.esc([c.city, c.state].filter(Boolean).join(", ") || "—")}</div>
             </div>
-            ${wa ? `<a href="\${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : ""}
+            ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="btn btn-xs" style="color:var(--success);border-color:var(--success-border);">WhatsApp</a>` : ""}
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:11px;text-align:center;">
             <div style="background:#fff;border:1px solid var(--border-light);border-radius:5px;padding:6px;">
