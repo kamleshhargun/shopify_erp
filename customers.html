@@ -268,7 +268,7 @@
             <span class="text-muted">${KST.formatIST(o.order_created_at, false)} &bull; ${KST.esc(o.payment_mode || "Prepaid")}</span>
             <strong>${KST.formatCurrency(o.total_price)}</strong>
           </div>
-          ${o.internal_note ? `<div style="font-size:10.5px;color:var(--warning);margin-top:3px;">Note: \${KST.esc(o.internal_note)}</div>` : ""}
+          ${o.internal_note ? `<div style="font-size:10.5px;color:var(--warning);margin-top:3px;">Note: ${KST.esc(o.internal_note)}</div>` : ""}
         </div>`;
       }).join("");
 
