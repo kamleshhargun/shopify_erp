@@ -227,7 +227,7 @@
             <td>${KST.esc([c.city, c.state].filter(Boolean).join(", ") || "—")}</td>
             <td class="text-right">
               <div class="fw-700">${c.orders}</div>
-              ${c.cancelled ? `<div class="text-muted" style="font-size:10px;">\${c.cancelled} canc.</div>` : ""}
+              ${c.cancelled ? `<div class="text-muted" style="font-size:10px;">${c.cancelled} canc.</div>` : ""}
             </td>
             <td class="text-right" style="font-size:11px;">
               <span style="color:var(--success);">${c.prepaid} P</span> / <span style="color:var(--warning);">${c.cod} C</span>
